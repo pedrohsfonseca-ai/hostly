@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Building2,
+  LayoutDashboard,
+  ChartBar,
+  FileText,
+  LogOut,
+  ChevronDown,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarSeparator,
+} from "@/components/ui/sidebar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+const navOwner = [
+  { label: "Visão Geral", href: "/proprietario", icon: LayoutDashboard },
+  { label: "Meus Imóveis", href: "/proprietario/imoveis", icon: Building2 },
+  { label: "Financeiro", href: "/proprietario/financeiro", icon: ChartBar },
+  { label: "Extratos", href: "/proprietario/extratos", icon: FileText },
+];
+
+export function OwnerSidebar() {
+  const pathname = usePathname();
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="px-4 py-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
+            <Building2 className="h-4 w-4 text-primary-foreground" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold tracking-tight text-foreground">
+              Hostly
+            </span>
+            <span className="text-[10px] text-muted-foreground">
+              Área do Proprietário
+            </span>
+          </div>
+        </div>
+      </SidebarHeader>
+
+      <SidebarSeparator />
+
+      <SidebarContent className="px-2 py-2">
+        <SidebarGroup>
+          <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+            Painel
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {navOwner.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                  render={<Link href={item.href} />}
+                  isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                  className={cn(
+                    "gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+                    "text-muted-foreground hover:text-foreground hover:bg-accent",
+                    (pathname === item.href || pathname.startsWith(item.href + "/")) &&
+                      "bg-primary/8 text-primary font-semibold"
+                  )}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="px-3 py-3">
+        <SidebarSeparator className="mb-3" />
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <button className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent" />
+            }
+          >
+            <Avatar className="h-7 w-7">
+              <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                CM
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex flex-1 flex-col items-start min-w-0">
+              <span className="truncate text-xs font-medium text-foreground">Carlos Mendes</span>
+              <span className="truncate text-[10px] text-muted-foreground">Proprietário</span>
+            </div>
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" side="top" className="w-48">
+            <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive">
+              <LogOut className="h-3.5 w-3.5" />
+              Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

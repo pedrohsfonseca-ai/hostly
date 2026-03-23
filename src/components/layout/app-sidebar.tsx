@@ -1,0 +1,193 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Building2,
+  LayoutDashboard,
+  CalendarDays,
+  Users,
+  Wrench,
+  ChartBar,
+  Settings,
+  HelpCircle,
+  Bell,
+  LogOut,
+  ChevronRight,
+  Settings2,
+  MessageSquare,
+  Plug,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+const navOperacao = [
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Reservas", href: "/admin/reservas", icon: CalendarDays },
+  { label: "Mensagens", href: "/admin/mensagens", icon: MessageSquare, comingSoon: true },
+  { label: "Operacional", href: "/admin/operacional", icon: Wrench },
+];
+
+const navGestao = [
+  { label: "Imóveis", href: "/admin/imoveis", icon: Building2 },
+  { label: "Proprietários", href: "/admin/proprietarios", icon: Users },
+  { label: "Financeiro", href: "/admin/financeiro", icon: ChartBar },
+];
+
+const navSystem = [
+  { label: "Integrações", href: "/admin/integracoes", icon: Plug, comingSoon: true },
+  { label: "Configurações", href: "/admin/configuracoes", icon: Settings },
+  { label: "Ajuda", href: "/admin/ajuda", icon: HelpCircle },
+  { label: "Novidades", href: "/admin/novidades", icon: Bell },
+];
+
+function NavItem({
+  item,
+  isActive,
+}: {
+  item: { label: string; href: string; icon: React.ElementType; badge?: number; comingSoon?: boolean };
+  isActive: boolean;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        render={<Link href={item.comingSoon ? "#" : item.href} />}
+        isActive={isActive}
+        className={cn(
+          "group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+          item.comingSoon
+            ? "cursor-default opacity-50 pointer-events-none"
+            : isActive
+            ? "bg-accent text-foreground"
+            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+        )}
+      >
+        <item.icon
+          className={cn(
+            "h-[15px] w-[15px] shrink-0 transition-colors",
+            isActive && !item.comingSoon ? "text-foreground" : "text-muted-foreground/70 group-hover:text-foreground"
+          )}
+        />
+        <span className="flex-1">{item.label}</span>
+        {item.comingSoon && (
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
+            Em breve
+          </span>
+        )}
+        {!item.comingSoon && item.badge != null && item.badge > 0 && (
+          <span className="flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white leading-none">
+            {item.badge}
+          </span>
+        )}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+export function AppSidebar() {
+  const pathname = usePathname();
+
+  function isActive(href: string) {
+    if (href === "/admin") return pathname === "/admin";
+    return pathname.startsWith(href);
+  }
+
+  return (
+    <Sidebar className="border-r border-sidebar-border bg-sidebar">
+      {/* Logo */}
+      <SidebarHeader className="px-4 py-[18px] border-b border-sidebar-border">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground">
+            <Building2 className="h-[14px] w-[14px] text-background" />
+          </div>
+          <span className="text-[15px] font-semibold tracking-tight text-foreground">
+            Hostly
+          </span>
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent className="px-2 py-3 flex flex-col gap-0">
+        {/* Operação */}
+        <SidebarGroup className="p-0">
+          <SidebarGroupLabel className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/50">
+            Operação
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {navOperacao.map((item) => (
+              <NavItem key={item.href} item={item} isActive={isActive(item.href)} />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+
+        {/* Gestão */}
+        <SidebarGroup className="p-0 mt-4">
+          <SidebarGroupLabel className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/50">
+            Gestão
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {navGestao.map((item) => (
+              <NavItem key={item.href} item={item} isActive={isActive(item.href)} />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+
+        {/* Sistema */}
+        <SidebarGroup className="p-0 mt-4">
+          <SidebarGroupLabel className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/50">
+            Sistema
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {navSystem.map((item) => (
+              <NavItem key={item.href} item={item} isActive={isActive(item.href)} />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+
+      {/* User footer */}
+      <SidebarFooter className="px-3 py-3 border-t border-sidebar-border">
+        <DropdownMenu>
+          <DropdownMenuTrigger>
+            <div role="button" tabIndex={0} className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent outline-none cursor-pointer">
+              <Avatar className="h-7 w-7 shrink-0">
+                <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
+                  PF
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex flex-1 flex-col items-start min-w-0">
+                <span className="truncate text-[13px] font-medium text-foreground">
+                  Pedro Fonseca
+                </span>
+                <span className="truncate text-[11px] text-muted-foreground">Admin</span>
+              </div>
+              <Settings2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" side="top" className="w-48">
+            <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive">
+              <LogOut className="h-3.5 w-3.5" />
+              Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

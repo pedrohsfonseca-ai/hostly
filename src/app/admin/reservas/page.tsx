@@ -1,0 +1,967 @@
+"use client";
+
+import React, { useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  List, CalendarDays, Plus, ChevronLeft, ChevronRight, ChevronDown,
+  CheckCircle2, Circle, Building2, MapPin, X, Clock, Star, Columns3,
+} from "lucide-react";
+import { reservas, imoveis, imoveisMetricas, tarefaTemplates, type Reserva } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
+
+/* ─── helpers ──────────────────────────────────────────── */
+function fmt(v: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
+}
+function fmtDate(d: string) {
+  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}
+function fmtDateLong(d: string) {
+  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
+}
+function diffDays(a: string, b: string) {
+  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+}
+function initials(nome: string) {
+  return nome.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase();
+}
+
+/* ─── Status config ────────────────────────────────────── */
+const statusCfg: Record<string, { label: string; className: string; dot: string }> = {
+  "confirmada":   { label: "Confirmada",   dot: "bg-[var(--color-chart-1)]", className: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20" },
+  "em andamento": { label: "Em andamento", dot: "bg-[var(--color-chart-3)]", className: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20" },
+  "pendente":     { label: "Pendente",     dot: "bg-[var(--color-chart-2)]", className: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20" },
+  "concluída":    { label: "Concluída",    dot: "bg-muted-foreground",       className: "bg-muted text-muted-foreground border-border" },
+  "cancelada":    { label: "Cancelada",    dot: "bg-destructive",            className: "bg-destructive/10 text-destructive border-destructive/20" },
+};
+
+const plataformaCfg: Record<string, string> = {
+  Airbnb:  "bg-[#FF5A5F] text-white border-transparent",
+  Booking: "bg-[#003580] text-white border-transparent",
+  Direto:  "bg-foreground text-background border-transparent",
+};
+
+const pagamentoCfg: Record<string, { label: string; className: string }> = {
+  recebido: { label: "Recebido",  className: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20" },
+  pendente: { label: "Pendente",  className: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20" },
+  atrasado: { label: "Atrasado",  className: "bg-destructive/10 text-destructive border-destructive/20" },
+};
+
+
+const GROUP_ORDER = ["em andamento", "confirmada", "pendente", "concluída", "cancelada"];
+const GROUP_LABELS: Record<string, string> = {
+  "em andamento": "Em Andamento",
+  "confirmada":   "Confirmadas",
+  "pendente":     "Pendentes",
+  "concluída":    "Concluídas",
+  "cancelada":    "Canceladas",
+};
+
+/* ─── Calendar helpers ─────────────────────────────────── */
+function datesInRange(checkin: string, checkout: string): Set<string> {
+  const set = new Set<string>();
+  const cur = new Date(checkin + "T12:00:00");
+  const end = new Date(checkout + "T12:00:00");
+  while (cur < end) {
+    set.add(cur.toISOString().slice(0, 10));
+    cur.setDate(cur.getDate() + 1);
+  }
+  return set;
+}
+
+const PLATFORM_BLOCK: Record<string, { bg: string; badge: string }> = {
+  Airbnb:  { bg: "#E8605A", badge: "A" },
+  Booking: { bg: "#2A6DB5", badge: "B" },
+  Direto:  { bg: "#4B5563", badge: "D" },
+};
+
+/* ─── Reserva Detail Panel ─────────────────────────────── */
+function ReservaDetail({ reserva, onClose }: { reserva: Reserva; onClose: () => void }) {
+  const sc     = statusCfg[reserva.status] ?? statusCfg["pendente"];
+  const noites = diffDays(reserva.checkin, reserva.checkout);
+  const imovel = imoveis.find((i) => i.id === reserva.imovelId);
+
+  // Build task checklist from templates
+  const activeTasks = tarefaTemplates.filter((t) => t.ativo).slice(0, reserva.tarefasTotal);
+  const categoriaCfg: Record<string, string> = {
+    gestao:     "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
+    limpeza:    "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
+    manutencao: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+  };
+  const categoriaLabel: Record<string, string> = {
+    gestao: "Gestão", limpeza: "Limpeza", manutencao: "Manutenção",
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex">
+      {/* Backdrop */}
+      <div className="flex-1 bg-foreground/20 backdrop-blur-sm" onClick={onClose} />
+
+      {/* Panel */}
+      <div className="w-[480px] max-w-full bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl">
+        {/* Header */}
+        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-border shrink-0">
+          <div className="flex items-start gap-3.5">
+            {/* Large avatar */}
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foreground text-background text-[14px] font-semibold">
+              {initials(reserva.hospede)}
+            </div>
+            <div>
+              <h2 className="text-[16px] font-semibold text-foreground leading-tight">{reserva.hospede}</h2>
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                <Badge variant="outline" className={cn("text-[10px] font-medium", plataformaCfg[reserva.plataforma])}>
+                  {reserva.plataforma}
+                </Badge>
+                <Badge variant="outline" className={cn("text-[10px] font-medium", sc.className)}>
+                  <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", sc.dot)} />
+                  {sc.label}
+                </Badge>
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+          {/* Imóvel */}
+          <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="text-[13.5px] font-semibold text-foreground">{reserva.imovel}</p>
+              {imovel && (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <MapPin className="h-3 w-3 text-muted-foreground/50" />
+                  <span className="text-[11.5px] text-muted-foreground">{imovel.bairro}, {imovel.cidade}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Datas + valor */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-border px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">Check-in</p>
+              <p className="text-[14px] font-semibold text-foreground capitalize">{fmtDateLong(reserva.checkin)}</p>
+            </div>
+            <div className="rounded-lg border border-border px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">Checkout</p>
+              <p className="text-[14px] font-semibold text-foreground capitalize">{fmtDateLong(reserva.checkout)}</p>
+            </div>
+            <div className="rounded-lg border border-border px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">Noites</p>
+              <p className="text-[14px] font-semibold text-foreground">{noites} noite{noites !== 1 ? "s" : ""}</p>
+            </div>
+            <div className="rounded-lg border border-border px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">Valor total</p>
+              <p className="text-[14px] font-semibold text-foreground">{fmt(reserva.valor)}</p>
+            </div>
+          </div>
+
+          {/* Checklist de tarefas */}
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
+                Checklist de Tarefas
+              </p>
+              <span className="text-[11px] text-muted-foreground font-medium">
+                {reserva.tarefasFeitas}/{reserva.tarefasTotal} concluídas
+              </span>
+            </div>
+
+            {/* Progress bar */}
+            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden mb-3">
+              <div
+                className="h-full rounded-full bg-[var(--color-chart-1)] transition-all"
+                style={{ width: `${Math.round((reserva.tarefasFeitas / reserva.tarefasTotal) * 100)}%` }}
+              />
+            </div>
+
+            <div className="space-y-0.5">
+              {activeTasks.map((task, idx) => {
+                const done = idx < reserva.tarefasFeitas;
+                return (
+                  <div key={task.id} className="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-muted/40 transition-colors">
+                    {done
+                      ? <CheckCircle2 className="h-4 w-4 text-[var(--color-chart-1)] shrink-0" />
+                      : <Circle className="h-4 w-4 text-muted-foreground/30 shrink-0" />
+                    }
+                    <div className="flex-1 min-w-0">
+                      <p className={cn("text-[13px] font-medium truncate", done ? "line-through text-muted-foreground/50" : "text-foreground")}>
+                        {task.nome}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground/60 mt-0.5">{task.responsavel.split(" ")[0]}</p>
+                    </div>
+                    <Badge variant="outline" className={cn("text-[9.5px] font-medium shrink-0", categoriaCfg[task.categoria])}>
+                      {categoriaLabel[task.categoria]}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Resumo financeiro */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Resumo financeiro</p>
+            <div className="rounded-lg border border-border divide-y divide-border">
+              <div className="flex justify-between items-center px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Diária média (ADR)</span>
+                <span className="text-[12.5px] font-semibold text-foreground">{fmt(Math.round(reserva.valor / noites))}</span>
+              </div>
+              <div className="flex justify-between items-center px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Valor total</span>
+                <span className="text-[12.5px] font-semibold text-foreground">{fmt(reserva.valor)}</span>
+              </div>
+              <div className="flex justify-between items-center px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Status do pagamento</span>
+                {(() => {
+                  const pg = pagamentoCfg[reserva.pagamento];
+                  return (
+                    <Badge variant="outline" className={cn("text-[10.5px] font-medium", pg?.className)}>
+                      {pg?.label ?? reserva.pagamento}
+                    </Badge>
+                  );
+                })()}
+              </div>
+              <div className="flex justify-between items-center px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Plataforma</span>
+                <span className="text-[12.5px] font-medium text-foreground">{reserva.plataforma}</span>
+              </div>
+              <div className="flex justify-between items-center px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Imóvel</span>
+                <span className="text-[12.5px] font-medium text-foreground">{reserva.imovel.replace("Studio ", "")}</span>
+              </div>
+              {reserva.status === "concluída" && (
+                <div className="flex justify-between items-center px-4 py-2.5">
+                  <span className="text-[12.5px] text-muted-foreground">Avaliação do hóspede</span>
+                  {reserva.avaliacao != null ? (
+                    <div className="flex items-center gap-1">
+                      <Star className="h-3.5 w-3.5 fill-[var(--color-chart-2)] text-[var(--color-chart-2)]" />
+                      <span className="text-[12.5px] font-semibold text-foreground">{reserva.avaliacao.toFixed(1)}</span>
+                      <span className="text-[11px] text-muted-foreground">/ 5.0</span>
+                    </div>
+                  ) : (
+                    <span className="text-[12px] text-muted-foreground/60 italic">Sem avaliação</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── List View ────────────────────────────────────────── */
+function ListView({
+  items,
+  grouped,
+  onSelect,
+}: {
+  items: Reserva[];
+  grouped: boolean;
+  onSelect: (r: Reserva) => void;
+}) {
+  const cols = "grid-cols-[2fr_1.2fr_150px_85px_80px_105px_110px]";
+  const headers = ["Hóspede", "Imóvel", "Período", "Valor", "Tarefas", "Pagamento", "Status"];
+
+  function Row({ r }: { r: Reserva }) {
+    const sc = statusCfg[r.status] ?? statusCfg["pendente"];
+    const noites = diffDays(r.checkin, r.checkout);
+    const pct = Math.round((r.tarefasFeitas / r.tarefasTotal) * 100);
+    return (
+      <div
+        onClick={() => onSelect(r)}
+        className={cn(
+          "grid gap-4 items-center rounded-md px-3 py-2.5 hover:bg-muted/50 transition-colors cursor-pointer group",
+          cols
+        )}
+      >
+        {/* Hóspede */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+            {initials(r.hospede)}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium text-foreground group-hover:underline underline-offset-2">{r.hospede}</p>
+            <Badge variant="outline" className={cn("text-[9.5px] font-medium mt-0.5", plataformaCfg[r.plataforma])}>
+              {r.plataforma}
+            </Badge>
+          </div>
+        </div>
+        {/* Imóvel */}
+        <p className="text-[12.5px] text-muted-foreground truncate">
+          {r.imovel.replace("Studio ", "")}
+        </p>
+        {/* Período */}
+        <div className="flex flex-col">
+          <p className="text-[12px] text-foreground font-medium whitespace-nowrap">
+            {fmtDate(r.checkin)} → {fmtDate(r.checkout)}
+          </p>
+          <p className="text-[11px] text-muted-foreground">{noites} noite{noites !== 1 ? "s" : ""}</p>
+        </div>
+        {/* Valor */}
+        <p className="text-[13px] font-semibold text-foreground">{fmt(r.valor)}</p>
+        {/* Tarefas */}
+        <div className="flex items-center gap-1.5">
+          <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden max-w-[36px]">
+            <div className="h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="text-[11px] text-muted-foreground shrink-0">{r.tarefasFeitas}/{r.tarefasTotal}</span>
+        </div>
+        {/* Pagamento */}
+        {(() => {
+          const pg = pagamentoCfg[r.pagamento];
+          return (
+            <Badge variant="outline" className={cn("text-[10.5px] font-medium w-fit", pg?.className)}>
+              {pg?.label ?? r.pagamento}
+            </Badge>
+          );
+        })()}
+        {/* Status + avaliação */}
+        <div className="flex flex-col gap-1">
+          <Badge variant="outline" className={cn("text-[10.5px] font-medium w-fit", sc.className)}>
+            <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", sc.dot)} />
+            {sc.label}
+          </Badge>
+          {r.status === "concluída" && (
+            r.avaliacao != null ? (
+              <div className="flex items-center gap-0.5">
+                <Star className="h-3 w-3 fill-[var(--color-chart-2)] text-[var(--color-chart-2)]" />
+                <span className="text-[11px] font-medium text-muted-foreground">{r.avaliacao.toFixed(1)}</span>
+              </div>
+            ) : (
+              <span className="text-[10.5px] text-muted-foreground/50">Sem avaliação</span>
+            )
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <Card className="border-border shadow-none">
+        <CardContent className="flex flex-col items-center py-16">
+          <p className="text-[13px] text-muted-foreground">Nenhuma reserva encontrada</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!grouped) {
+    return (
+      <Card className="border-border shadow-none">
+        <CardContent className="px-3 pb-3 pt-3">
+          <div className={cn("grid gap-4 px-3 pb-2 mb-1 border-b border-border", cols)}>
+            {headers.map((h) => (
+              <p key={h} className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground/55">{h}</p>
+            ))}
+          </div>
+          <div className="space-y-0.5">
+            {items.map((r) => <Row key={r.id} r={r} />)}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Grouped by status
+  const groups: Record<string, Reserva[]> = {};
+  GROUP_ORDER.forEach((s) => { groups[s] = []; });
+  items.forEach((r) => { if (groups[r.status]) groups[r.status].push(r); });
+
+  return (
+    <div className="space-y-4">
+      {GROUP_ORDER.map((status) => {
+        const group = groups[status];
+        if (group.length === 0) return null;
+        return (
+          <div key={status}>
+            {/* Group label */}
+            <div className="flex items-center gap-2 mb-2">
+              <span className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
+                statusCfg[status]?.className
+              )}>
+                <span className={cn("h-1.5 w-1.5 rounded-full", statusCfg[status]?.dot)} />
+                {GROUP_LABELS[status]}
+              </span>
+              <span className="text-[11px] text-muted-foreground">{group.length} reserva{group.length !== 1 ? "s" : ""}</span>
+            </div>
+            <Card className="border-border shadow-none">
+              <CardContent className="px-3 pb-3 pt-3">
+                <div className={cn("grid gap-4 px-3 pb-2 mb-1 border-b border-border", cols)}>
+                  {headers.map((h) => (
+                    <p key={h} className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground/55">{h}</p>
+                  ))}
+                </div>
+                <div className="space-y-0.5">
+                  {group.map((r) => <Row key={r.id} r={r} />)}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── Calendar View ────────────────────────────────────── */
+function CalendarView({ year, month }: { year: number; month: number }) {
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const days        = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const TODAY       = "2026-03-22";
+  const monthStr    = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const monthStart  = `${monthStr}-01`;
+  const monthEnd    = `${monthStr}-${daysInMonth}`;
+
+  const monthReservas = reservas.filter(
+    (r) => r.status !== "cancelada" && r.checkin <= monthEnd && r.checkout > monthStart
+  );
+
+  const COL_W    = 46; // px per day column
+  const LEFT_W   = 188; // px for property column
+
+  return (
+    <div className="rounded-xl border border-border overflow-hidden bg-card shadow-none">
+      <div className="overflow-x-auto">
+        <table
+          className="text-[11px] border-collapse"
+          style={{ width: `${LEFT_W + daysInMonth * COL_W}px` }}
+        >
+          <thead>
+            <tr className="border-b border-border">
+              {/* Property header */}
+              <th
+                className="sticky left-0 z-20 bg-muted/40 border-r border-border px-3 py-3 text-left"
+                style={{ width: LEFT_W, minWidth: LEFT_W }}
+              >
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/50">
+                  Imóvel
+                </span>
+              </th>
+
+              {/* Day headers */}
+              {days.map((d) => {
+                const dateStr  = `${monthStr}-${String(d).padStart(2, "0")}`;
+                const isToday  = dateStr === TODAY;
+                const dow      = new Date(dateStr + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "").slice(0, 3);
+                const isWeekend = [0, 6].includes(new Date(dateStr + "T12:00:00").getDay());
+
+                return (
+                  <th
+                    key={d}
+                    style={{ width: COL_W, minWidth: COL_W }}
+                    className={cn(
+                      "border-r border-border py-2 text-center font-medium relative",
+                      isToday   ? "bg-foreground"  :
+                      isWeekend ? "bg-muted/50"    : "bg-muted/20",
+                    )}
+                  >
+                    <div className="flex flex-col items-center gap-[2px]">
+                      <span className={cn(
+                        "text-[8.5px] uppercase font-medium",
+                        isToday ? "text-background/60" : "text-muted-foreground/50"
+                      )}>
+                        {dow}
+                      </span>
+                      <span className={cn(
+                        "text-[13px] font-bold leading-none",
+                        isToday ? "text-background" : "text-foreground"
+                      )}>
+                        {d}
+                      </span>
+                    </div>
+                    {/* Today dot */}
+                    {isToday && (
+                      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-red-400" />
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+
+          <tbody>
+            {imoveis.map((imovel) => {
+              const m           = imoveisMetricas[imovel.id];
+              const imvReservas = monthReservas.filter((r) => r.imovelId === imovel.id);
+              const isBlocked   = imovel.status === "manutenção";
+
+              // Build day map
+              type DayEntry = {
+                reserva: Reserva;
+                isStart: boolean;
+                isEnd: boolean;
+                nightRate: number;
+              };
+              const dayMap: Record<number, DayEntry> = {};
+
+              imvReservas.forEach((r) => {
+                const nights    = Math.max(1, diffDays(r.checkin, r.checkout));
+                const nightRate = Math.round(r.valor / nights);
+                const occupied  = datesInRange(r.checkin, r.checkout);
+
+                days.forEach((d) => {
+                  const dateStr = `${monthStr}-${String(d).padStart(2, "0")}`;
+                  if (!occupied.has(dateStr)) return;
+
+                  const ciDay = r.checkin.startsWith(monthStr)
+                    ? parseInt(r.checkin.split("-")[2]) : 1;
+                  const coDay = r.checkout.startsWith(monthStr)
+                    ? parseInt(r.checkout.split("-")[2]) : daysInMonth + 1;
+
+                  dayMap[d] = {
+                    reserva: r,
+                    isStart: d === ciDay,
+                    isEnd:   d === coDay - 1 || d === daysInMonth,
+                    nightRate,
+                  };
+                });
+              });
+
+              return (
+                <tr key={imovel.id} className="group border-b border-border last:border-b-0">
+
+                  {/* Property cell */}
+                  <td
+                    className="sticky left-0 z-10 bg-background group-hover:bg-muted/20 border-r border-border transition-colors"
+                    style={{ width: LEFT_W, minWidth: LEFT_W }}
+                  >
+                    <div className="flex items-center gap-2.5 px-3 py-2">
+                      {imovel.foto && (
+                        <img
+                          src={imovel.foto}
+                          alt={imovel.nome}
+                          className="h-9 w-[52px] object-cover rounded-md shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-semibold text-foreground truncate leading-snug">
+                          {imovel.nome.replace("Studio ", "")}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground/70 truncate">{imovel.bairro}</p>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Day cells */}
+                  {days.map((d) => {
+                    const dateStr     = `${monthStr}-${String(d).padStart(2, "0")}`;
+                    const isToday     = dateStr === TODAY;
+                    const entry       = dayMap[d];
+                    const isCheckout  = imvReservas.some((r) => r.checkout === dateStr);
+                    const plCfg       = entry ? (PLATFORM_BLOCK[entry.reserva.plataforma] ?? PLATFORM_BLOCK["Direto"]) : null;
+                    const isWeekend   = [0, 6].includes(new Date(dateStr + "T12:00:00").getDay());
+
+                    return (
+                      <td
+                        key={d}
+                        style={{ width: COL_W, minWidth: COL_W }}
+                        className={cn(
+                          "border-r border-border p-0 relative",
+                          !entry && isWeekend && !isBlocked ? "bg-muted/10" : "",
+                        )}
+                      >
+                        {/* Today red line */}
+                        {isToday && (
+                          <div className="absolute inset-0 pointer-events-none z-10 border-l-[2px] border-red-400/70" />
+                        )}
+
+                        {/* Reservation block (top part) */}
+                        <div className="relative h-9 overflow-hidden">
+                          {entry ? (
+                            <div
+                              className={cn(
+                                "absolute inset-y-[3px] flex items-center overflow-hidden",
+                                entry.isStart ? "left-[3px] rounded-l-[5px]" : "left-0",
+                                entry.isEnd   ? "right-[3px] rounded-r-[5px]" : "right-0",
+                              )}
+                              style={{ background: plCfg?.bg }}
+                              title={`${entry.reserva.hospede} · ${fmtDate(entry.reserva.checkin)} → ${fmtDate(entry.reserva.checkout)}`}
+                            >
+                              {entry.isStart && (
+                                <div className="flex items-center gap-1 pl-2 pr-1.5 w-full overflow-hidden">
+                                  <span className="text-[10px] font-semibold text-white truncate leading-none flex-1 min-w-0">
+                                    {entry.reserva.hospede.split(" ")[0]}
+                                  </span>
+                                  <span className="shrink-0 flex h-[14px] w-[14px] items-center justify-center rounded-full bg-white/25 text-[7.5px] font-bold text-white leading-none">
+                                    {plCfg?.badge}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ) : isCheckout ? (
+                            /* Cleaning/checkout day */
+                            <div className="absolute inset-y-[3px] inset-x-[3px] rounded-[5px] bg-amber-100 border border-amber-200 flex items-center justify-center">
+                              <span className="text-[8.5px] font-semibold text-amber-700">Limp.</span>
+                            </div>
+                          ) : isBlocked ? (
+                            /* Manutenção */
+                            <div className="absolute inset-0 flex items-center justify-center bg-muted/40">
+                              <div className="h-px w-4 bg-muted-foreground/25 rotate-45" />
+                            </div>
+                          ) : null}
+                        </div>
+
+                        {/* Rate row (bottom part) */}
+                        <div className={cn(
+                          "h-[22px] flex items-center justify-center border-t border-border/30",
+                          isBlocked    ? "bg-muted/30"       :
+                          isCheckout   ? "bg-amber-50"       :
+                          isToday      ? "bg-foreground/[0.03]" : "",
+                        )}>
+                          {!isBlocked && (
+                            <span className={cn(
+                              "text-[9px] font-medium tabular-nums",
+                              entry ? "text-muted-foreground" : "text-muted-foreground/35",
+                            )}>
+                              {`R$\u00A0${entry ? entry.nightRate : m.adr}`}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-5 px-4 py-2.5 border-t border-border bg-muted/20">
+        {Object.entries(PLATFORM_BLOCK).map(([name, cfg]) => (
+          <span key={name} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: cfg.bg }} />
+            <span className="text-[10.5px] text-muted-foreground">{name}</span>
+          </span>
+        ))}
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-amber-200 border border-amber-300" />
+          <span className="text-[10.5px] text-muted-foreground">Checkout / Limpeza</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-[2px] w-3 bg-red-400" />
+          <span className="text-[10.5px] text-muted-foreground">Hoje</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Kanban View ──────────────────────────────────────── */
+const KANBAN_COLS = [
+  { key: "em andamento", label: "Em Andamento", accent: "bg-[var(--color-chart-3)]" },
+  { key: "confirmada",   label: "Confirmada",   accent: "bg-[var(--color-chart-1)]" },
+  { key: "pendente",     label: "Pendente",     accent: "bg-[var(--color-chart-2)]" },
+  { key: "concluída",    label: "Concluída",    accent: "bg-muted-foreground" },
+];
+
+function KanbanView({
+  plataforma,
+  onSelect,
+}: {
+  plataforma: string;
+  onSelect: (r: Reserva) => void;
+}) {
+  const base = reservas.filter(
+    (r) => r.status !== "cancelada" && (plataforma === "Todas" || r.plataforma === plataforma)
+  );
+  const [items, setItems]   = useState<Reserva[]>(base);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overCol, setOverCol] = useState<string | null>(null);
+
+  function handleDragStart(e: React.DragEvent, id: string) {
+    setDragId(id);
+    e.dataTransfer.effectAllowed = "move";
+  }
+  function handleDragOver(e: React.DragEvent, col: string) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setOverCol(col);
+  }
+  function handleDrop(e: React.DragEvent, col: string) {
+    e.preventDefault();
+    if (!dragId) return;
+    setItems((prev) => prev.map((r) => r.id === dragId ? { ...r, status: col as Reserva["status"] } : r));
+    setDragId(null);
+    setOverCol(null);
+  }
+  function handleDragEnd() {
+    setDragId(null);
+    setOverCol(null);
+  }
+
+  return (
+    <div className="grid grid-cols-4 gap-3 items-start">
+      {KANBAN_COLS.map((col) => {
+        const colItems = items.filter((r) => r.status === col.key);
+        const total    = colItems.reduce((a, r) => a + r.valor, 0);
+        const isOver   = overCol === col.key && dragId !== null;
+
+        return (
+          <div
+            key={col.key}
+            onDragOver={(e) => handleDragOver(e, col.key)}
+            onDrop={(e) => handleDrop(e, col.key)}
+            onDragLeave={() => setOverCol(null)}
+            className={cn(
+              "rounded-xl border transition-all",
+              isOver ? "border-foreground/30 bg-muted/60 scale-[1.01]" : "border-border bg-muted/20",
+            )}
+          >
+            {/* Column header */}
+            <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
+              <div className="flex items-center gap-2">
+                <span className={cn("h-2 w-2 rounded-full shrink-0", col.accent)} />
+                <span className="text-[12px] font-semibold text-foreground">{col.label}</span>
+                <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
+                  {colItems.length}
+                </span>
+              </div>
+              {colItems.length > 0 && (
+                <span className="text-[10.5px] text-muted-foreground tabular-nums">{fmt(total)}</span>
+              )}
+            </div>
+
+            {/* Cards */}
+            <div className="p-2 space-y-2 min-h-[100px]">
+              {colItems.map((r) => {
+                const noites = diffDays(r.checkin, r.checkout);
+                const pg     = pagamentoCfg[r.pagamento];
+                const pct    = Math.round((r.tarefasFeitas / r.tarefasTotal) * 100);
+                const isDragging = dragId === r.id;
+
+                return (
+                  <div
+                    key={r.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, r.id)}
+                    onDragEnd={handleDragEnd}
+                    onClick={() => onSelect(r)}
+                    className={cn(
+                      "bg-background rounded-lg border border-border p-3 cursor-grab active:cursor-grabbing",
+                      "hover:shadow-sm hover:border-foreground/15 transition-all select-none",
+                      isDragging && "opacity-40 scale-95 shadow-none",
+                    )}
+                  >
+                    {/* Guest + platform */}
+                    <div className="flex items-start justify-between gap-1.5 mb-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold text-muted-foreground shrink-0">
+                          {initials(r.hospede)}
+                        </div>
+                        <p className="text-[12.5px] font-semibold text-foreground truncate leading-tight">
+                          {r.hospede.split(" ")[0]}{" "}
+                          <span className="text-muted-foreground font-normal">{r.hospede.split(" ").slice(-1)[0]}</span>
+                        </p>
+                      </div>
+                      <Badge variant="outline" className={cn("text-[9px] font-semibold shrink-0", plataformaCfg[r.plataforma])}>
+                        {r.plataforma}
+                      </Badge>
+                    </div>
+
+                    {/* Property */}
+                    <p className="text-[11px] text-muted-foreground mb-2 truncate">{r.imovel}</p>
+
+                    {/* Period */}
+                    <div className="flex items-center gap-1 mb-2.5">
+                      <span className="text-[10.5px] text-muted-foreground/70">{fmtDate(r.checkin)}</span>
+                      <span className="text-[9.5px] text-muted-foreground/40">→</span>
+                      <span className="text-[10.5px] text-muted-foreground/70">{fmtDate(r.checkout)}</span>
+                      <span className="text-[9.5px] text-muted-foreground/40 ml-0.5">· {noites}n</span>
+                    </div>
+
+                    {/* Value + payment */}
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[13px] font-bold text-foreground">{fmt(r.valor)}</span>
+                      <Badge variant="outline" className={cn("text-[9px] font-medium", pg?.className)}>
+                        {pg?.label}
+                      </Badge>
+                    </div>
+
+                    {/* Task progress */}
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex-1 h-[3px] rounded-full bg-muted overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--color-chart-1)] transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-[9.5px] text-muted-foreground/60 shrink-0 tabular-nums">
+                        {r.tarefasFeitas}/{r.tarefasTotal}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {colItems.length === 0 && (
+                <div
+                  className={cn(
+                    "flex items-center justify-center h-16 rounded-lg border border-dashed transition-colors",
+                    isOver ? "border-foreground/20 bg-muted/40" : "border-border/40",
+                  )}
+                >
+                  <p className="text-[11px] text-muted-foreground/40">
+                    {isOver ? "Soltar aqui" : "Sem reservas"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── Page ─────────────────────────────────────────────── */
+export default function ReservasPage() {
+  const [view,             setView]            = useState<"list" | "kanban" | "calendar">("list");
+  const [plataformaFilter, setPlataformaFilter] = useState("Todas");
+  const [calYear,          setCalYear]          = useState(2026);
+  const [calMonth,         setCalMonth]         = useState(2);
+  const [selected,         setSelected]         = useState<Reserva | null>(null);
+
+  const filtered = reservas
+    .filter((r) => plataformaFilter === "Todas" || r.plataforma === plataformaFilter)
+    .sort((a, b) => {
+      const order = GROUP_ORDER;
+      return order.indexOf(a.status) - order.indexOf(b.status) || a.checkin.localeCompare(b.checkin);
+    });
+
+  const mesLabel = new Date(calYear, calMonth, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+  const totalMes    = reservas.filter((r) => r.status !== "cancelada").reduce((a, r) => a + r.valor, 0);
+  const ativas      = reservas.filter((r) => r.status === "em andamento").length;
+  const confirmadas = reservas.filter((r) => r.status === "confirmada").length;
+
+  return (
+    <div className="flex flex-col flex-1">
+      <PageHeader
+        breadcrumb="Admin"
+        title="Reservas"
+        description="Gestão e acompanhamento de todas as reservas"
+        actions={
+          <button className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-opacity hover:opacity-80">
+            <Plus className="h-3.5 w-3.5" />
+            Nova Reserva
+          </button>
+        }
+      />
+
+      <main className="flex-1 overflow-auto p-6 space-y-4">
+
+        {/* Summary bar */}
+        <div className="grid grid-cols-4 divide-x divide-border rounded-lg border border-border bg-card">
+          {[
+            { label: "Total de Reservas", value: String(reservas.length) },
+            { label: "Em Andamento",      value: String(ativas) },
+            { label: "Confirmadas",       value: String(confirmadas) },
+            { label: "Receita do Mês",    value: fmt(totalMes) },
+          ].map((s) => (
+            <div key={s.label} className="flex flex-col px-4 py-3">
+              <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{s.label}</span>
+              <span className="text-[15px] font-semibold text-foreground">{s.value}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* View toggle */}
+          <div className="flex rounded-md border border-border overflow-hidden shrink-0">
+            <button
+              onClick={() => setView("list")}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium transition-colors",
+                view === "list" ? "bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-muted")}
+            >
+              <List className="h-3.5 w-3.5" /> Lista
+            </button>
+            <button
+              onClick={() => setView("kanban")}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium transition-colors border-l border-border",
+                view === "kanban" ? "bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-muted")}
+            >
+              <Columns3 className="h-3.5 w-3.5" /> Kanban
+            </button>
+            <button
+              onClick={() => setView("calendar")}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium transition-colors border-l border-border",
+                view === "calendar" ? "bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-muted")}
+            >
+              <CalendarDays className="h-3.5 w-3.5" /> Calendário
+            </button>
+          </div>
+
+          {/* Platform filter — list + kanban */}
+          {view !== "calendar" && (
+            <div className="relative">
+              <select
+                value={plataformaFilter}
+                onChange={(e) => setPlataformaFilter(e.target.value)}
+                className="appearance-none cursor-pointer rounded-md border border-border bg-background pl-3 pr-7 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted transition-colors focus:outline-none"
+              >
+                <option value="Todas">Todas plataformas</option>
+                <option value="Airbnb">Airbnb</option>
+                <option value="Booking">Booking</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            </div>
+          )}
+
+          {/* Month nav — calendar only */}
+          {view === "calendar" && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); }}
+                className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="text-[13px] font-semibold text-foreground capitalize w-40 text-center">{mesLabel}</span>
+              <button
+                onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); } else setCalMonth(m => m + 1); }}
+                className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {view === "list" && (
+            <span className="ml-auto text-[12px] text-muted-foreground">
+              {filtered.length} reserva{filtered.length !== 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+
+        {/* Content */}
+        {view === "list" && <ListView items={filtered} grouped onSelect={setSelected} />}
+        {view === "kanban" && <KanbanView plataforma={plataformaFilter} onSelect={setSelected} />}
+        {view === "calendar" && <CalendarView year={calYear} month={calMonth} />}
+
+      </main>
+
+      {selected && <ReservaDetail reserva={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}

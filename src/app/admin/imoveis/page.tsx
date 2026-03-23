@@ -1,0 +1,735 @@
+"use client";
+
+import { useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Building2, Star, TrendingUp, TrendingDown, Minus,
+  MapPin, Plus, X, ExternalLink, Clock, CheckCircle2,
+  Circle, CalendarDays, User, LayoutGrid, List, ChevronDown,
+} from "lucide-react";
+import {
+  LineChart, Line, BarChart, Bar,
+  XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
+} from "recharts";
+import {
+  imoveis, imoveisMetricas, reservas, tarefasProximas,
+  receitaPorImovel, proprietarios,
+} from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
+
+/* ─── helpers ─────────────────────────────────────────── */
+function fmt(v: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
+}
+function fmtDate(d: string) {
+  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}
+function diffDays(a: string, b: string) {
+  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+}
+
+/* ─── Status / platform config ────────────────────────── */
+const statusConfig: Record<string, {
+  label: string;
+  dot: string;
+  badge: string;       // for light background (detail panel, filters)
+  overlay: string;     // for photo overlay
+}> = {
+  "ocupado":    { label: "Ocupado",    dot: "bg-[var(--color-chart-1)]", badge: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",  overlay: "bg-[oklch(0.34_0.14_160)] text-white border-transparent" },
+  "disponível": { label: "Disponível", dot: "bg-[var(--color-chart-3)]", badge: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",  overlay: "bg-[oklch(0.38_0.15_250)] text-white border-transparent" },
+  "limpeza":    { label: "Limpeza",    dot: "bg-[var(--color-chart-2)]", badge: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",   overlay: "bg-[oklch(0.52_0.17_75)] text-white border-transparent" },
+  "manutenção": { label: "Manutenção", dot: "bg-destructive",            badge: "bg-destructive/10 text-destructive border-destructive/20",                                    overlay: "bg-destructive text-white border-transparent" },
+};
+
+const reservaStatusCfg: Record<string, string> = {
+  "confirmada":   "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
+  "em andamento": "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
+  "pendente":     "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+};
+
+const plataformaCfg: Record<string, string> = {
+  Airbnb:  "bg-[#FF5A5F] text-white border-transparent",
+  Booking: "bg-[#003580] text-white border-transparent",
+};
+
+const STATUS = ["Todos", "ocupado", "disponível", "limpeza", "manutenção"];
+
+/* ─── Metric pill ─────────────────────────────────────── */
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-[10.5px] text-muted-foreground/60 font-medium uppercase tracking-wide leading-none mb-1">{label}</span>
+      <span className="text-[14px] font-semibold text-foreground leading-none">{value}</span>
+    </div>
+  );
+}
+
+/* ─── Detail tooltip ───────────────────────────────────── */
+const BarTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-md text-xs">
+      <p className="text-[10.5px] text-muted-foreground mb-0.5">{label}</p>
+      <p className="font-semibold text-foreground">{fmt(payload[0].value)}</p>
+    </div>
+  );
+};
+
+/* ─── Detail Panel ─────────────────────────────────────── */
+function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose: () => void }) {
+  const m = imoveisMetricas[imovel.id];
+  const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
+  const TrendIcon = m.tendencia === "up" ? TrendingUp : m.tendencia === "down" ? TrendingDown : Minus;
+  const trendColor = m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+
+  // Próximas reservas deste imóvel
+  const TODAY = "2026-03-22";
+  const proximasReservas = reservas
+    .filter((r) => r.imovelId === imovel.id && r.checkout >= TODAY && r.status !== "cancelada" && r.status !== "concluída")
+    .sort((a, b) => a.checkin.localeCompare(b.checkin))
+    .slice(0, 3);
+
+  // Tarefas pendentes deste imóvel
+  const tarefasImovel = tarefasProximas.filter(
+    (t) => t.imovel === imovel.nome && t.status === "pendente"
+  );
+
+  // Histórico de receita deste imóvel
+  const historicoImovel = receitaPorImovel.find(
+    (r) => imovel.nome.includes(r.nome.replace(" ", "").split(" ")[0]) ||
+            r.nome.split(" ").some(p => imovel.nome.includes(p))
+  );
+  const barData = historicoImovel?.dados ?? m.sparkRevenue.map((s, i) => ({
+    mes: ["Out","Nov","Dez","Jan","Fev","Mar"][i], v: s.v,
+  }));
+
+  // Proprietário
+  const proprietario = proprietarios.find((p) => p.imoveisIds.includes(imovel.id));
+
+  // Próximo evento
+  const proximaReserva = proximasReservas[0];
+  let proximoEvento = "Sem reservas futuras";
+  if (proximaReserva) {
+    if (proximaReserva.status === "em andamento") {
+      proximoEvento = `Checkout em ${diffDays(TODAY, proximaReserva.checkout)} dias · ${fmtDate(proximaReserva.checkout)}`;
+    } else {
+      proximoEvento = `Check-in em ${diffDays(TODAY, proximaReserva.checkin)} dias · ${fmtDate(proximaReserva.checkin)}`;
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex">
+      {/* Backdrop */}
+      <div className="flex-1 bg-foreground/20 backdrop-blur-sm" onClick={onClose} />
+
+      {/* Panel */}
+      <div className="w-[500px] max-w-full bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl">
+        {/* Cover photo header */}
+        <div className="relative h-52 w-full shrink-0 overflow-hidden bg-muted">
+          {imovel.foto ? (
+            <img src={imovel.foto} alt={imovel.nome} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <Building2 className="h-10 w-10 text-muted-foreground/30" />
+            </div>
+          )}
+          {/* Gradient overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
+          {/* Close button */}
+          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/60 transition-colors text-white shrink-0">
+            <X className="h-4 w-4" />
+          </button>
+          {/* Name + location over photo */}
+          <div className="absolute bottom-0 left-0 right-0 px-5 pb-4">
+            <h2 className="text-[17px] font-semibold text-white leading-tight">{imovel.nome}</h2>
+            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              <div className="flex items-center gap-1">
+                <MapPin className="h-3 w-3 text-white/70" />
+                <span className="text-[11.5px] text-white/80">{imovel.bairro}, {imovel.cidade}</span>
+              </div>
+              <Badge variant="outline" className={cn("text-[10px] font-medium backdrop-blur-sm bg-white/15 border-white/25 text-white")}>
+                <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", st.dot)} />
+                {st.label}
+              </Badge>
+              <Badge variant="outline" className={cn("text-[10px] font-medium", plataformaCfg[imovel.plataforma])}>
+                {imovel.plataforma}
+              </Badge>
+            </div>
+          </div>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+          {/* Próximo evento */}
+          <div className="flex items-center gap-2.5 rounded-lg border border-border px-4 py-3">
+            <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-0.5">Próximo evento</p>
+              <p className="text-[13px] font-medium text-foreground">{proximoEvento}</p>
+            </div>
+          </div>
+
+          {/* Performance metrics */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Performance</p>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "ADR",       value: fmt(m.adr) },
+                { label: "Ocupação",  value: `${m.occupancy}%` },
+                { label: "RevPAR",    value: fmt(m.revpar) },
+                { label: "Receita Bruta",  value: fmt(m.receitaBruta) },
+                { label: "Receita Líquida", value: fmt(m.receitaLiquida) },
+                { label: "Lead Time", value: `${m.leadTime} dias` },
+              ].map((item) => (
+                <div key={item.label} className="rounded-lg border border-border px-3 py-2.5">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{item.label}</p>
+                  <p className="text-[14px] font-semibold text-foreground">{item.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Histórico de receita */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Receita — últimos 6 meses</p>
+            <ResponsiveContainer width="100%" height={130}>
+              <BarChart data={barData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                <XAxis dataKey="mes" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-inter)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-inter)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v/1000}k`} />
+                <Tooltip content={<BarTooltip />} />
+                <Bar dataKey="v" fill="var(--color-chart-1)" radius={[3, 3, 0, 0]} opacity={0.85} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Próximas reservas */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">
+              Próximas Reservas
+            </p>
+            {proximasReservas.length === 0 ? (
+              <p className="text-[12.5px] text-muted-foreground px-1">Nenhuma reserva futura</p>
+            ) : (
+              <div className="space-y-1.5">
+                {proximasReservas.map((r) => (
+                  <div key={r.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2.5">
+                    <div>
+                      <p className="text-[13px] font-medium text-foreground">{r.hospede}</p>
+                      <p className="text-[11.5px] text-muted-foreground mt-0.5">
+                        {fmtDate(r.checkin)} → {fmtDate(r.checkout)} · {diffDays(r.checkin, r.checkout)} noites
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <span className="text-[13px] font-semibold text-foreground">{fmt(r.valor)}</span>
+                      <Badge variant="outline" className={cn("text-[9.5px] font-medium capitalize", reservaStatusCfg[r.status] ?? "")}>
+                        {r.status}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Occupancy calendar */}
+          <OccupancyCalendar imovelId={imovel.id} />
+
+          {/* Tarefas pendentes */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">
+              Tarefas Pendentes · {tarefasImovel.length}
+            </p>
+            {tarefasImovel.length === 0 ? (
+              <div className="flex items-center gap-2 px-1">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-chart-1)]" />
+                <p className="text-[12.5px] text-muted-foreground">Tudo em dia</p>
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                {tarefasImovel.map((t) => (
+                  <div key={t.id} className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted/50 transition-colors">
+                    <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12.5px] font-medium text-foreground truncate">{t.nome}</p>
+                      <p className="text-[11px] text-muted-foreground">{fmtDate(t.data)} · {t.responsavel.split(" ")[0]}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Info do imóvel */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Informações</p>
+            <div className="rounded-lg border border-border divide-y divide-border">
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Proprietário</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[12.5px] font-medium text-foreground">{imovel.proprietario}</span>
+                  {proprietario && (
+                    <ExternalLink className="h-3 w-3 text-muted-foreground/50" />
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Diária base</span>
+                <span className="text-[12.5px] font-medium text-foreground">{fmt(imovel.diaria)}</span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Total de reservas</span>
+                <span className="text-[12.5px] font-medium text-foreground">{imovel.totalReservas}</span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Avaliação</span>
+                <div className="flex items-center gap-1">
+                  <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
+                  <span className="text-[12.5px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <span className="text-[12.5px] text-muted-foreground">Tendência</span>
+                <div className="flex items-center gap-1">
+                  <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+                  <span className={cn("text-[12.5px] font-medium", trendColor)}>
+                    {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Occupancy Calendar ──────────────────────────────── */
+function OccupancyCalendar({ imovelId }: { imovelId: string }) {
+  const TODAY = "2026-03-22";
+  const todayDate = new Date(TODAY + "T12:00:00");
+
+  // 35 days = 5 weeks
+  const days = Array.from({ length: 35 }, (_, i) => {
+    const d = new Date(todayDate);
+    d.setDate(d.getDate() + i);
+    return d.toISOString().split("T")[0];
+  });
+
+  const propReservations = reservas.filter(
+    (r) => r.imovelId === imovelId && r.status !== "cancelada"
+  );
+
+  function getDayStatus(day: string) {
+    for (const r of propReservations) {
+      if (day === r.checkin)  return "checkin";
+      if (day === r.checkout) return "checkout";
+      if (day > r.checkin && day < r.checkout) return "occupied";
+    }
+    return "available";
+  }
+
+  const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const firstDayOfWeek = new Date(days[0] + "T12:00:00").getDay();
+
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-3">
+        Disponibilidade — próximos 35 dias
+      </p>
+      {/* Week headers */}
+      <div className="grid grid-cols-7 mb-1">
+        {weekDays.map((d) => (
+          <div key={d} className="text-center text-[9.5px] font-medium text-muted-foreground/50 py-0.5">{d}</div>
+        ))}
+      </div>
+      {/* Day cells */}
+      <div className="grid grid-cols-7 gap-[3px]">
+        {Array.from({ length: firstDayOfWeek }, (_, i) => <div key={`e-${i}`} />)}
+        {days.map((day) => {
+          const s = getDayStatus(day);
+          const isToday = day === TODAY;
+          const num = new Date(day + "T12:00:00").getDate();
+          return (
+            <div
+              key={day}
+              title={day}
+              className={cn(
+                "flex items-center justify-center rounded-[4px] text-[11px] font-medium h-7 select-none",
+                s === "checkin"   && "bg-[var(--color-chart-1)] text-white",
+                s === "checkout"  && "bg-[var(--color-chart-2)]/25 text-[oklch(0.48_0.16_75)]",
+                s === "occupied"  && "bg-[var(--color-chart-1)]/15 text-[oklch(0.40_0.14_160)]",
+                s === "available" && "bg-muted/60 text-muted-foreground/60",
+                isToday && "ring-1 ring-foreground/40 ring-offset-1 ring-offset-background"
+              )}
+            >
+              {num}
+            </div>
+          );
+        })}
+      </div>
+      {/* Legend */}
+      <div className="flex items-center gap-4 mt-2.5 flex-wrap">
+        {[
+          { cls: "bg-[var(--color-chart-1)]",          label: "Check-in" },
+          { cls: "bg-[var(--color-chart-1)]/15 border border-[var(--color-chart-1)]/25", label: "Ocupado" },
+          { cls: "bg-[var(--color-chart-2)]/25",       label: "Checkout" },
+          { cls: "bg-muted/60",                        label: "Disponível" },
+        ].map(({ cls, label }) => (
+          <div key={label} className="flex items-center gap-1.5">
+            <div className={cn("h-2.5 w-2.5 rounded-sm", cls)} />
+            <span className="text-[10.5px] text-muted-foreground">{label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Property Card ───────────────────────────────────── */
+function PropertyCard({
+  imovel,
+  onClick,
+}: {
+  imovel: typeof imoveis[0];
+  onClick: () => void;
+}) {
+  const m = imoveisMetricas[imovel.id];
+  const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
+  const TrendIcon = m.tendencia === "up" ? TrendingUp : m.tendencia === "down" ? TrendingDown : Minus;
+  const trendColor = m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+
+  return (
+    <Card
+      className="border-border shadow-none overflow-hidden group hover:border-foreground/20 transition-colors cursor-pointer !pt-0"
+      onClick={onClick}
+    >
+      <CardContent className="p-0">
+        {/* Photo */}
+        <div className="relative h-44 w-full overflow-hidden bg-muted">
+          {imovel.foto ? (
+            <img
+              src={imovel.foto}
+              alt={imovel.nome}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <Building2 className="h-8 w-8 text-muted-foreground/30" />
+            </div>
+          )}
+          {/* Status badge overlaid */}
+          <div className="absolute top-3 right-3">
+            <Badge variant="outline" className={cn("text-[10.5px] font-semibold shadow-sm", st.overlay)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5 bg-white/60")} />
+              {st.label}
+            </Badge>
+          </div>
+          {/* Platform badge overlaid bottom-left */}
+          <div className="absolute bottom-3 left-3">
+            <Badge variant="outline" className={cn("text-[10px] font-semibold shadow-sm", plataformaCfg[imovel.plataforma])}>
+              {imovel.plataforma}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Header */}
+        <div className="flex items-start justify-between px-4 pt-3 pb-2.5">
+          <div>
+            <p className="text-[13.5px] font-semibold text-foreground leading-tight group-hover:underline underline-offset-2">
+              {imovel.nome}
+            </p>
+            <div className="flex items-center gap-1 mt-0.5">
+              <MapPin className="h-3 w-3 text-muted-foreground/50" />
+              <span className="text-[11.5px] text-muted-foreground">{imovel.bairro}, {imovel.cidade}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="h-px bg-border mx-4" />
+
+        {/* Metrics */}
+        <div className="grid grid-cols-4 gap-0 divide-x divide-border px-4 py-3">
+          <div className="pr-3"><Metric label="ADR"      value={fmt(m.adr)} /></div>
+          <div className="px-3"><Metric label="Ocupação" value={`${m.occupancy}%`} /></div>
+          <div className="px-3"><Metric label="RevPAR"   value={fmt(m.revpar)} /></div>
+          <div className="pl-3"><Metric label="Receita"  value={fmt(m.receitaBruta)} /></div>
+        </div>
+
+        <div className="h-px bg-border mx-4" />
+
+        {/* Sparkline + footer */}
+        <div className="px-4 pt-2 pb-3">
+          <div className="flex items-end justify-between">
+            <div className="flex-1">
+              <p className="text-[10.5px] text-muted-foreground/60 font-medium uppercase tracking-wide mb-1">Receita — 6 meses</p>
+              <ResponsiveContainer width="100%" height={40}>
+                <LineChart data={m.sparkRevenue} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
+                  <Line
+                    type="monotone" dataKey="v"
+                    stroke={m.tendencia === "up" ? "var(--color-chart-1)" : m.tendencia === "down" ? "var(--color-chart-5)" : "var(--color-chart-3)"}
+                    strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex flex-col items-end gap-2 pl-4 shrink-0">
+              <div className="flex items-center gap-1">
+                <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
+                <span className="text-[12px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <TrendIcon className={cn("h-3 w-3", trendColor)} />
+                <span className={cn("text-[11px] font-medium", trendColor)}>
+                  {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ─── List View ────────────────────────────────────────── */
+function ListView({
+  list,
+  onSelect,
+}: {
+  list: typeof imoveis;
+  onSelect: (i: typeof imoveis[0]) => void;
+}) {
+  const cols = "grid-cols-[minmax(0,2fr)_100px_80px_80px_80px_100px_90px]";
+  const headers = ["Imóvel", "Status", "ADR", "Ocupação", "RevPAR", "Receita", "Avaliação"];
+
+  return (
+    <div className="rounded-lg border border-border overflow-hidden">
+      {/* Header */}
+      <div className={cn("grid gap-0 border-b border-border bg-muted/40 px-4 py-2", cols)}>
+        {headers.map((h) => (
+          <span key={h} className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground/55">{h}</span>
+        ))}
+      </div>
+      {/* Rows */}
+      {list.map((imovel) => {
+        const m  = imoveisMetricas[imovel.id];
+        const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
+        const TrendIcon  = m.tendencia === "up" ? TrendingUp : m.tendencia === "down" ? TrendingDown : Minus;
+        const trendColor = m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+
+        return (
+          <div
+            key={imovel.id}
+            onClick={() => onSelect(imovel)}
+            className={cn(
+              "grid gap-0 px-4 py-3 border-b last:border-0 border-border items-center cursor-pointer hover:bg-muted/30 transition-colors group",
+              cols
+            )}
+          >
+            {/* Imóvel */}
+            <div className="flex items-center gap-3 min-w-0">
+              {imovel.foto && (
+                <img src={imovel.foto} alt={imovel.nome} className="h-9 w-14 rounded-md object-cover shrink-0" />
+              )}
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium text-foreground truncate group-hover:underline underline-offset-2">{imovel.nome}</p>
+                <div className="flex items-center gap-1 mt-0.5">
+                  <MapPin className="h-2.5 w-2.5 text-muted-foreground/40 shrink-0" />
+                  <span className="text-[11px] text-muted-foreground truncate">{imovel.bairro}, {imovel.cidade}</span>
+                </div>
+              </div>
+            </div>
+            {/* Status */}
+            <Badge variant="outline" className={cn("text-[10px] font-medium w-fit", st.badge)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", st.dot)} />
+              {st.label}
+            </Badge>
+            {/* ADR */}
+            <span className="text-[13px] font-medium text-foreground">{fmt(m.adr)}</span>
+            {/* Ocupação */}
+            <span className="text-[13px] font-medium text-foreground">{m.occupancy}%</span>
+            {/* RevPAR */}
+            <span className="text-[13px] font-medium text-foreground">{fmt(m.revpar)}</span>
+            {/* Receita */}
+            <span className="text-[13px] font-medium text-foreground">{fmt(m.receitaBruta)}</span>
+            {/* Avaliação + trend */}
+            <div className="flex items-center gap-1.5">
+              <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
+              <span className="text-[12.5px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
+              <TrendIcon className={cn("h-3 w-3 ml-0.5", trendColor)} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── Summary KPI bar ─────────────────────────────────── */
+function SummaryBar() {
+  const metricas = Object.values(imoveisMetricas);
+  const totalBruto   = metricas.reduce((a, m) => a + m.receitaBruta, 0);
+  const avgAdr       = Math.round(metricas.reduce((a, m) => a + m.adr, 0) / metricas.length);
+  const avgOccupancy = Math.round(metricas.reduce((a, m) => a + m.occupancy, 0) / metricas.length);
+  const avgRevpar    = Math.round(metricas.reduce((a, m) => a + m.revpar, 0) / metricas.length);
+  const avgLeadTime  = Math.round(metricas.reduce((a, m) => a + m.leadTime, 0) / metricas.length);
+
+  const stats = [
+    { label: "Receita Total (mês)", value: fmt(totalBruto) },
+    { label: "ADR Médio",           value: fmt(avgAdr) },
+    { label: "Ocupação Média",      value: `${avgOccupancy}%` },
+    { label: "RevPAR Médio",        value: fmt(avgRevpar) },
+    { label: "Lead Time Médio",     value: `${avgLeadTime} dias` },
+    { label: "Total de Imóveis",    value: `${imoveis.length}` },
+  ];
+
+  return (
+    <div className="grid grid-cols-3 gap-0 divide-x divide-border rounded-lg border border-border bg-card lg:grid-cols-6">
+      {stats.map((s, i) => (
+        <div key={i} className="flex flex-col px-4 py-3">
+          <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{s.label}</span>
+          <span className="text-[15px] font-semibold text-foreground">{s.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Page ─────────────────────────────────────────────── */
+type SortKey = "receita" | "ocupacao" | "adr" | "avaliacao";
+type ViewMode = "grid" | "list";
+
+const sortLabels: Record<SortKey, string> = {
+  receita:   "Receita",
+  ocupacao:  "Ocupação",
+  adr:       "ADR",
+  avaliacao: "Avaliação",
+};
+
+export default function ImoveisPage() {
+  const [status,   setStatus]   = useState("Todos");
+  const [sort,     setSort]     = useState<SortKey>("receita");
+  const [view,     setView]     = useState<ViewMode>("grid");
+  const [selected, setSelected] = useState<typeof imoveis[0] | null>(null);
+
+  const filtered = imoveis.filter((i) => status === "Todos" || i.status === status);
+
+  const sorted = [...filtered].sort((a, b) => {
+    const ma = imoveisMetricas[a.id];
+    const mb = imoveisMetricas[b.id];
+    if (sort === "receita")   return mb.receitaBruta - ma.receitaBruta;
+    if (sort === "ocupacao")  return mb.occupancy    - ma.occupancy;
+    if (sort === "adr")       return mb.adr          - ma.adr;
+    if (sort === "avaliacao") return b.avaliacao      - a.avaliacao;
+    return 0;
+  });
+
+  return (
+    <div className="flex flex-col flex-1">
+      <PageHeader
+        breadcrumb="Admin"
+        title="Portfólio de Imóveis"
+        description="Visão consolidada de todos os ativos"
+        actions={
+          <button className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-opacity hover:opacity-80">
+            <Plus className="h-3.5 w-3.5" />
+            Adicionar Imóvel
+          </button>
+        }
+      />
+
+      <main className="flex-1 overflow-auto p-6 space-y-5">
+        <SummaryBar />
+
+        {/* Filters bar */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Status */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11.5px] text-muted-foreground font-medium">Status:</span>
+            <div className="relative">
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="appearance-none cursor-pointer rounded-md border border-border bg-background pl-3 pr-7 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted transition-colors focus:outline-none"
+              >
+                {STATUS.map((s) => (
+                  <option key={s} value={s}>{s === "Todos" ? "Todos" : statusConfig[s]?.label ?? s}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            </div>
+          </div>
+
+          {/* Sort */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11.5px] text-muted-foreground font-medium">Ordenar:</span>
+            <div className="relative">
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+                className="appearance-none cursor-pointer rounded-md border border-border bg-background pl-3 pr-7 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted transition-colors focus:outline-none"
+              >
+                {(Object.keys(sortLabels) as SortKey[]).map((key) => (
+                  <option key={key} value={key}>{sortLabels[key]}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            </div>
+          </div>
+
+          {/* View toggle + count */}
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-[12px] text-muted-foreground">
+              {sorted.length} imóvel{sorted.length !== 1 ? "is" : ""}
+            </span>
+            <div className="flex rounded-md border border-border overflow-hidden">
+              <button
+                onClick={() => setView("grid")}
+                className={cn(
+                  "p-1.5 transition-colors",
+                  view === "grid" ? "bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-muted"
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setView("list")}
+                className={cn(
+                  "p-1.5 transition-colors",
+                  view === "list" ? "bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-muted"
+                )}
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+        {sorted.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <Building2 className="h-10 w-10 text-muted-foreground/30 mb-3" />
+            <p className="text-[14px] font-medium text-muted-foreground">Nenhum imóvel encontrado</p>
+            <p className="text-[12px] text-muted-foreground/60 mt-1">Ajuste os filtros acima</p>
+          </div>
+        ) : view === "grid" ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            {sorted.map((imovel) => (
+              <PropertyCard key={imovel.id} imovel={imovel} onClick={() => setSelected(imovel)} />
+            ))}
+          </div>
+        ) : (
+          <ListView list={sorted} onSelect={(i) => setSelected(i)} />
+        )}
+      </main>
+
+      {selected && <ImovelDetail imovel={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}
