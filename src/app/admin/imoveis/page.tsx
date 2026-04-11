@@ -19,6 +19,7 @@ import {
   type ImoveiRow, type ReservaRow, type TarefaRow, type DespesaRow, type ProprietarioRow,
 } from "@/lib/queries";
 import { AdicionarImovelDialog } from "@/components/imoveis/adicionar-imovel-dialog";
+import { ModoWatch } from "@/components/imoveis/modo-watch";
 import { cn } from "@/lib/utils";
 
 /* ─── helpers ─────────────────────────────────────────── */
@@ -289,6 +290,13 @@ function ImovelDetail({
               </BarChart>
             </ResponsiveContainer>
           </div>
+
+          {/* Modo Watch */}
+          <ModoWatch
+            imovelId={imovel.id ?? ""}
+            ownAdr={m?.adr ?? 0}
+            ownOccupancy={m?.occupancy ?? 0}
+          />
 
           {/* Próximas reservas */}
           <div>

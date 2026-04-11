@@ -426,3 +426,114 @@ export async function updateTarefaStatus(id: string, status: 'pendente' | 'feita
   const { error } = await supabase.from('tarefas').update({ status }).eq('id', id)
   if (error) throw error
 }
+
+/* ─── Modo Watch ────────────────────────────────────────────── */
+
+export async function fetchWatchConcorrentes(imovelId: string) {
+  const { data, error } = await supabase
+    .from('watch_concorrentes')
+    .select('*')
+    .eq('imovel_id', imovelId)
+    .eq('ativo', true)
+    .order('created_at')
+  if (error) throw error
+  return (data ?? []).map((c) => ({
+    id:          c.id          as string,
+    imovelId:    c.imovel_id   as string,
+    listingId:   c.listing_id  as string,
+    plataforma:  c.plataforma  as 'Airbnb' | 'Booking',
+    url:         c.url         as string,
+    nome:        c.nome        as string | null,
+    thumbnail:   c.thumbnail   as string | null,
+    ativo:       c.ativo       as boolean,
+    createdAt:   c.created_at  as string,
+  }))
+}
+
+export type WatchConcorrenteRow = Awaited<ReturnType<typeof fetchWatchConcorrentes>>[number]
+
+export async function fetchWatchSnapshots(imovelId: string, days = 30) {
+  const since = addDays(today(), -days)
+  const { data, error } = await supabase
+    .from('watch_snapshots')
+    .select('*, watch_concorrentes(listing_id, plataforma, nome, thumbnail)')
+    .eq('imovel_id', imovelId)
+    .gte('scraped_at', since)
+    .order('scraped_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((s) => ({
+    id:            s.id             as string,
+    concorrenteId: s.concorrente_id as string,
+    imovelId:      s.imovel_id      as string,
+    scrapedAt:     s.scraped_at     as string,
+    adr:           s.adr            as number | null,
+    ocupacao:      s.ocupacao       as number | null,
+    rating:        s.rating         as number | null,
+    reviewCount:   s.review_count   as number | null,
+    noitesOcupadas: s.noites_ocupadas as number | null,
+    precoMinimo:   s.preco_minimo   as number | null,
+    precoMaximo:   s.preco_maximo   as number | null,
+    scrapeStatus:  s.scrape_status  as 'ok' | 'error' | 'partial',
+    errorMessage:  s.error_message  as string | null,
+    concorrente:   s.watch_concorrentes as any,
+  }))
+}
+
+export type WatchSnapshotRow = Awaited<ReturnType<typeof fetchWatchSnapshots>>[number]
+
+export async function insertWatchConcorrente(payload: {
+  imovel_id: string
+  listing_id: string
+  plataforma: 'Airbnb' | 'Booking'
+  url: string
+}): Promise<void> {
+  const { count, error: countErr } = await supabase
+    .from('watch_concorrentes')
+    .select('id', { count: 'exact', head: true })
+    .eq('imovel_id', payload.imovel_id)
+    .eq('ativo', true)
+  if (countErr) throw countErr
+  if ((count ?? 0) >= 10) throw new Error('Limite de 10 concorrentes atingido.')
+  const { error } = await supabase.from('watch_concorrentes').insert([payload])
+  if (error) throw error
+}
+
+export async function removeWatchConcorrente(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('watch_concorrentes')
+    .update({ ativo: false })
+    .eq('id', id)
+  if (error) throw error
+}
+
+export function computeWatchComparativo(
+  own: { adr: number; occupancy: number },
+  snapshots: WatchSnapshotRow[],
+  concorrentes: WatchConcorrenteRow[],
+) {
+  const latestByConc = new Map<string, WatchSnapshotRow>()
+  for (const s of snapshots) {
+    if (!latestByConc.has(s.concorrenteId)) latestByConc.set(s.concorrenteId, s)
+  }
+
+  const actives = concorrentes
+    .map((c) => latestByConc.get(c.id))
+    .filter(Boolean) as WatchSnapshotRow[]
+
+  if (actives.length === 0) return null
+
+  const withAdr  = actives.filter((s) => s.adr      != null)
+  const withOcp  = actives.filter((s) => s.ocupacao  != null)
+  const withRtg  = actives.filter((s) => s.rating    != null)
+
+  const avgAdr      = withAdr.length  > 0 ? withAdr.reduce((a, s)  => a + s.adr!,     0) / withAdr.length  : null
+  const avgOcupacao = withOcp.length  > 0 ? withOcp.reduce((a, s)  => a + s.ocupacao!, 0) / withOcp.length  : null
+  const avgRating   = withRtg.length  > 0 ? withRtg.reduce((a, s)  => a + s.rating!,   0) / withRtg.length  : null
+
+  return {
+    own,
+    competitors: { avgAdr, avgOcupacao, avgRating, count: actives.length },
+    adrDelta:      avgAdr      != null ? own.adr      - avgAdr      : null,
+    ocupacaoDelta: avgOcupacao != null ? own.occupancy - avgOcupacao : null,
+  }
+}
