@@ -57,32 +57,34 @@ export async function POST(req: NextRequest) {
     }),
   ])
 
-  const meta = metaRes.status === 'fulfilled' ? metaRes.value : { error: (metaRes as any).reason?.message }
-  const cal  = calRes.status  === 'fulfilled' ? calRes.value  : { error: (calRes  as any).reason?.message }
+  const metaData = metaRes.status === 'fulfilled' ? metaRes.value : null
+  const calData  = calRes.status  === 'fulfilled' ? calRes.value  : null
 
-  const metaItem   = Array.isArray(meta.parsed) ? meta.parsed[0] : null
-  const calSample  = Array.isArray(cal.parsed)  ? cal.parsed.slice(0, 3) : null
+  const metaItem  = metaData && Array.isArray(metaData.parsed) ? metaData.parsed[0] : null
+  const calSample = calData  && Array.isArray(calData.parsed)  ? calData.parsed.slice(0, 3) : null
 
   return NextResponse.json({
     normUrl,
     curious_coder: {
-      status:        meta.status,
-      ok:            meta.ok,
-      itemCount:     Array.isArray(meta.parsed) ? meta.parsed.length : null,
+      status:        metaData?.status ?? 'rejected',
+      ok:            metaData?.ok ?? false,
+      itemCount:     metaData && Array.isArray(metaData.parsed) ? metaData.parsed.length : null,
       firstItemKeys: metaItem ? Object.keys(metaItem) : null,
       costPerNight:  metaItem?.costPerNight ?? 'MISSING',
       title:         metaItem?.title ?? 'MISSING',
       photoUrl:      metaItem?.photos?.[0]?.url ?? 'MISSING',
       starRating:    metaItem?.starRating ?? 'MISSING',
       reviewsCount:  metaItem?.reviewsCount ?? 'MISSING',
+      error:         metaRes.status === 'rejected' ? (metaRes as PromiseRejectedResult).reason?.message : null,
     },
     agenscrape: {
-      status:     cal.status,
-      ok:         cal.ok,
-      itemCount:  Array.isArray(cal.parsed) ? cal.parsed.length : null,
+      status:     calData?.status ?? 'rejected',
+      ok:         calData?.ok ?? false,
+      itemCount:  calData && Array.isArray(calData.parsed) ? calData.parsed.length : null,
       sampleKeys: calSample?.[0] ? Object.keys(calSample[0]) : null,
       sample3:    calSample,
-      error:      !cal.ok ? cal.parsed : null,
+      rawError:   calData && !calData.ok ? calData.parsed : null,
+      error:      calRes.status === 'rejected' ? (calRes as PromiseRejectedResult).reason?.message : null,
     },
   })
 }
