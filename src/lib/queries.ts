@@ -555,3 +555,44 @@ export function computeWatchComparativo(
     ocupacaoDelta: avgOcupacao != null ? own.occupancy - avgOcupacao : null,
   }
 }
+
+/* ─── Watch Calendar Days ───────────────────────────────────
+   Per-day availability + price for each competitor.
+   Used for mini-calendar heatmap and occupancy visualisation.
+─────────────────────────────────────────────────────────────── */
+export async function fetchWatchCalendarDays(
+  imovelId: string,
+  fromDate?: string,
+  toDate?: string,
+) {
+  const from = fromDate ?? today()
+  // Default: next 65 days
+  const fallbackTo = (() => {
+    const d = new Date(from + 'T12:00:00')
+    d.setDate(d.getDate() + 65)
+    return d.toISOString().slice(0, 10)
+  })()
+  const to = toDate ?? fallbackTo
+
+  const { data, error } = await supabase
+    .from('watch_calendar_days')
+    .select('*')
+    .eq('imovel_id', imovelId)
+    .gte('date', from)
+    .lte('date', to)
+    .order('date', { ascending: true })
+
+  if (error) throw error
+
+  return (data ?? []).map((d: any) => ({
+    id:            d.id            as string,
+    concorrenteId: d.concorrente_id as string,
+    imovelId:      d.imovel_id     as string,
+    date:          d.date          as string,
+    available:     d.available     as boolean,
+    price:         d.price         as number | null,
+    updatedAt:     d.updated_at    as string,
+  }))
+}
+
+export type WatchCalendarDayRow = Awaited<ReturnType<typeof fetchWatchCalendarDays>>[number]

@@ -99,29 +99,106 @@ export interface NormalisedListing {
 
 /**
  * Map the raw Apify actor output (airbnb-scraper) to a consistent
- * internal shape. The actor output may vary slightly between versions.
+ * internal shape. Handles multiple actor versions and output shapes.
+ *
+ * Supported actors:
+ *   - dtrungtin/airbnb-scraper  (legacy, still active)
+ *   - maxcopell/airbnb-scraper  (newer)
+ *   - tri_angle/airbnb-scraper  (alternative)
  */
 export function normaliseApifyResult(raw: any): NormalisedListing {
-  // dtrungtin/airbnb-scraper response shape
-  const id       = String(raw?.id ?? raw?.listingId ?? raw?.listing?.id ?? '')
-  const nome     = raw?.name ?? raw?.title ?? raw?.listing?.name ?? null
-  const photos   = raw?.photos ?? raw?.listing?.contextualPictures ?? []
-  const thumbnail = photos[0]?.large ?? photos[0]?.picture ?? photos[0] ?? null
-  const rating   = typeof raw?.stars === 'number' ? raw.stars
-                 : typeof raw?.rating === 'number' ? raw.rating
-                 : typeof raw?.avgRating === 'number' ? raw.avgRating
-                 : null
-  const reviewCount = typeof raw?.reviewsCount === 'number' ? raw.reviewsCount
-                    : typeof raw?.numberOfGuests === 'number' ? null
-                    : null
+  // ── listing ID ──────────────────────────────────────────────
+  const id = String(
+    raw?.id ?? raw?.listingId ?? raw?.listing?.id ?? raw?.roomId ?? ''
+  )
 
-  // Calendar — the actor returns availability per date
-  const rawCalendar: any[] = raw?.calendar ?? raw?.availability ?? []
-  const calendar: CalendarDay[] = rawCalendar.map((d: any) => ({
-    date: d.date ?? d.calendarDate ?? '',
-    available: d.available ?? d.isAvailable ?? true,
-    price: d.price ? { amount: d.price.amount ?? d.price.localPrice ?? 0 } : undefined,
-  }))
+  // ── name ────────────────────────────────────────────────────
+  const nome =
+    raw?.name            ??
+    raw?.title           ??
+    raw?.listing?.name   ??
+    raw?.pdpName         ??
+    null
+
+  // ── thumbnail ───────────────────────────────────────────────
+  const photos: any[] =
+    raw?.photos          ??
+    raw?.images          ??
+    raw?.listing?.contextualPictures ??
+    []
+  const firstPhoto = photos[0]
+  const thumbnail: string | null =
+    typeof firstPhoto === 'string'    ? firstPhoto :
+    firstPhoto?.large                 ? firstPhoto.large :
+    firstPhoto?.picture               ? firstPhoto.picture :
+    firstPhoto?.url                   ? firstPhoto.url :
+    firstPhoto?.baseUrl               ? firstPhoto.baseUrl :
+    raw?.primaryPhotoUrl              ?? null
+
+  // ── rating ──────────────────────────────────────────────────
+  const rating: number | null =
+    typeof raw?.stars              === 'number' ? raw.stars :
+    typeof raw?.rating             === 'number' ? raw.rating :
+    typeof raw?.avgRating          === 'number' ? raw.avgRating :
+    typeof raw?.starRating         === 'number' ? raw.starRating :
+    typeof raw?.reviewScore        === 'number' ? raw.reviewScore :
+    null
+
+  // ── review count ────────────────────────────────────────────
+  const reviewCount: number | null =
+    typeof raw?.reviewsCount       === 'number' ? raw.reviewsCount :
+    typeof raw?.numberOfReviews    === 'number' ? raw.numberOfReviews :
+    typeof raw?.reviews            === 'number' ? raw.reviews :
+    null
+
+  // ── calendar ────────────────────────────────────────────────
+  // actors may return different field names for calendar data
+  const rawCalendar: any[] =
+    raw?.calendar        ??
+    raw?.availability    ??
+    raw?.calendarMonths  ??
+    []
+
+  // flatten nested months structure if needed
+  const flatCalendar: any[] = rawCalendar.flatMap((entry: any) => {
+    // some actors wrap days inside { month, days: [] }
+    if (Array.isArray(entry?.days)) return entry.days
+    return entry
+  })
+
+  const calendar: CalendarDay[] = flatCalendar
+    .filter((d: any) => d?.date || d?.calendarDate)
+    .map((d: any) => {
+      const rawPrice = d.price ?? d.pricing ?? null
+      let amount: number | undefined
+      if (typeof rawPrice === 'number') {
+        amount = rawPrice
+      } else if (rawPrice?.amount != null) {
+        amount = Number(rawPrice.amount)
+      } else if (rawPrice?.localPrice != null) {
+        amount = Number(rawPrice.localPrice)
+      }
+      return {
+        date:      d.date ?? d.calendarDate ?? '',
+        available: d.available ?? d.isAvailable ?? d.is_available ?? (d.blocked != null ? !d.blocked : true),
+        price:     amount != null && amount > 0 ? { amount } : undefined,
+      }
+    })
 
   return { listingId: id, nome, thumbnail, rating, reviewCount, calendar }
+}
+
+/* ── Revenue estimation ──────────────────────────────────── */
+
+/**
+ * Estimate monthly revenue from ADR and occupancy rate.
+ * Returns null if either input is missing or zero.
+ */
+export function computeRevenueEstimate(
+  adr: number | null | undefined,
+  ocupacao: number | null | undefined, // 0-100
+  days = 30,
+): number | null {
+  if (adr == null || ocupacao == null || adr <= 0 || ocupacao <= 0) return null
+  return Math.round(adr * (ocupacao / 100) * days)
 }

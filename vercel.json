@@ -1,8 +1,11 @@
 {
   "crons": [
-    {
-      "path": "/api/watch/scrape",
-      "schedule": "0 6 * * *"
+    { "path": "/api/watch/scrape", "schedule": "0 6 * * *" },
+    { "path": "/api/watch/scrape", "schedule": "0 18 * * *" }
+  ],
+  "functions": {
+    "src/app/api/watch/scrape/route.ts": {
+      "maxDuration": 300
     }
-  ]
+  }
 }

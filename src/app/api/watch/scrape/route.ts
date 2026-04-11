@@ -4,19 +4,49 @@ import { normaliseApifyResult, parseApifyCalendar } from '@/lib/watch-utils'
 
 const APIFY_TOKEN   = process.env.APIFY_TOKEN ?? ''
 const CRON_SECRET   = process.env.CRON_SECRET ?? ''
-const AIRBNB_ACTOR  = 'dtrungtin~airbnb-scraper'
-const WAIT_SECS     = 90
-const BATCH_SIZE    = 10
-const BATCH_STAGGER = 2000 // ms between batches
+// Try primary actor first, fall back to alternative on failure
+const ACTORS = ['dtrungtin~airbnb-scraper', 'maxcopell~airbnb-scraper']
+const WAIT_SECS     = 180  // increased: Apify scrape can take time
+const BATCH_SIZE    = 5    // smaller batches to avoid timeouts
+const BATCH_STAGGER = 3000 // ms between batches
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
+async function runApifyActor(actorId: string, url: string): Promise<any[]> {
+  const apifyUrl =
+    `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items` +
+    `?token=${APIFY_TOKEN}&waitForFinish=${WAIT_SECS}&memory=512`
+
+  const res = await fetch(apifyUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      startUrls:          [{ url }],
+      maxListings:        1,
+      calendarMonths:     3,
+      currency:           'BRL',
+      includeReviews:     false,
+      addMoreHostInfo:    false,
+      proxyConfiguration: { useApifyProxy: true },
+    }),
+  })
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(`Apify ${actorId} HTTP ${res.status}: ${text.slice(0, 200)}`)
+  }
+
+  const items: any[] = await res.json()
+  return items ?? []
+}
+
 /* ── POST /api/watch/scrape ─────────────────────────────────
-   Called by Vercel Cron (daily) or admin "Sincronizar" button.
+   Called by Vercel Cron (2x daily) or admin "Sincronizar" button.
    Authorization: Bearer {CRON_SECRET}
    Body (optional): { imovelId?: string }
+   maxDuration: 300s (configured in vercel.json)
 ─────────────────────────────────────────────────────────────── */
 export async function POST(req: NextRequest) {
   // Auth check
@@ -46,15 +76,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ scraped: 0, errors: [] })
   }
 
-  // Check today's upsert guard — skip any competitor already scraped today
+  // Skip guard: only skip competitors that were SUCCESSFULLY scraped today
+  // (errors are always retried)
   const todayStr = new Date().toISOString().slice(0, 10)
-  const { data: todaySnaps } = await supabase
+  const { data: todayOkSnaps } = await supabase
     .from('watch_snapshots')
     .select('concorrente_id')
     .in('concorrente_id', concorrentes.map((c) => c.id))
     .eq('scraped_at', todayStr)
+    .eq('scrape_status', 'ok')  // only skip successful ones
 
-  const alreadyScraped = new Set((todaySnaps ?? []).map((s: any) => s.concorrente_id))
+  const alreadyScraped = new Set((todayOkSnaps ?? []).map((s: any) => s.concorrente_id))
   const toScrape = concorrentes.filter((c) => !alreadyScraped.has(c.id))
 
   const errors: string[] = []
@@ -66,54 +98,68 @@ export async function POST(req: NextRequest) {
 
     await Promise.all(batch.map(async (c) => {
       try {
-        // Call Apify Airbnb scraper
-        const apifyUrl =
-          `https://api.apify.com/v2/acts/${AIRBNB_ACTOR}/run-sync-get-dataset-items` +
-          `?token=${APIFY_TOKEN}&waitForFinish=${WAIT_SECS}&memory=256`
+        // Try actors in order, use first successful result
+        let items: any[] = []
+        let lastActorError = ''
 
-        const apifyRes = await fetch(apifyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            startUrls:         [{ url: c.url }],
-            maxListings:       1,
-            calendarMonths:    2,
-            currency:          'BRL',
-            proxyConfiguration: { useApifyProxy: true },
-          }),
-        })
-
-        if (!apifyRes.ok) {
-          throw new Error(`Apify HTTP ${apifyRes.status}`)
+        for (const actor of ACTORS) {
+          try {
+            items = await runApifyActor(actor, c.url)
+            if (items.length > 0) break  // success
+          } catch (actorErr: any) {
+            lastActorError = actorErr?.message ?? String(actorErr)
+            // continue to next actor
+          }
         }
 
-        const items: any[] = await apifyRes.json()
         const raw = items?.[0]
-        if (!raw) throw new Error('Apify returned empty dataset')
+        if (!raw) throw new Error(lastActorError || 'Todos os actors retornaram dataset vazio')
 
-        const listing  = normaliseApifyResult(raw)
-        const metrics  = parseApifyCalendar(listing.calendar, 30)
+        const listing = normaliseApifyResult(raw)
+        const metrics = parseApifyCalendar(listing.calendar, 60)
 
         // Upsert snapshot
         const { error: upsertErr } = await supabase
           .from('watch_snapshots')
           .upsert({
-            concorrente_id: c.id,
-            imovel_id:      c.imovel_id,
-            scraped_at:     todayStr,
-            adr:            metrics.adr,
-            ocupacao:       metrics.ocupacao,
-            rating:         listing.rating,
-            review_count:   listing.reviewCount,
+            concorrente_id:  c.id,
+            imovel_id:       c.imovel_id,
+            scraped_at:      todayStr,
+            adr:             metrics.adr,
+            ocupacao:        metrics.ocupacao,
+            rating:          listing.rating,
+            review_count:    listing.reviewCount,
             noites_ocupadas: metrics.noitesOcupadas,
-            preco_minimo:   metrics.precoMinimo,
-            preco_maximo:   metrics.precoMaximo,
-            raw_payload:    raw,
-            scrape_status:  'ok',
-            error_message:  null,
+            preco_minimo:    metrics.precoMinimo,
+            preco_maximo:    metrics.precoMaximo,
+            raw_payload:     raw,
+            scrape_status:   'ok',
+            error_message:   null,
           }, { onConflict: 'concorrente_id,scraped_at' })
 
         if (upsertErr) throw upsertErr
+
+        // Store per-day calendar data (upsert — keeps latest state per date)
+        if (listing.calendar.length > 0) {
+          const calendarRows = listing.calendar
+            .filter((d) => d.date)
+            .map((d) => ({
+              concorrente_id: c.id,
+              imovel_id:      c.imovel_id,
+              date:           d.date,
+              available:      d.available,
+              price:          d.price?.amount ?? null,
+              updated_at:     new Date().toISOString(),
+            }))
+
+          // Upsert in chunks to avoid hitting Supabase row limits
+          const CHUNK = 50
+          for (let j = 0; j < calendarRows.length; j += CHUNK) {
+            await supabase
+              .from('watch_calendar_days')
+              .upsert(calendarRows.slice(j, j + CHUNK), { onConflict: 'concorrente_id,date' })
+          }
+        }
 
         // Enrich concorrente name/thumbnail on first scrape
         if (!c.nome || !c.thumbnail) {
@@ -130,7 +176,7 @@ export async function POST(req: NextRequest) {
         const msg = `[${c.listing_id}] ${err?.message ?? 'Unknown error'}`
         errors.push(msg)
 
-        // Write error snapshot so UI shows last-attempted date
+        // Write error snapshot so UI shows last-attempted status + reason
         await supabase.from('watch_snapshots').upsert({
           concorrente_id: c.id,
           imovel_id:      c.imovel_id,
@@ -141,9 +187,9 @@ export async function POST(req: NextRequest) {
       }
     }))
 
-    // Stagger between batches to avoid rate limits
+    // Stagger between batches
     if (i + BATCH_SIZE < toScrape.length) await sleep(BATCH_STAGGER)
   }
 
-  return NextResponse.json({ scraped, errors })
+  return NextResponse.json({ scraped, errors, total: toScrape.length })
 }

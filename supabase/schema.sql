@@ -193,7 +193,22 @@ CREATE TABLE IF NOT EXISTS watch_snapshots (
 );
 CREATE INDEX IF NOT EXISTS idx_watch_snapshots_imovel_date ON watch_snapshots(imovel_id, scraped_at DESC);
 
-ALTER TABLE watch_concorrentes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE watch_snapshots    ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "allow all watch_concorrentes" ON watch_concorrentes FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "allow all watch_snapshots"    ON watch_snapshots    FOR ALL USING (true) WITH CHECK (true);
+-- Per-day calendar data per competitor (upserted each scrape — always latest)
+CREATE TABLE IF NOT EXISTS watch_calendar_days (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  concorrente_id UUID NOT NULL REFERENCES watch_concorrentes(id) ON DELETE CASCADE,
+  imovel_id      UUID NOT NULL REFERENCES imoveis(id) ON DELETE CASCADE,
+  date           DATE NOT NULL,
+  available      BOOLEAN NOT NULL,
+  price          NUMERIC(10,2),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (concorrente_id, date)
+);
+CREATE INDEX IF NOT EXISTS idx_watch_calendar_days_imovel ON watch_calendar_days(imovel_id, date);
+
+ALTER TABLE watch_concorrentes  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE watch_snapshots     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE watch_calendar_days ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow all watch_concorrentes"  ON watch_concorrentes  FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "allow all watch_snapshots"     ON watch_snapshots     FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "allow all watch_calendar_days" ON watch_calendar_days FOR ALL USING (true) WITH CHECK (true);
