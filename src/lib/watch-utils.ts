@@ -100,10 +100,17 @@ export interface NormalisedListing {
 /**
  * Map raw Apify actor output to a consistent internal shape.
  *
- * Supported actors (April 2026 research):
- *   curious_coder~airbnb-scraper  — primary, FREE, 99.98% success
- *   agenscrape~airbnb-availability-calendar — fallback calendar actor
- *   tri_angle~airbnb-scraper — general scraper (no per-day calendar)
+ * Confirmed field names (debug run April 2026):
+ *
+ * curious_coder~airbnb-scraper output:
+ *   id · title · photos[{url,caption}] · starRating · reviewsCount
+ *   costPerNight (number|null) · available (boolean) · ratings[]
+ *   hostDetails · amenities · houseRules · description · location
+ *   _agenscrapeCalendar  ← injected by scrape route from agenscrape actor
+ *
+ * agenscrape~airbnb-availability-calendar (per-day items):
+ *   date · available · bookable · minNightStay · checkInAllowed
+ *   checkOutAllowed · basePrice (if includePricing=true)
  */
 export function normaliseApifyResult(raw: any): NormalisedListing {
   // ── listing ID ──────────────────────────────────────────────
@@ -117,15 +124,17 @@ export function normaliseApifyResult(raw: any): NormalisedListing {
   )
 
   // ── name ────────────────────────────────────────────────────
+  // curious_coder uses "title" (e.g. "Entire rental unit in João Pessoa")
   const nome: string | null =
-    raw?.name          ??
-    raw?.title         ??
+    raw?.title         ??   // curious_coder
+    raw?.name          ??   // other actors
     raw?.listingName   ??
     raw?.listing?.name ??
     raw?.pdpName       ??
     null
 
   // ── thumbnail ───────────────────────────────────────────────
+  // curious_coder: photos[0].url
   const photos: any[] =
     raw?.photos  ??
     raw?.images  ??
@@ -133,89 +142,118 @@ export function normaliseApifyResult(raw: any): NormalisedListing {
     []
   const fp = photos[0]
   const thumbnail: string | null =
-    typeof fp === 'string' ? fp :
+    fp?.url      ? fp.url      :   // curious_coder confirmed
     fp?.large    ? fp.large    :
     fp?.picture  ? fp.picture  :
-    fp?.url      ? fp.url      :
     fp?.baseUrl  ? fp.baseUrl  :
+    typeof fp === 'string' ? fp :
     raw?.primaryPhotoUrl        ??
     raw?.thumbnail              ??
     null
 
   // ── rating ──────────────────────────────────────────────────
-  // curious_coder returns aggregatedRating.overallRating (0-5 scale)
+  // curious_coder: starRating (integer 1-5)
+  // per-category ratings are in raw.ratings[] but we want the overall
   const aggRating = raw?.aggregatedRating ?? raw?.aggregated_rating
   const rating: number | null =
+    typeof raw?.starRating          === 'number' ? raw.starRating       :  // curious_coder
     typeof aggRating?.overallRating === 'number' ? aggRating.overallRating :
-    typeof aggRating?.overall       === 'number' ? aggRating.overall :
-    typeof raw?.stars               === 'number' ? raw.stars :
-    typeof raw?.rating              === 'number' ? raw.rating :
-    typeof raw?.avgRating           === 'number' ? raw.avgRating :
-    typeof raw?.starRating          === 'number' ? raw.starRating :
-    typeof raw?.reviewScore         === 'number' ? raw.reviewScore :
+    typeof raw?.stars               === 'number' ? raw.stars            :
+    typeof raw?.rating              === 'number' ? raw.rating           :
+    typeof raw?.avgRating           === 'number' ? raw.avgRating        :
+    typeof raw?.reviewScore         === 'number' ? raw.reviewScore      :
     null
 
   // ── review count ────────────────────────────────────────────
+  // curious_coder: reviewsCount
   const reviewCount: number | null =
-    typeof raw?.reviewsCount    === 'number' ? raw.reviewsCount :
+    typeof raw?.reviewsCount    === 'number' ? raw.reviewsCount    :  // curious_coder
     typeof raw?.numberOfReviews === 'number' ? raw.numberOfReviews :
-    typeof raw?.numReviews      === 'number' ? raw.numReviews :
+    typeof raw?.numReviews      === 'number' ? raw.numReviews      :
     typeof aggRating?.reviewCount === 'number' ? aggRating.reviewCount :
     null
 
   // ── calendar ────────────────────────────────────────────────
-  // Field names vary by actor:
-  //   curious_coder  → calendar | availabilityCalendar | calendarDays
-  //   agenscrape     → the dataset items ARE individual calendar days
-  //   tri_angle      → calendar (but may be empty)
-  const rawCalendar: any[] =
-    raw?.calendar             ??
-    raw?.availabilityCalendar ??
-    raw?.calendarDays         ??
-    raw?.availability         ??
-    raw?.calendarMonths       ??
-    []
+  //
+  // PRIMARY source: _agenscrapeCalendar (injected by scrape route)
+  //   Each item: { date, available, bookable, basePrice? }
+  //   "available: false" = day is already booked
+  //   "basePrice" = nightly rate when pricing enrichment is on
+  //
+  // FALLBACK: curious_coder has no per-day calendar, but we try other fields
+  //   for backwards-compat with any future actor changes.
 
-  // Some actors wrap days inside { month, days: [] } — flatten
-  const flatCalendar: any[] = rawCalendar.flatMap((entry: any) => {
-    if (Array.isArray(entry?.days))  return entry.days
-    if (Array.isArray(entry?.dates)) return entry.dates
-    return entry
-  })
+  const agenscrapeItems: any[] = raw?._agenscrapeCalendar ?? []
 
-  // agenscrape returns the whole item as a calendar day (no nesting)
-  // detect by checking if the raw item itself has a date field but no id
-  const isSingleDayRecord = !raw?.id && !raw?.listingId && (raw?.date || raw?.calendarDate)
-  const calendarSource = isSingleDayRecord ? [raw] : flatCalendar
+  let calendar: CalendarDay[]
 
-  const calendar: CalendarDay[] = calendarSource
-    .filter((d: any) => d?.date || d?.calendarDate)
-    .map((d: any) => {
-      // price resolution — multiple shapes
-      const rawPrice = d.price ?? d.pricing ?? d.nightly_price ?? null
-      let amount: number | undefined
-      if (typeof rawPrice === 'number' && rawPrice > 0) {
-        amount = rawPrice
-      } else if (rawPrice?.amount   != null) { amount = Number(rawPrice.amount) }
-        else if (rawPrice?.localPrice != null) { amount = Number(rawPrice.localPrice) }
-        else if (rawPrice?.basePrice  != null) { amount = Number(rawPrice.basePrice) }
+  if (agenscrapeItems.length > 0) {
+    // costPerNight from curious_coder — used as ADR fallback when agenscrape
+    // doesn't include pricing (includePricing=false)
+    const fallbackPrice: number | null =
+      typeof raw?.costPerNight === 'number' && raw.costPerNight > 0
+        ? raw.costPerNight
+        : null
 
-      // availability resolution
-      const available: boolean =
-        d.available    != null ? Boolean(d.available) :
-        d.isAvailable  != null ? Boolean(d.isAvailable) :
-        d.is_available != null ? Boolean(d.is_available) :
-        d.bookable     != null ? Boolean(d.bookable) :
-        d.blocked      != null ? !d.blocked :
-        true
+    calendar = agenscrapeItems
+      .filter((d: any) => d?.date)
+      .map((d: any) => {
+        // agenscrape: available=true means the day IS free to book
+        // a booked/blocked day has available=false
+        const available: boolean = d.available ?? d.bookable ?? true
+        // price: basePrice from pricing enrichment, or fallback from curious_coder
+        const priceAmount: number | null =
+          typeof d.basePrice === 'number' && d.basePrice > 0 ? d.basePrice :
+          typeof d.price     === 'number' && d.price     > 0 ? d.price     :
+          fallbackPrice
+        return {
+          date:      String(d.date),
+          available,
+          price:     priceAmount != null ? { amount: priceAmount } : undefined,
+        }
+      })
+  } else {
+    // No agenscrape data — try standard calendar fields from other actors
+    const rawCalendar: any[] =
+      raw?.calendar             ??
+      raw?.availabilityCalendar ??
+      raw?.calendarDays         ??
+      raw?.availability         ??
+      raw?.calendarMonths       ??
+      []
 
-      return {
-        date:      String(d.date ?? d.calendarDate ?? ''),
-        available,
-        price:     amount != null && amount > 0 ? { amount } : undefined,
-      }
+    const flatCalendar: any[] = rawCalendar.flatMap((entry: any) => {
+      if (Array.isArray(entry?.days))  return entry.days
+      if (Array.isArray(entry?.dates)) return entry.dates
+      return entry
     })
-    .filter((d) => d.date.length > 0)
+
+    calendar = flatCalendar
+      .filter((d: any) => d?.date || d?.calendarDate)
+      .map((d: any) => {
+        const rawPrice = d.price ?? d.pricing ?? d.nightly_price ?? null
+        let amount: number | undefined
+        if      (typeof rawPrice === 'number' && rawPrice > 0) { amount = rawPrice }
+        else if (rawPrice?.amount    != null) { amount = Number(rawPrice.amount) }
+        else if (rawPrice?.basePrice != null) { amount = Number(rawPrice.basePrice) }
+        else if (rawPrice?.localPrice!= null) { amount = Number(rawPrice.localPrice) }
+
+        const available: boolean =
+          d.available    != null ? Boolean(d.available)    :
+          d.isAvailable  != null ? Boolean(d.isAvailable)  :
+          d.is_available != null ? Boolean(d.is_available) :
+          d.bookable     != null ? Boolean(d.bookable)     :
+          d.blocked      != null ? !d.blocked              :
+          true
+
+        return {
+          date:      String(d.date ?? d.calendarDate ?? ''),
+          available,
+          price:     amount != null && amount > 0 ? { amount } : undefined,
+        }
+      })
+      .filter((d) => d.date.length > 0)
+  }
 
   return { listingId: id, nome, thumbnail, rating, reviewCount, calendar }
 }

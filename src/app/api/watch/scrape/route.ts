@@ -9,29 +9,33 @@ const BATCH_SIZE    = 5
 const BATCH_STAGGER = 3000
 
 /*
- * Actor strategy (researched April 2026):
+ * Actor strategy (confirmed from debug run April 2026):
  *
- * PRIMARY — curious_coder~airbnb-scraper
- *   FREE · 99.98% success (10,590/10,592 in last 30d) · returns day-level
- *   calendar with availability + pricing · accepts long-format listing IDs.
- *   Simple input: { startUrls: [{ url }] }
+ * Step 1 — curious_coder~airbnb-scraper  (FREE)
+ *   Input:  { urls: ["https://airbnb.com/rooms/ID?check_in=X&check_out=Y"] }
+ *   Fields: id · title · photos[0].url · starRating · reviewsCount · costPerNight
+ *   NOTE:   no calendar — costPerNight only comes back with check_in/check_out params
  *
- * FALLBACK — agenscrape~airbnb-availability-calendar
- *   Purpose-built calendar actor · 97.5% success · pay-per-date ($0.003/day)
- *   Dedicated input: { listingUrl, startDate, endDate }
- *   Used only if primary returns empty dataset.
+ * Step 2 — agenscrape~airbnb-availability-calendar  ($0.003/day availability
+ *           + optional $0.01/day pricing enrichment)
+ *   Input:  { listingUrl, startDate, endDate, includePricing: true }
+ *   Fields: date · available · bookable · basePrice (if includePricing)
+ *   Used to build the per-day calendar heatmap and compute occupancy.
  *
- * DISCARDED actors:
- *   tri_angle / dtrungtin — same actor (GsNzxEKzE2vQ5d9HN), does NOT return
- *     per-day calendar · 14% failure rate in last 30d
- *   maxcopell — 404, actor does not exist
+ * Both run in parallel. Results are merged before normalisation.
  */
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-/** Normalise Airbnb URL to www.airbnb.com — actors may reject localised domains */
+function isoDate(offsetDays = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Normalise Airbnb URL to www.airbnb.com (actors reject localised domains) */
 function normaliseAirbnbUrl(url: string): string {
   return url.replace(/airbnb\.[a-z.]+\/rooms\//, 'airbnb.com/rooms/')
 }
@@ -55,41 +59,59 @@ async function callApify(actorId: string, input: object): Promise<any[]> {
   return (await res.json()) ?? []
 }
 
-async function scrapeListingWithCalendar(url: string): Promise<any[]> {
-  const normUrl = normaliseAirbnbUrl(url)
+/**
+ * Scrape a listing: metadata via curious_coder, calendar via agenscrape.
+ * Runs both actors in parallel and merges results into a single item.
+ */
+async function scrapeListingWithCalendar(rawUrl: string): Promise<any> {
+  const normUrl = normaliseAirbnbUrl(rawUrl)
 
-  // ── 1. Primary: curious_coder (free, 99.98% success, returns calendar) ──
-  // Input field is "urls" (not "startUrls") — confirmed from API error response
-  try {
-    const items = await callApify('curious_coder~airbnb-scraper', {
-      urls: [{ url: normUrl }],
-    })
-    if (items.length > 0) return items
-    // empty dataset — fall through to fallback
-  } catch { /* fall through */ }
+  // Add dates to URL so curious_coder returns costPerNight
+  const checkIn  = isoDate(14)
+  const checkOut = isoDate(21)
+  const urlWithDates = `${normUrl}?check_in=${checkIn}&check_out=${checkOut}`
 
-  // ── 2. Fallback: agenscrape dedicated calendar actor ──
-  const today  = new Date()
-  const endDay = new Date(today)
-  endDay.setDate(endDay.getDate() + 90)
-  const fmt = (d: Date) => d.toISOString().slice(0, 10)
+  const calendarStart = isoDate(0)
+  const calendarEnd   = isoDate(60)
 
-  const items = await callApify('agenscrape~airbnb-availability-calendar', {
-    listingUrl: normUrl,
-    startDate:  fmt(today),
-    endDate:    fmt(endDay),
-  })
-  return items
+  // Run both in parallel
+  const [metaResult, calResult] = await Promise.allSettled([
+    callApify('curious_coder~airbnb-scraper', {
+      urls: [urlWithDates],
+    }),
+    callApify('agenscrape~airbnb-availability-calendar', {
+      listingUrl:     normUrl,
+      startDate:      calendarStart,
+      endDate:        calendarEnd,
+      includePricing: true,   // base price per day (~$0.013/day total)
+    }),
+  ])
+
+  const meta     = metaResult.status === 'fulfilled' ? (metaResult.value?.[0] ?? null) : null
+  const calItems = calResult.status  === 'fulfilled' ?  calResult.value                : []
+
+  if (!meta && calItems.length === 0) {
+    const metaErr = metaResult.status === 'rejected' ? metaResult.reason?.message : 'empty'
+    const calErr  = calResult.status  === 'rejected' ? calResult.reason?.message  : 'empty'
+    throw new Error(`Both actors failed. curious_coder: ${metaErr} | agenscrape: ${calErr}`)
+  }
+
+  // Inject the agenscrape calendar array into the meta item
+  const merged = meta ?? {}
+  merged._agenscrapeCalendar = calItems
+  // If curious_coder returned costPerNight, also inject for ADR fallback
+  // (already in meta as costPerNight)
+
+  return merged
 }
 
 /* ── POST /api/watch/scrape ─────────────────────────────────
-   Called by Vercel Cron (2x daily) or admin "Sincronizar" button.
+   Called by Vercel Cron (2x daily) or "Sincronizar" button.
    Authorization: Bearer {CRON_SECRET}
    Body (optional): { imovelId?: string }
-   maxDuration: 300s (configured in vercel.json)
+   maxDuration: 300s (vercel.json)
 ─────────────────────────────────────────────────────────────── */
 export async function POST(req: NextRequest) {
-  // Auth check
   const auth = req.headers.get('authorization') ?? ''
   if (!CRON_SECRET || auth !== `Bearer ${CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -102,7 +124,6 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const { imovelId } = body ?? {}
 
-  // Fetch active competitors
   let query = supabase
     .from('watch_concorrentes')
     .select('*')
@@ -116,15 +137,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ scraped: 0, errors: [] })
   }
 
-  // Skip guard: only skip competitors that were SUCCESSFULLY scraped today
-  // (errors are always retried)
+  // Skip guard: only skip SUCCESSFUL scrapes today (errors are always retried)
   const todayStr = new Date().toISOString().slice(0, 10)
   const { data: todayOkSnaps } = await supabase
     .from('watch_snapshots')
     .select('concorrente_id')
     .in('concorrente_id', concorrentes.map((c) => c.id))
     .eq('scraped_at', todayStr)
-    .eq('scrape_status', 'ok')  // only skip successful ones
+    .eq('scrape_status', 'ok')
 
   const alreadyScraped = new Set((todayOkSnaps ?? []).map((s: any) => s.concorrente_id))
   const toScrape = concorrentes.filter((c) => !alreadyScraped.has(c.id))
@@ -132,20 +152,15 @@ export async function POST(req: NextRequest) {
   const errors: string[] = []
   let scraped = 0
 
-  // Process in batches
   for (let i = 0; i < toScrape.length; i += BATCH_SIZE) {
     const batch = toScrape.slice(i, i + BATCH_SIZE)
 
     await Promise.all(batch.map(async (c) => {
       try {
-        const items = await scrapeListingWithCalendar(c.url)
-        const raw = items?.[0]
-        if (!raw) throw new Error('Todos os actors retornaram dataset vazio')
-
+        const raw     = await scrapeListingWithCalendar(c.url)
         const listing = normaliseApifyResult(raw)
         const metrics = parseApifyCalendar(listing.calendar, 60)
 
-        // Upsert snapshot
         const { error: upsertErr } = await supabase
           .from('watch_snapshots')
           .upsert({
@@ -166,7 +181,7 @@ export async function POST(req: NextRequest) {
 
         if (upsertErr) throw upsertErr
 
-        // Store per-day calendar data (upsert — keeps latest state per date)
+        // Store per-day calendar data
         if (listing.calendar.length > 0) {
           const calendarRows = listing.calendar
             .filter((d) => d.date)
@@ -179,7 +194,6 @@ export async function POST(req: NextRequest) {
               updated_at:     new Date().toISOString(),
             }))
 
-          // Upsert in chunks to avoid hitting Supabase row limits
           const CHUNK = 50
           for (let j = 0; j < calendarRows.length; j += CHUNK) {
             await supabase
@@ -203,7 +217,6 @@ export async function POST(req: NextRequest) {
         const msg = `[${c.listing_id}] ${err?.message ?? 'Unknown error'}`
         errors.push(msg)
 
-        // Write error snapshot so UI shows last-attempted status + reason
         await supabase.from('watch_snapshots').upsert({
           concorrente_id: c.id,
           imovel_id:      c.imovel_id,
@@ -214,7 +227,6 @@ export async function POST(req: NextRequest) {
       }
     }))
 
-    // Stagger between batches
     if (i + BATCH_SIZE < toScrape.length) await sleep(BATCH_STAGGER)
   }
 
