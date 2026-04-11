@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import {
   Building2, TrendingUp, DollarSign, CalendarCheck,
-  Plus, ArrowUpRight, ArrowDownRight, CheckCircle2, Circle,
+  ArrowUpRight, ArrowDownRight, CheckCircle2, Circle,
   ListChecks, TrendingDown,
 } from "lucide-react";
 import {
@@ -320,12 +320,6 @@ export default function AdminDashboard() {
         breadcrumb="Admin"
         title="Dashboard"
         description="Visão geral da operação em tempo real"
-        actions={
-          <button className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-opacity hover:opacity-80">
-            <Plus className="h-3.5 w-3.5" />
-            Nova Reserva
-          </button>
-        }
       />
 
       <main className="flex-1 overflow-auto p-6 space-y-5">
