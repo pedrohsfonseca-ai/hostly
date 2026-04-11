@@ -389,7 +389,7 @@ function ImovelDetail({
 
         <div className={cn(
           "bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl transition-[width] duration-300",
-          expanded ? "w-[min(960px,100vw)]" : "w-[500px] max-w-full"
+          expanded ? "w-screen" : "w-[500px] max-w-full"
         )}>
           {/* Cover photo header */}
           <div className="relative h-52 w-full shrink-0 overflow-hidden bg-muted">
