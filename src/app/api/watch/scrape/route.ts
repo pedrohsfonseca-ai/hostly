@@ -4,9 +4,10 @@ import { normaliseApifyResult, parseApifyCalendar } from '@/lib/watch-utils'
 
 const APIFY_TOKEN   = process.env.APIFY_TOKEN ?? ''
 const CRON_SECRET   = process.env.CRON_SECRET ?? ''
-// Try primary actor first, fall back to alternative on failure
-const ACTORS = ['dtrungtin~airbnb-scraper', 'maxcopell~airbnb-scraper']
-const WAIT_SECS     = 180  // increased: Apify scrape can take time
+// Primary actor — dtrungtin is well maintained and handles calendar data
+// tri_angle is a known fallback with a similar interface
+const ACTORS = ['dtrungtin~airbnb-scraper', 'tri_angle~airbnb-scraper']
+const WAIT_SECS     = 180  // Apify scrape can take time
 const BATCH_SIZE    = 5    // smaller batches to avoid timeouts
 const BATCH_STAGGER = 3000 // ms between batches
 
@@ -14,7 +15,14 @@ function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-async function runApifyActor(actorId: string, url: string): Promise<any[]> {
+/** Normalise Airbnb URL to www.airbnb.com (actors may not handle localised domains) */
+function normaliseAirbnbUrl(url: string): string {
+  return url.replace(/airbnb\.[a-z.]+\/rooms\//, 'airbnb.com/rooms/')
+}
+
+async function runApifyActor(actorId: string, rawUrl: string): Promise<any[]> {
+  const url = normaliseAirbnbUrl(rawUrl)
+
   const apifyUrl =
     `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items` +
     `?token=${APIFY_TOKEN}&waitForFinish=${WAIT_SECS}&memory=512`
@@ -23,13 +31,10 @@ async function runApifyActor(actorId: string, url: string): Promise<any[]> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      startUrls:          [{ url }],
-      maxListings:        1,
-      calendarMonths:     3,
-      currency:           'BRL',
-      includeReviews:     false,
-      addMoreHostInfo:    false,
-      proxyConfiguration: { useApifyProxy: true },
+      startUrls:      [{ url }],
+      maxListings:    1,
+      calendarMonths: 2,
+      currency:       'BRL',
     }),
   })
 
