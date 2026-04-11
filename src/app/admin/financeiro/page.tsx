@@ -17,6 +17,7 @@ import {
   ArrowUpRight, ArrowDownRight, Receipt, Wrench,
   Wifi, Home, Sparkles, Tag, Plus, ChevronDown,
 } from "lucide-react";
+import { NovaDespesaDialog } from "@/components/despesas/nova-despesa-dialog";
 import {
   fetchImoveis, fetchReservas, fetchDespesas,
   computeHistoricoFinanceiro, computeImovelMetricas, getLastNMonths, today,
@@ -599,10 +600,7 @@ export default function FinanceiroPage() {
                   <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
-              <button className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[12.5px] font-medium text-background hover:opacity-80 transition-opacity">
-                <Plus className="h-3.5 w-3.5" />
-                Nova Despesa
-              </button>
+              <NovaDespesaDialog imoveis={imoveis} onSuccess={load} />
             </div>
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

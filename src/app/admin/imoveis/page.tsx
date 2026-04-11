@@ -14,10 +14,11 @@ import {
   XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
 } from "recharts";
 import {
-  fetchImoveis, fetchReservas, fetchTarefas, fetchDespesas,
+  fetchImoveis, fetchReservas, fetchTarefas, fetchDespesas, fetchProprietarios,
   computeImovelMetricas, getLastNMonths, today,
-  type ImoveiRow, type ReservaRow, type TarefaRow, type DespesaRow,
+  type ImoveiRow, type ReservaRow, type TarefaRow, type DespesaRow, type ProprietarioRow,
 } from "@/lib/queries";
+import { AdicionarImovelDialog } from "@/components/imoveis/adicionar-imovel-dialog";
 import { cn } from "@/lib/utils";
 
 /* ─── helpers ─────────────────────────────────────────── */
@@ -624,18 +625,20 @@ export default function ImoveisPage() {
   const [selected,   setSelected]   = useState<ImoveiRow | null>(null);
   const [loading,    setLoading]    = useState(true);
   const [error,      setError]      = useState<string | null>(null);
-  const [imoveis,    setImoveis]    = useState<ImoveiRow[]>([]);
-  const [reservas,   setReservas]   = useState<ReservaRow[]>([]);
-  const [tarefas,    setTarefas]    = useState<TarefaRow[]>([]);
-  const [metricsMap, setMetricsMap] = useState<MetricsMap>({});
+  const [imoveis,       setImoveis]       = useState<ImoveiRow[]>([]);
+  const [reservas,      setReservas]      = useState<ReservaRow[]>([]);
+  const [tarefas,       setTarefas]       = useState<TarefaRow[]>([]);
+  const [proprietarios, setProprietarios] = useState<ProprietarioRow[]>([]);
+  const [metricsMap,    setMetricsMap]    = useState<MetricsMap>({});
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [imoveisData, reservasData, tarefasData, despesasData] = await Promise.all([
-        fetchImoveis(), fetchReservas(), fetchTarefas(), fetchDespesas(),
+      const [imoveisData, reservasData, tarefasData, despesasData, propData] = await Promise.all([
+        fetchImoveis(), fetchReservas(), fetchTarefas(), fetchDespesas(), fetchProprietarios(),
       ]);
+      setProprietarios(propData);
       setImoveis(imoveisData);
       setReservas(reservasData);
       setTarefas(tarefasData);
@@ -706,12 +709,7 @@ export default function ImoveisPage() {
         breadcrumb="Admin"
         title="Portfólio de Imóveis"
         description="Visão consolidada de todos os ativos"
-        actions={
-          <button className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-opacity hover:opacity-80">
-            <Plus className="h-3.5 w-3.5" />
-            Adicionar Imóvel
-          </button>
-        }
+        actions={<AdicionarImovelDialog proprietarios={proprietarios} onSuccess={load} />}
       />
 
       <main className="flex-1 overflow-auto p-6 space-y-5">

@@ -159,6 +159,31 @@ export async function insertReserva(payload: {
   if (error) throw error
 }
 
+export async function insertImovel(payload: {
+  nome: string
+  cidade: string
+  bairro: string
+  proprietario_id: string | null
+  status: string
+  plataforma: string | null
+  diaria: number | null
+  foto: string | null
+}): Promise<void> {
+  const { error } = await supabase.from('imoveis').insert([payload])
+  if (error) throw error
+}
+
+export async function insertDespesa(payload: {
+  imovel_id: string
+  categoria: string
+  descricao: string
+  valor: number
+  data: string
+}): Promise<void> {
+  const { error } = await supabase.from('despesas').insert([payload])
+  if (error) throw error
+}
+
 export async function fetchDespesas() {
   const { data, error } = await supabase
     .from('despesas')

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -171,7 +172,7 @@ function BookingPaceWidget({ reservas, imoveis }: { reservas: ReservaRow[]; imov
 }
 
 /* ─── Próximas Tarefas Widget ────────────────────────────── */
-function ProximasTarefasWidget({ tarefas }: { tarefas: TarefaRow[] }) {
+function ProximasTarefasWidget({ tarefas, onVerTodas }: { tarefas: TarefaRow[]; onVerTodas?: () => void }) {
   const todayStr = today();
   const amanha = addDays(todayStr, 1);
   const depois = addDays(todayStr, 2);
@@ -198,7 +199,7 @@ function ProximasTarefasWidget({ tarefas }: { tarefas: TarefaRow[] }) {
               Próximos 3 dias · {pendentes} pendente{pendentes !== 1 ? "s" : ""}
             </CardDescription>
           </div>
-          <button className="text-[11.5px] font-medium text-muted-foreground hover:text-foreground transition-colors">
+          <button onClick={onVerTodas} className="text-[11.5px] font-medium text-muted-foreground hover:text-foreground transition-colors">
             Ver todas →
           </button>
         </div>
@@ -249,6 +250,7 @@ function ProximasTarefasWidget({ tarefas }: { tarefas: TarefaRow[] }) {
 
 /* ─── Page ───────────────────────────────────────────────── */
 export default function AdminDashboard() {
+  const router = useRouter();
   const [imoveis, setImoveis] = useState<ImoveiRow[]>([]);
   const [reservas, setReservas] = useState<ReservaRow[]>([]);
   const [despesas, setDespesas] = useState<DespesaRow[]>([]);
@@ -421,7 +423,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="lg:col-span-2">
-            <ProximasTarefasWidget tarefas={tarefas} />
+            <ProximasTarefasWidget tarefas={tarefas} onVerTodas={() => router.push("/admin/operacional")} />
           </div>
         </div>
 
@@ -433,7 +435,7 @@ export default function AdminDashboard() {
                 <CardTitle className="text-[14px] font-semibold text-foreground">Reservas Recentes</CardTitle>
                 <CardDescription className="text-[12px]">Próximas e em andamento</CardDescription>
               </div>
-              <button className="text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors">Ver todas →</button>
+              <button onClick={() => router.push("/admin/reservas")} className="text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors">Ver todas →</button>
             </div>
           </CardHeader>
           <CardContent className="px-3 pb-4">
