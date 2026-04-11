@@ -19,6 +19,7 @@ import {
   type ImoveiRow, type ReservaRow, type DespesaRow, type TarefaRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { NovaReservaDialog } from "@/components/reservas/nova-reserva-dialog";
 
 /* ─── helpers ────────────────────────────────────────────── */
 function formatCurrency(value: number) {
@@ -255,7 +256,8 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
 
-  useEffect(() => {
+  function loadData() {
+    setLoading(true);
     Promise.all([fetchImoveis(), fetchReservas(), fetchDespesas(), fetchTarefas()])
       .then(([ims, res, desp, tar]) => {
         setImoveis(ims);
@@ -265,7 +267,9 @@ export default function AdminDashboard() {
       })
       .catch((err: any) => setError(err?.message ?? "Erro ao carregar dados"))
       .finally(() => setLoading(false));
-  }, []);
+  }
+
+  useEffect(() => { loadData(); }, []);
 
   const faturamentoMensal = computeFaturamentoMensal(reservas, despesas, 6);
   const curr = faturamentoMensal[faturamentoMensal.length - 1] ?? { bruto: 0, liquido: 0, mes: "" };
@@ -320,6 +324,7 @@ export default function AdminDashboard() {
         breadcrumb="Admin"
         title="Dashboard"
         description="Visão geral da operação em tempo real"
+        actions={<NovaReservaDialog imoveis={imoveis} onSuccess={loadData} />}
       />
 
       <main className="flex-1 overflow-auto p-6 space-y-5">

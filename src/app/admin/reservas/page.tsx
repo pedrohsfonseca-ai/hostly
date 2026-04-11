@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { NovaReservaDialog } from "@/components/reservas/nova-reserva-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -587,12 +588,15 @@ export default function ReservasPage() {
   const [loading,     setLoading]     = useState(true);
   const [error,       setError]       = useState<string | null>(null);
 
-  useEffect(() => {
+  function loadData() {
+    setLoading(true);
     Promise.all([fetchReservas(), fetchImoveis(), fetchTarefas()])
       .then(([res, ims, tar]) => { setRawReservas(res); setImoveis(ims); setTarefas(tar); })
       .catch((err: any) => setError(err?.message ?? "Erro ao carregar reservas"))
       .finally(() => setLoading(false));
-  }, []);
+  }
+
+  useEffect(() => { loadData(); }, []);
 
   // Enrich reservas with task counts
   const reservas: Reserva[] = useMemo(() => rawReservas.map((r) => {
@@ -645,12 +649,7 @@ export default function ReservasPage() {
         breadcrumb="Admin"
         title="Reservas"
         description="Gestão e acompanhamento de todas as reservas"
-        actions={
-          <button className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-opacity hover:opacity-80">
-            <Plus className="h-3.5 w-3.5" />
-            Nova Reserva
-          </button>
-        }
+        actions={<NovaReservaDialog imoveis={imoveis} onSuccess={loadData} />}
       />
 
       {selected && <ReservaDetail reserva={selected} imovelData={selectedImovel} onClose={() => setSelected(null)} />}

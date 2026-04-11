@@ -145,6 +145,20 @@ export async function fetchReservas() {
 
 export type ReservaRow = Awaited<ReturnType<typeof fetchReservas>>[number]
 
+export async function insertReserva(payload: {
+  imovel_id: string
+  hospede: string
+  checkin: string
+  checkout: string
+  valor: number
+  plataforma: string
+  status: string
+  pagamento: string
+}): Promise<void> {
+  const { error } = await supabase.from('reservas').insert([payload])
+  if (error) throw error
+}
+
 export async function fetchDespesas() {
   const { data, error } = await supabase
     .from('despesas')
