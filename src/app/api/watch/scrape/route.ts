@@ -4,25 +4,39 @@ import { normaliseApifyResult, parseApifyCalendar } from '@/lib/watch-utils'
 
 const APIFY_TOKEN   = process.env.APIFY_TOKEN ?? ''
 const CRON_SECRET   = process.env.CRON_SECRET ?? ''
-// Primary actor — dtrungtin is well maintained and handles calendar data
-// tri_angle is a known fallback with a similar interface
-const ACTORS = ['dtrungtin~airbnb-scraper', 'tri_angle~airbnb-scraper']
-const WAIT_SECS     = 180  // Apify scrape can take time
-const BATCH_SIZE    = 5    // smaller batches to avoid timeouts
-const BATCH_STAGGER = 3000 // ms between batches
+const WAIT_SECS     = 180
+const BATCH_SIZE    = 5
+const BATCH_STAGGER = 3000
+
+/*
+ * Actor strategy (researched April 2026):
+ *
+ * PRIMARY — curious_coder~airbnb-scraper
+ *   FREE · 99.98% success (10,590/10,592 in last 30d) · returns day-level
+ *   calendar with availability + pricing · accepts long-format listing IDs.
+ *   Simple input: { startUrls: [{ url }] }
+ *
+ * FALLBACK — agenscrape~airbnb-availability-calendar
+ *   Purpose-built calendar actor · 97.5% success · pay-per-date ($0.003/day)
+ *   Dedicated input: { listingUrl, startDate, endDate }
+ *   Used only if primary returns empty dataset.
+ *
+ * DISCARDED actors:
+ *   tri_angle / dtrungtin — same actor (GsNzxEKzE2vQ5d9HN), does NOT return
+ *     per-day calendar · 14% failure rate in last 30d
+ *   maxcopell — 404, actor does not exist
+ */
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-/** Normalise Airbnb URL to www.airbnb.com (actors may not handle localised domains) */
+/** Normalise Airbnb URL to www.airbnb.com — actors may reject localised domains */
 function normaliseAirbnbUrl(url: string): string {
   return url.replace(/airbnb\.[a-z.]+\/rooms\//, 'airbnb.com/rooms/')
 }
 
-async function runApifyActor(actorId: string, rawUrl: string): Promise<any[]> {
-  const url = normaliseAirbnbUrl(rawUrl)
-
+async function callApify(actorId: string, input: object): Promise<any[]> {
   const apifyUrl =
     `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items` +
     `?token=${APIFY_TOKEN}&waitForFinish=${WAIT_SECS}&memory=512`
@@ -30,12 +44,7 @@ async function runApifyActor(actorId: string, rawUrl: string): Promise<any[]> {
   const res = await fetch(apifyUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      startUrls:      [{ url }],
-      maxListings:    1,
-      calendarMonths: 2,
-      currency:       'BRL',
-    }),
+    body: JSON.stringify(input),
   })
 
   if (!res.ok) {
@@ -43,8 +52,33 @@ async function runApifyActor(actorId: string, rawUrl: string): Promise<any[]> {
     throw new Error(`Apify ${actorId} HTTP ${res.status}: ${text.slice(0, 200)}`)
   }
 
-  const items: any[] = await res.json()
-  return items ?? []
+  return (await res.json()) ?? []
+}
+
+async function scrapeListingWithCalendar(url: string): Promise<any[]> {
+  const normUrl = normaliseAirbnbUrl(url)
+
+  // ── 1. Primary: curious_coder (free, 99.98% success, returns calendar) ──
+  try {
+    const items = await callApify('curious_coder~airbnb-scraper', {
+      startUrls: [{ url: normUrl }],
+    })
+    if (items.length > 0) return items
+    // empty dataset — fall through to fallback
+  } catch { /* fall through */ }
+
+  // ── 2. Fallback: agenscrape dedicated calendar actor ──
+  const today  = new Date()
+  const endDay = new Date(today)
+  endDay.setDate(endDay.getDate() + 90)
+  const fmt = (d: Date) => d.toISOString().slice(0, 10)
+
+  const items = await callApify('agenscrape~airbnb-availability-calendar', {
+    listingUrl: normUrl,
+    startDate:  fmt(today),
+    endDate:    fmt(endDay),
+  })
+  return items
 }
 
 /* ── POST /api/watch/scrape ─────────────────────────────────
@@ -103,22 +137,9 @@ export async function POST(req: NextRequest) {
 
     await Promise.all(batch.map(async (c) => {
       try {
-        // Try actors in order, use first successful result
-        let items: any[] = []
-        let lastActorError = ''
-
-        for (const actor of ACTORS) {
-          try {
-            items = await runApifyActor(actor, c.url)
-            if (items.length > 0) break  // success
-          } catch (actorErr: any) {
-            lastActorError = actorErr?.message ?? String(actorErr)
-            // continue to next actor
-          }
-        }
-
+        const items = await scrapeListingWithCalendar(c.url)
         const raw = items?.[0]
-        if (!raw) throw new Error(lastActorError || 'Todos os actors retornaram dataset vazio')
+        if (!raw) throw new Error('Todos os actors retornaram dataset vazio')
 
         const listing = normaliseApifyResult(raw)
         const metrics = parseApifyCalendar(listing.calendar, 60)

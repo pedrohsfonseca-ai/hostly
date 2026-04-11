@@ -98,92 +98,124 @@ export interface NormalisedListing {
 }
 
 /**
- * Map the raw Apify actor output (airbnb-scraper) to a consistent
- * internal shape. Handles multiple actor versions and output shapes.
+ * Map raw Apify actor output to a consistent internal shape.
  *
- * Supported actors:
- *   - dtrungtin/airbnb-scraper  (legacy, still active)
- *   - maxcopell/airbnb-scraper  (newer)
- *   - tri_angle/airbnb-scraper  (alternative)
+ * Supported actors (April 2026 research):
+ *   curious_coder~airbnb-scraper  — primary, FREE, 99.98% success
+ *   agenscrape~airbnb-availability-calendar — fallback calendar actor
+ *   tri_angle~airbnb-scraper — general scraper (no per-day calendar)
  */
 export function normaliseApifyResult(raw: any): NormalisedListing {
   // ── listing ID ──────────────────────────────────────────────
   const id = String(
-    raw?.id ?? raw?.listingId ?? raw?.listing?.id ?? raw?.roomId ?? ''
+    raw?.id          ??
+    raw?.listingId   ??
+    raw?.listing_id  ??
+    raw?.listing?.id ??
+    raw?.roomId      ??
+    ''
   )
 
   // ── name ────────────────────────────────────────────────────
-  const nome =
-    raw?.name            ??
-    raw?.title           ??
-    raw?.listing?.name   ??
-    raw?.pdpName         ??
+  const nome: string | null =
+    raw?.name          ??
+    raw?.title         ??
+    raw?.listingName   ??
+    raw?.listing?.name ??
+    raw?.pdpName       ??
     null
 
   // ── thumbnail ───────────────────────────────────────────────
   const photos: any[] =
-    raw?.photos          ??
-    raw?.images          ??
+    raw?.photos  ??
+    raw?.images  ??
     raw?.listing?.contextualPictures ??
     []
-  const firstPhoto = photos[0]
+  const fp = photos[0]
   const thumbnail: string | null =
-    typeof firstPhoto === 'string'    ? firstPhoto :
-    firstPhoto?.large                 ? firstPhoto.large :
-    firstPhoto?.picture               ? firstPhoto.picture :
-    firstPhoto?.url                   ? firstPhoto.url :
-    firstPhoto?.baseUrl               ? firstPhoto.baseUrl :
-    raw?.primaryPhotoUrl              ?? null
+    typeof fp === 'string' ? fp :
+    fp?.large    ? fp.large    :
+    fp?.picture  ? fp.picture  :
+    fp?.url      ? fp.url      :
+    fp?.baseUrl  ? fp.baseUrl  :
+    raw?.primaryPhotoUrl        ??
+    raw?.thumbnail              ??
+    null
 
   // ── rating ──────────────────────────────────────────────────
+  // curious_coder returns aggregatedRating.overallRating (0-5 scale)
+  const aggRating = raw?.aggregatedRating ?? raw?.aggregated_rating
   const rating: number | null =
-    typeof raw?.stars              === 'number' ? raw.stars :
-    typeof raw?.rating             === 'number' ? raw.rating :
-    typeof raw?.avgRating          === 'number' ? raw.avgRating :
-    typeof raw?.starRating         === 'number' ? raw.starRating :
-    typeof raw?.reviewScore        === 'number' ? raw.reviewScore :
+    typeof aggRating?.overallRating === 'number' ? aggRating.overallRating :
+    typeof aggRating?.overall       === 'number' ? aggRating.overall :
+    typeof raw?.stars               === 'number' ? raw.stars :
+    typeof raw?.rating              === 'number' ? raw.rating :
+    typeof raw?.avgRating           === 'number' ? raw.avgRating :
+    typeof raw?.starRating          === 'number' ? raw.starRating :
+    typeof raw?.reviewScore         === 'number' ? raw.reviewScore :
     null
 
   // ── review count ────────────────────────────────────────────
   const reviewCount: number | null =
-    typeof raw?.reviewsCount       === 'number' ? raw.reviewsCount :
-    typeof raw?.numberOfReviews    === 'number' ? raw.numberOfReviews :
-    typeof raw?.reviews            === 'number' ? raw.reviews :
+    typeof raw?.reviewsCount    === 'number' ? raw.reviewsCount :
+    typeof raw?.numberOfReviews === 'number' ? raw.numberOfReviews :
+    typeof raw?.numReviews      === 'number' ? raw.numReviews :
+    typeof aggRating?.reviewCount === 'number' ? aggRating.reviewCount :
     null
 
   // ── calendar ────────────────────────────────────────────────
-  // actors may return different field names for calendar data
+  // Field names vary by actor:
+  //   curious_coder  → calendar | availabilityCalendar | calendarDays
+  //   agenscrape     → the dataset items ARE individual calendar days
+  //   tri_angle      → calendar (but may be empty)
   const rawCalendar: any[] =
-    raw?.calendar        ??
-    raw?.availability    ??
-    raw?.calendarMonths  ??
+    raw?.calendar             ??
+    raw?.availabilityCalendar ??
+    raw?.calendarDays         ??
+    raw?.availability         ??
+    raw?.calendarMonths       ??
     []
 
-  // flatten nested months structure if needed
+  // Some actors wrap days inside { month, days: [] } — flatten
   const flatCalendar: any[] = rawCalendar.flatMap((entry: any) => {
-    // some actors wrap days inside { month, days: [] }
-    if (Array.isArray(entry?.days)) return entry.days
+    if (Array.isArray(entry?.days))  return entry.days
+    if (Array.isArray(entry?.dates)) return entry.dates
     return entry
   })
 
-  const calendar: CalendarDay[] = flatCalendar
+  // agenscrape returns the whole item as a calendar day (no nesting)
+  // detect by checking if the raw item itself has a date field but no id
+  const isSingleDayRecord = !raw?.id && !raw?.listingId && (raw?.date || raw?.calendarDate)
+  const calendarSource = isSingleDayRecord ? [raw] : flatCalendar
+
+  const calendar: CalendarDay[] = calendarSource
     .filter((d: any) => d?.date || d?.calendarDate)
     .map((d: any) => {
-      const rawPrice = d.price ?? d.pricing ?? null
+      // price resolution — multiple shapes
+      const rawPrice = d.price ?? d.pricing ?? d.nightly_price ?? null
       let amount: number | undefined
-      if (typeof rawPrice === 'number') {
+      if (typeof rawPrice === 'number' && rawPrice > 0) {
         amount = rawPrice
-      } else if (rawPrice?.amount != null) {
-        amount = Number(rawPrice.amount)
-      } else if (rawPrice?.localPrice != null) {
-        amount = Number(rawPrice.localPrice)
-      }
+      } else if (rawPrice?.amount   != null) { amount = Number(rawPrice.amount) }
+        else if (rawPrice?.localPrice != null) { amount = Number(rawPrice.localPrice) }
+        else if (rawPrice?.basePrice  != null) { amount = Number(rawPrice.basePrice) }
+
+      // availability resolution
+      const available: boolean =
+        d.available    != null ? Boolean(d.available) :
+        d.isAvailable  != null ? Boolean(d.isAvailable) :
+        d.is_available != null ? Boolean(d.is_available) :
+        d.bookable     != null ? Boolean(d.bookable) :
+        d.blocked      != null ? !d.blocked :
+        true
+
       return {
-        date:      d.date ?? d.calendarDate ?? '',
-        available: d.available ?? d.isAvailable ?? d.is_available ?? (d.blocked != null ? !d.blocked : true),
+        date:      String(d.date ?? d.calendarDate ?? ''),
+        available,
         price:     amount != null && amount > 0 ? { amount } : undefined,
       }
     })
+    .filter((d) => d.date.length > 0)
 
   return { listingId: id, nome, thumbnail, rating, reviewCount, calendar }
 }
