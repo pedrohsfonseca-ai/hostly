@@ -153,3 +153,24 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print\:page-break-before {
+    page-break-before: always;
+  }
+  .print\:page-break-inside-avoid {
+    page-break-inside: avoid;
+  }
+  @page {
+    margin: 0;
+    size: A4;
+  }
+}

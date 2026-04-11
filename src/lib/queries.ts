@@ -53,6 +53,7 @@ export async function fetchImoveis() {
       : null,
     status: im.status as string,
     plataforma: im.plataforma as string | null,
+    plataformas: ((im as any).plataformas as string[] | null) ?? (im.plataforma ? [im.plataforma as string] : []),
     diaria: im.diaria as number | null,
     avaliacao: im.avaliacao as number | null,
     foto: im.foto as string | null,
@@ -166,10 +167,27 @@ export async function insertImovel(payload: {
   proprietario_id: string | null
   status: string
   plataforma: string | null
+  plataformas: string[]
   diaria: number | null
   foto: string | null
 }): Promise<void> {
   const { error } = await supabase.from('imoveis').insert([payload])
+  if (error) throw error
+}
+
+export async function updateImovel(id: string, payload: {
+  nome?: string
+  cidade?: string
+  bairro?: string
+  proprietario_id?: string | null
+  status?: string
+  plataforma?: string | null
+  plataformas?: string[]
+  diaria?: number | null
+  foto?: string | null
+  avaliacao?: number | null
+}): Promise<void> {
+  const { error } = await supabase.from('imoveis').update(payload).eq('id', id)
   if (error) throw error
 }
 

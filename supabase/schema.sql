@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS imoveis (
   proprietario_id UUID REFERENCES proprietarios(id) ON DELETE SET NULL,
   status TEXT CHECK (status IN ('ocupado', 'disponivel', 'limpeza', 'manutencao')) DEFAULT 'disponivel',
   plataforma TEXT CHECK (plataforma IN ('Airbnb', 'Booking', 'Direto')),
+  plataformas TEXT[] DEFAULT '{}',
   diaria NUMERIC(10,2),
   avaliacao NUMERIC(3,2),
   foto TEXT,

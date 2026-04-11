@@ -8,6 +8,7 @@ import {
   Building2, Star, TrendingUp, TrendingDown, Minus,
   MapPin, Plus, X, ExternalLink, Clock, CheckCircle2,
   Circle, CalendarDays, User, LayoutGrid, List, ChevronDown,
+  Maximize2, Minimize2, Pencil,
 } from "lucide-react";
 import {
   LineChart, Line, BarChart, Bar,
@@ -56,6 +57,7 @@ const reservaStatusCfg: Record<string, string> = {
 const plataformaCfg: Record<string, string> = {
   Airbnb:  "bg-[#FF5A5F] text-white border-transparent",
   Booking: "bg-[#003580] text-white border-transparent",
+  Direto:  "bg-[oklch(0.45_0.15_250)] text-white border-transparent",
 };
 
 const STATUS = ["Todos", "ocupado", "disponivel", "limpeza", "manutencao"];
@@ -167,14 +169,21 @@ function ImovelDetail({
   metricsMap,
   reservas,
   tarefas,
+  proprietarios,
   onClose,
+  onUpdate,
 }: {
   imovel: ImoveiRow;
   metricsMap: MetricsMap;
   reservas: ReservaRow[];
   tarefas: TarefaRow[];
+  proprietarios: ProprietarioRow[];
   onClose: () => void;
+  onUpdate?: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const [editing,  setEditing]  = useState(false);
+
   const m = metricsMap[imovel.id];
   const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
   const todayStr = today();
@@ -207,195 +216,268 @@ function ImovelDetail({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex">
-      <div className="flex-1 bg-foreground/20 backdrop-blur-sm" onClick={onClose} />
+  const plataformas: string[] = imovel.plataformas?.length
+    ? imovel.plataformas
+    : imovel.plataforma ? [imovel.plataforma] : [];
 
-      <div className="w-[500px] max-w-full bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl">
-        {/* Cover photo header */}
-        <div className="relative h-52 w-full shrink-0 overflow-hidden bg-muted">
-          {imovel.foto ? (
-            <img src={imovel.foto} alt={imovel.nome} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Building2 className="h-10 w-10 text-muted-foreground/30" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
-          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/60 transition-colors text-white shrink-0">
-            <X className="h-4 w-4" />
-          </button>
-          <div className="absolute bottom-0 left-0 right-0 px-5 pb-4">
-            <h2 className="text-[17px] font-semibold text-white leading-tight">{imovel.nome}</h2>
-            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-              <div className="flex items-center gap-1">
-                <MapPin className="h-3 w-3 text-white/70" />
-                <span className="text-[11.5px] text-white/80">{imovel.bairro}, {imovel.cidade}</span>
-              </div>
-              <Badge variant="outline" className={cn("text-[10px] font-medium backdrop-blur-sm bg-white/15 border-white/25 text-white")}>
-                <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", st.dot)} />
-                {st.label}
-              </Badge>
-              {imovel.plataforma && (
-                <Badge variant="outline" className={cn("text-[10px] font-medium", plataformaCfg[imovel.plataforma] ?? "bg-muted text-muted-foreground border-border")}>
-                  {imovel.plataforma}
-                </Badge>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Próximo evento */}
-          <div className="flex items-center gap-2.5 rounded-lg border border-border px-4 py-3">
-            <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-0.5">Próximo evento</p>
-              <p className="text-[13px] font-medium text-foreground">{proximoEvento}</p>
-            </div>
-          </div>
-
-          {/* Performance metrics */}
-          {m && (
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Performance</p>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: "ADR",       value: fmt(m.adr) },
-                  { label: "Ocupação",  value: `${m.occupancy}%` },
-                  { label: "RevPAR",    value: fmt(m.revpar) },
-                  { label: "Receita Bruta",  value: fmt(m.receitaBruta) },
-                  { label: "Receita Líquida", value: fmt(m.receitaLiquida) },
-                  { label: "Lead Time", value: `${m.leadTime} dias` },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-lg border border-border px-3 py-2.5">
-                    <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{item.label}</p>
-                    <p className="text-[14px] font-semibold text-foreground">{item.value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Histórico de receita */}
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Receita — últimos 6 meses</p>
-            <ResponsiveContainer width="100%" height={130}>
-              <BarChart data={barData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="mes" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-inter)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-inter)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v/1000}k`} />
-                <Tooltip content={<BarTooltip />} />
-                <Bar dataKey="v" fill="var(--color-chart-1)" radius={[3, 3, 0, 0]} opacity={0.85} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Modo Watch */}
-          <ModoWatch
-            imovelId={imovel.id ?? ""}
-            ownAdr={m?.adr ?? 0}
-            ownOccupancy={m?.occupancy ?? 0}
-          />
-
-          {/* Próximas reservas */}
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">
-              Próximas Reservas
-            </p>
-            {proximasReservas.length === 0 ? (
-              <p className="text-[12.5px] text-muted-foreground px-1">Nenhuma reserva futura</p>
-            ) : (
-              <div className="space-y-1.5">
-                {proximasReservas.map((r) => (
-                  <div key={r.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2.5">
-                    <div>
-                      <p className="text-[13px] font-medium text-foreground">{r.hospede}</p>
-                      <p className="text-[11.5px] text-muted-foreground mt-0.5">
-                        {fmtDate(r.checkin)} → {fmtDate(r.checkout)} · {diffDays(r.checkin, r.checkout)} noites
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      <span className="text-[13px] font-semibold text-foreground">{fmt(r.valor)}</span>
-                      <Badge variant="outline" className={cn("text-[9.5px] font-medium capitalize", reservaStatusCfg[r.status] ?? "")}>
-                        {r.status.replace("_", " ")}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Occupancy calendar */}
-          <OccupancyCalendar imovelId={imovel.id} reservas={reservas} />
-
-          {/* Tarefas pendentes */}
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">
-              Tarefas Pendentes · {tarefasImovel.length}
-            </p>
-            {tarefasImovel.length === 0 ? (
-              <div className="flex items-center gap-2 px-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-chart-1)]" />
-                <p className="text-[12.5px] text-muted-foreground">Tudo em dia</p>
-              </div>
-            ) : (
-              <div className="space-y-0.5">
-                {tarefasImovel.map((t) => (
-                  <div key={t.id} className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted/50 transition-colors">
-                    <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[12.5px] font-medium text-foreground truncate">{t.nome}</p>
-                      <p className="text-[11px] text-muted-foreground">{fmtDate(t.data)} · {t.responsavel.split(" ")[0]}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Info do imóvel */}
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Informações</p>
-            <div className="rounded-lg border border-border divide-y divide-border">
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[12.5px] text-muted-foreground">Proprietário</span>
-                <span className="text-[12.5px] font-medium text-foreground">{imovel.proprietario ?? "—"}</span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[12.5px] text-muted-foreground">Diária base</span>
-                <span className="text-[12.5px] font-medium text-foreground">{imovel.diaria != null ? fmt(imovel.diaria) : "—"}</span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[12.5px] text-muted-foreground">Total de reservas</span>
-                <span className="text-[12.5px] font-medium text-foreground">{imovel.totalReservas}</span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[12.5px] text-muted-foreground">Avaliação</span>
-                <div className="flex items-center gap-1">
-                  <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
-                  <span className="text-[12.5px] font-semibold text-foreground">
-                    {imovel.avaliacao != null ? imovel.avaliacao.toFixed(2) : "—"}
-                  </span>
-                </div>
-              </div>
-              {m && (
-                <div className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-[12.5px] text-muted-foreground">Tendência</span>
-                  <div className="flex items-center gap-1">
-                    <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
-                    <span className={cn("text-[12.5px] font-medium", trendColor)}>
-                      {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+  /* ── Shared content blocks ── */
+  const EventoBlock = (
+    <div className="flex items-center gap-2.5 rounded-lg border border-border px-4 py-3">
+      <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-0.5">Próximo evento</p>
+        <p className="text-[13px] font-medium text-foreground">{proximoEvento}</p>
       </div>
     </div>
+  );
+
+  const PerformanceBlock = m && (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Performance</p>
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          { label: "ADR",             value: fmt(m.adr) },
+          { label: "Ocupação",        value: `${m.occupancy}%` },
+          { label: "RevPAR",          value: fmt(m.revpar) },
+          { label: "Receita Bruta",   value: fmt(m.receitaBruta) },
+          { label: "Receita Líquida", value: fmt(m.receitaLiquida) },
+          { label: "Lead Time",       value: `${m.leadTime} dias` },
+        ].map((item) => (
+          <div key={item.label} className="rounded-lg border border-border px-3 py-2.5">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{item.label}</p>
+            <p className="text-[14px] font-semibold text-foreground">{item.value}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const ChartBlock = (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Receita — últimos 6 meses</p>
+      <ResponsiveContainer width="100%" height={130}>
+        <BarChart data={barData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+          <XAxis dataKey="mes" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-inter)" }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fontSize: 11, fill: "var(--color-muted-foreground)", fontFamily: "var(--font-inter)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v/1000}k`} />
+          <Tooltip content={<BarTooltip />} />
+          <Bar dataKey="v" fill="var(--color-chart-1)" radius={[3, 3, 0, 0]} opacity={0.85} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+
+  const WatchBlock = (
+    <ModoWatch
+      imovelId={imovel.id ?? ""}
+      ownAdr={m?.adr ?? 0}
+      ownOccupancy={m?.occupancy ?? 0}
+    />
+  );
+
+  const ReservasBlock = (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">
+        Próximas Reservas
+      </p>
+      {proximasReservas.length === 0 ? (
+        <p className="text-[12.5px] text-muted-foreground px-1">Nenhuma reserva futura</p>
+      ) : (
+        <div className="space-y-1.5">
+          {proximasReservas.map((r) => (
+            <div key={r.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2.5">
+              <div>
+                <p className="text-[13px] font-medium text-foreground">{r.hospede}</p>
+                <p className="text-[11.5px] text-muted-foreground mt-0.5">
+                  {fmtDate(r.checkin)} → {fmtDate(r.checkout)} · {diffDays(r.checkin, r.checkout)} noites
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-1.5">
+                <span className="text-[13px] font-semibold text-foreground">{fmt(r.valor)}</span>
+                <Badge variant="outline" className={cn("text-[9.5px] font-medium capitalize", reservaStatusCfg[r.status] ?? "")}>
+                  {r.status.replace("_", " ")}
+                </Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const CalendarBlock = <OccupancyCalendar imovelId={imovel.id} reservas={reservas} />;
+
+  const TarefasBlock = (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2">
+        Tarefas Pendentes · {tarefasImovel.length}
+      </p>
+      {tarefasImovel.length === 0 ? (
+        <div className="flex items-center gap-2 px-1">
+          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-chart-1)]" />
+          <p className="text-[12.5px] text-muted-foreground">Tudo em dia</p>
+        </div>
+      ) : (
+        <div className="space-y-0.5">
+          {tarefasImovel.map((t) => (
+            <div key={t.id} className="flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-muted/50 transition-colors">
+              <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-[12.5px] font-medium text-foreground truncate">{t.nome}</p>
+                <p className="text-[11px] text-muted-foreground">{fmtDate(t.data)} · {t.responsavel.split(" ")[0]}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const InfoBlock = (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Informações</p>
+      <div className="rounded-lg border border-border divide-y divide-border">
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <span className="text-[12.5px] text-muted-foreground">Proprietário</span>
+          <span className="text-[12.5px] font-medium text-foreground">{imovel.proprietario ?? "—"}</span>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <span className="text-[12.5px] text-muted-foreground">Diária base</span>
+          <span className="text-[12.5px] font-medium text-foreground">{imovel.diaria != null ? fmt(imovel.diaria) : "—"}</span>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <span className="text-[12.5px] text-muted-foreground">Total de reservas</span>
+          <span className="text-[12.5px] font-medium text-foreground">{imovel.totalReservas}</span>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <span className="text-[12.5px] text-muted-foreground">Avaliação</span>
+          <div className="flex items-center gap-1">
+            <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
+            <span className="text-[12.5px] font-semibold text-foreground">
+              {imovel.avaliacao != null ? imovel.avaliacao.toFixed(2) : "—"}
+            </span>
+          </div>
+        </div>
+        {m && (
+          <div className="flex items-center justify-between px-4 py-2.5">
+            <span className="text-[12.5px] text-muted-foreground">Tendência</span>
+            <div className="flex items-center gap-1">
+              <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+              <span className={cn("text-[12.5px] font-medium", trendColor)}>
+                {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Edit dialog (controlled) */}
+      <AdicionarImovelDialog
+        proprietarios={proprietarios}
+        imovel={imovel}
+        open={editing}
+        onOpenChange={setEditing}
+        onSuccess={() => { setEditing(false); onUpdate?.(); }}
+      />
+
+      <div className="fixed inset-0 z-50 flex">
+        <div className="flex-1 bg-foreground/20 backdrop-blur-sm" onClick={onClose} />
+
+        <div className={cn(
+          "bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl transition-[width] duration-300",
+          expanded ? "w-[min(960px,100vw)]" : "w-[500px] max-w-full"
+        )}>
+          {/* Cover photo header */}
+          <div className="relative h-52 w-full shrink-0 overflow-hidden bg-muted">
+            {imovel.foto ? (
+              <img src={imovel.foto} alt={imovel.nome} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <Building2 className="h-10 w-10 text-muted-foreground/30" />
+              </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
+            {/* Top-right action buttons */}
+            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+              <button
+                onClick={() => setEditing(true)}
+                className="p-1.5 rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/60 transition-colors text-white"
+                title="Editar imóvel"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setExpanded((v) => !v)}
+                className="p-1.5 rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/60 transition-colors text-white"
+                title={expanded ? "Recolher" : "Expandir"}
+              >
+                {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </button>
+              <button onClick={onClose} className="p-1.5 rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/60 transition-colors text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="absolute bottom-0 left-0 right-0 px-5 pb-4">
+              <h2 className="text-[17px] font-semibold text-white leading-tight">{imovel.nome}</h2>
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                <div className="flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-white/70" />
+                  <span className="text-[11.5px] text-white/80">{imovel.bairro}, {imovel.cidade}</span>
+                </div>
+                <Badge variant="outline" className={cn("text-[10px] font-medium backdrop-blur-sm bg-white/15 border-white/25 text-white")}>
+                  <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", st.dot)} />
+                  {st.label}
+                </Badge>
+                {plataformas.map((p) => (
+                  <Badge key={p} variant="outline" className={cn("text-[10px] font-medium", plataformaCfg[p] ?? "bg-muted text-muted-foreground border-border")}>
+                    {p}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Body */}
+          {expanded ? (
+            /* ── 2-column expanded layout ── */
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-2 gap-0 h-full divide-x divide-border">
+                {/* Left col */}
+                <div className="px-6 py-5 space-y-5 overflow-y-auto">
+                  {EventoBlock}
+                  {PerformanceBlock}
+                  {InfoBlock}
+                  {TarefasBlock}
+                  {WatchBlock}
+                </div>
+                {/* Right col */}
+                <div className="px-6 py-5 space-y-5 overflow-y-auto">
+                  {ChartBlock}
+                  {ReservasBlock}
+                  {CalendarBlock}
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* ── Single-column collapsed layout ── */
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+              {EventoBlock}
+              {PerformanceBlock}
+              {ChartBlock}
+              {WatchBlock}
+              {ReservasBlock}
+              {CalendarBlock}
+              {TarefasBlock}
+              {InfoBlock}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -438,13 +520,20 @@ function PropertyCard({
               {st.label}
             </Badge>
           </div>
-          {imovel.plataforma && (
-            <div className="absolute bottom-3 left-3">
-              <Badge variant="outline" className={cn("text-[10px] font-semibold shadow-sm", plataformaCfg[imovel.plataforma] ?? "bg-muted text-muted-foreground border-border")}>
-                {imovel.plataforma}
-              </Badge>
-            </div>
-          )}
+          {(() => {
+            const plats: string[] = imovel.plataformas?.length
+              ? imovel.plataformas
+              : imovel.plataforma ? [imovel.plataforma] : [];
+            return plats.length > 0 ? (
+              <div className="absolute bottom-3 left-3 flex gap-1 flex-wrap">
+                {plats.map((p) => (
+                  <Badge key={p} variant="outline" className={cn("text-[10px] font-semibold shadow-sm", plataformaCfg[p] ?? "bg-muted text-muted-foreground border-border")}>
+                    {p}
+                  </Badge>
+                ))}
+              </div>
+            ) : null;
+          })()}
         </div>
 
         <div className="flex items-start justify-between px-4 pt-3 pb-2.5">
@@ -664,6 +753,15 @@ export default function ImoveisPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Keep selected in sync after a reload (e.g. after editing)
+  useEffect(() => {
+    if (selected) {
+      const updated = imoveis.find((i) => i.id === selected.id);
+      if (updated) setSelected(updated);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imoveis]);
+
   const filtered = imoveis.filter((i) => status === "Todos" || i.status === status);
 
   const sorted = [...filtered].sort((a, b) => {
@@ -808,7 +906,9 @@ export default function ImoveisPage() {
           metricsMap={metricsMap}
           reservas={reservas}
           tarefas={tarefas}
+          proprietarios={proprietarios}
           onClose={() => setSelected(null)}
+          onUpdate={load}
         />
       )}
     </div>
