@@ -28,29 +28,40 @@ export async function POST(req: NextRequest) {
     `https://api.apify.com/v2/acts/curious_coder~airbnb-scraper/run-sync-get-dataset-items` +
     `?token=${APIFY_TOKEN}&waitForFinish=180&memory=512`
 
-  try {
-    const res = await fetch(apifyUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ urls: [{ url: normUrl }] }),
-    })
+  // Try multiple input shapes — actor may expect plain strings or objects
+  const inputs = [
+    { label: 'urls_strings',  body: { urls: [normUrl] } },
+    { label: 'urls_objects',  body: { urls: [{ url: normUrl }] } },
+    { label: 'startUrls',     body: { startUrls: [{ url: normUrl }] } },
+  ]
 
-    const text = await res.text()
-    let parsed: any
-    try { parsed = JSON.parse(text) } catch { parsed = text }
+  const results: Record<string, any> = {}
 
-    return NextResponse.json({
-      status:    res.status,
-      ok:        res.ok,
-      itemCount: Array.isArray(parsed) ? parsed.length : null,
-      // Top-level keys of the first item — tells us the field names
-      firstItemKeys: Array.isArray(parsed) && parsed[0]
-        ? Object.keys(parsed[0])
-        : null,
-      // Full first item so we can see the structure
-      firstItem: Array.isArray(parsed) ? parsed[0] ?? null : parsed,
-    })
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message }, { status: 500 })
+  for (const { label, body } of inputs) {
+    try {
+      const res = await fetch(apifyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const text = await res.text()
+      let parsed: any
+      try { parsed = JSON.parse(text) } catch { parsed = text }
+
+      results[label] = {
+        status:        res.status,
+        ok:            res.ok,
+        itemCount:     Array.isArray(parsed) ? parsed.length : null,
+        firstItemKeys: Array.isArray(parsed) && parsed[0] ? Object.keys(parsed[0]) : null,
+        firstItem:     Array.isArray(parsed) ? (parsed[0] ?? null) : parsed,
+      }
+
+      // If we got a successful result with items, stop here
+      if (res.ok && Array.isArray(parsed) && parsed.length > 0) break
+    } catch (err: any) {
+      results[label] = { error: err?.message }
+    }
   }
+
+  return NextResponse.json({ normUrl, results })
 }
