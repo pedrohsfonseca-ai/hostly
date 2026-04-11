@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/auth-context";
 
 const navOwner = [
   { label: "Visão Geral", href: "/proprietario", icon: LayoutDashboard },
@@ -40,6 +41,10 @@ const navOwner = [
 
 export function OwnerSidebar() {
   const pathname = usePathname();
+  const { currentOwner, logout } = useAuth();
+
+  const ownerName = currentOwner?.nome ?? "Proprietário";
+  const ownerInitials = currentOwner?.avatar ?? "??";
 
   return (
     <Sidebar>
@@ -98,17 +103,20 @@ export function OwnerSidebar() {
           >
             <Avatar className="h-7 w-7">
               <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
-                CM
+                {ownerInitials}
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-1 flex-col items-start min-w-0">
-              <span className="truncate text-xs font-medium text-foreground">Carlos Mendes</span>
+              <span className="truncate text-xs font-medium text-foreground">{ownerName}</span>
               <span className="truncate text-[10px] text-muted-foreground">Proprietário</span>
             </div>
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
-            <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              className="gap-2 text-destructive focus:text-destructive"
+              onSelect={logout}
+            >
               <LogOut className="h-3.5 w-3.5" />
               Sair
             </DropdownMenuItem>

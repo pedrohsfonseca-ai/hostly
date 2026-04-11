@@ -37,6 +37,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useAdminAuth } from "@/contexts/admin-auth-context";
 
 const navOperacao = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -101,8 +102,16 @@ function NavItem({
   );
 }
 
+const ADMIN_NAME = process.env.NEXT_PUBLIC_ADMIN_NAME ?? "Gestora";
+const ADMIN_EMAIL_DISPLAY = process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "admin@hostly.com";
+function getInitials(name: string) {
+  const parts = name.trim().split(" ");
+  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
 export function AppSidebar() {
   const pathname = usePathname();
+  const { adminLogout } = useAdminAuth();
 
   function isActive(href: string) {
     if (href === "/admin") return pathname === "/admin";
@@ -168,20 +177,23 @@ export function AppSidebar() {
             <div role="button" tabIndex={0} className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent outline-none cursor-pointer">
               <Avatar className="h-7 w-7 shrink-0">
                 <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
-                  PF
+                  {getInitials(ADMIN_NAME)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-1 flex-col items-start min-w-0">
                 <span className="truncate text-[13px] font-medium text-foreground">
-                  Pedro Fonseca
+                  {ADMIN_NAME}
                 </span>
-                <span className="truncate text-[11px] text-muted-foreground">Admin</span>
+                <span className="truncate text-[11px] text-muted-foreground">{ADMIN_EMAIL_DISPLAY}</span>
               </div>
               <Settings2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
-            <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              className="gap-2 text-destructive focus:text-destructive"
+              onSelect={adminLogout}
+            >
               <LogOut className="h-3.5 w-3.5" />
               Sair
             </DropdownMenuItem>

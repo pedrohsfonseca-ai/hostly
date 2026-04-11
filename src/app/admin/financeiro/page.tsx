@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +18,10 @@ import {
   Wifi, Home, Sparkles, Tag, Plus, ChevronDown,
 } from "lucide-react";
 import {
-  historicoFinanceiro, breakdownImoveis, imoveis, imoveisMetricas, reservas,
-  despesas, despesaCategoriaLabels,
-  type DespesaCategoria,
-} from "@/lib/mock-data";
+  fetchImoveis, fetchReservas, fetchDespesas,
+  computeHistoricoFinanceiro, computeImovelMetricas, getLastNMonths, today,
+  type ImoveiRow, type ReservaRow, type DespesaRow,
+} from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 /* ─── helpers ─────────────────────────────────────────── */
@@ -35,7 +35,7 @@ function diffDays(a: string, b: string) {
 
 /* ─── Tabs ────────────────────────────────────────────── */
 type Tab = "visao-geral" | "despesas" | "previsao";
-
+type DespesaCategoria = "taxa_plataforma" | "condominio" | "internet" | "limpeza" | "manutencao" | "outros";
 
 /* ─── Custom Tooltip ──────────────────────────────────── */
 const CustomTooltip = ({ active, payload, label, currency = true }: any) => {
@@ -116,40 +116,44 @@ const categoriaCfg: Record<DespesaCategoria, { label: string; icon: React.Elemen
   outros:          { label: "Outros",           icon: Receipt,  color: "var(--color-muted-foreground)", badge: "bg-muted text-muted-foreground border-border" },
 };
 
-/* ─── Previsão data ───────────────────────────────────── */
-const TODAY = "2026-03-22";
+/* ─── Build previsão ─────────────────────────────────── */
+function buildPrevisao(reservas: ReservaRow[], imoveisCount: number, avgAdr: number) {
+  const todayStr = today();
+  const [yr, mo] = todayStr.slice(0, 7).split("-").map(Number);
 
-function buildPrevisao() {
-  const meses = [
-    { key: "Abr/26", start: "2026-04-01", end: "2026-04-30", dias: 30, occ: 68 },
-    { key: "Mai/26", start: "2026-05-01", end: "2026-05-31", dias: 31, occ: 72 },
-    { key: "Jun/26", start: "2026-06-01", end: "2026-06-30", dias: 30, occ: 76 },
-  ];
+  // Next 3 months from current month
+  const meses = Array.from({ length: 3 }, (_, i) => {
+    const d = new Date(yr, mo + i, 1);
+    const y2 = d.getFullYear();
+    const m2 = d.getMonth() + 1;
+    const days = new Date(y2, m2, 0).getDate();
+    const key = `${y2}-${String(m2).padStart(2, "0")}`;
+    const start = `${key}-01`;
+    const end   = `${key}-${String(days).padStart(2, "0")}`;
+    const label = d.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" })
+      .replace(". ", "/").replace(".", "/");
+    const occ = 65 + i * 4;
+    return { key, label, start, end, dias: days, occ };
+  });
 
-  const avgAdr = Math.round(
-    Object.values({ "1": 185, "2": 162, "3": 208, "4": 228, "5": 198 })
-      .reduce((a, b) => a + b, 0) / 5
-  );
-
-  return meses.map(({ key, start, end, dias, occ }) => {
-    // Confirmed from reservas
+  return meses.map(({ key, label, start, end, dias, occ }) => {
     const confirmed = reservas.filter(
-      (r) => r.status !== "cancelada" && r.status !== "concluída" &&
+      (r) => r.status !== "cancelada" && r.status !== "concluida" &&
              r.checkin < end && r.checkout > start
     );
-    const confirmedValor   = confirmed.reduce((s, r) => s + r.valor, 0);
-    const confirmedNights  = confirmed.reduce((s, r) => {
+    const confirmedValor = confirmed.reduce((s, r) => s + r.valor, 0);
+    const confirmedNights = confirmed.reduce((s, r) => {
       const s1 = r.checkin > start ? r.checkin : start;
       const e1 = r.checkout < end  ? r.checkout : end;
       return s + Math.max(0, diffDays(s1, e1));
     }, 0);
 
-    const totalNights   = imoveis.length * dias;
-    const projNights    = Math.round(totalNights * occ / 100) - confirmedNights;
-    const projValor     = Math.max(0, projNights * avgAdr);
+    const totalNights  = imoveisCount * dias;
+    const projNights   = Math.max(0, Math.round(totalNights * occ / 100) - confirmedNights);
+    const projValor    = projNights * (avgAdr || 180);
 
     return {
-      mes: key,
+      mes: label,
       confirmado: confirmedValor,
       projetado:  projValor,
       total:      confirmedValor + projValor,
@@ -165,56 +169,121 @@ function buildPrevisao() {
 export default function FinanceiroPage() {
   const [tab, setTab]       = useState<Tab>("visao-geral");
   const [period, setPeriod] = useState(6);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState<string | null>(null);
+  const [imoveis,   setImoveis]   = useState<ImoveiRow[]>([]);
+  const [reservas,  setReservas]  = useState<ReservaRow[]>([]);
+  const [despesas,  setDespesas]  = useState<DespesaRow[]>([]);
+  const [mesDespesa, setMesDespesa] = useState("");
+  const [filterCat, setFilterCat]  = useState<DespesaCategoria | "todas">("todas");
 
-  // ── Visão Geral ──
-  const data      = historicoFinanceiro.slice(-period);
-  const lastMonth = data[data.length - 1];
-  const prevMonth = data[data.length - 2];
-  const avgAdr       = Math.round(data.reduce((a, d) => a + d.adr, 0) / data.length);
-  const avgOccupancy = Math.round(data.reduce((a, d) => a + d.occupancy, 0) / data.length);
-  const avgRevpar    = Math.round(data.reduce((a, d) => a + d.revpar, 0) / data.length);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [im, res, desp] = await Promise.all([
+        fetchImoveis(), fetchReservas(), fetchDespesas(),
+      ]);
+      setImoveis(im);
+      setReservas(res);
+      setDespesas(desp);
+      // Default mes despesa to current month
+      const curr = new Date().toISOString().slice(0, 7);
+      setMesDespesa(curr);
+    } catch (err: any) {
+      setError(err?.message ?? "Erro ao carregar dados financeiros");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Last 3 months for despesas selector
+  const MESES_DESPESAS = getLastNMonths(3).map((m) => m.key);
+  const MES_LABELS: Record<string, string> = Object.fromEntries(
+    getLastNMonths(3).map((m) => [m.key, m.label])
+  );
+
+  // Historic data (up to 12 months)
+  const historicoAll = computeHistoricoFinanceiro(reservas, despesas, imoveis, 12);
+  const data      = historicoAll.slice(-period);
+  const lastMonth = data[data.length - 1] ?? { bruto: 0, liquido: 0, adr: 0, occupancy: 0, revpar: 0, mes: "" };
+  const prevMonth = data[data.length - 2] ?? { bruto: 0, liquido: 0, adr: 0, occupancy: 0, revpar: 0, mes: "" };
+  const avgAdr       = Math.round(data.reduce((a, d) => a + d.adr, 0) / (data.length || 1));
+  const avgOccupancy = Math.round(data.reduce((a, d) => a + d.occupancy, 0) / (data.length || 1));
+  const avgRevpar    = Math.round(data.reduce((a, d) => a + d.revpar, 0) / (data.length || 1));
   const totalBruto   = data.reduce((a, d) => a + d.bruto, 0);
   const adrDelta     = lastMonth.adr - prevMonth.adr;
   const occDelta     = lastMonth.occupancy - prevMonth.occupancy;
   const kpiTrend     = data.map((d) => ({ mes: d.mes, ADR: d.adr, RevPAR: d.revpar }));
-  const maxBruto     = Math.max(...breakdownImoveis.map((b) => b.bruto));
 
-  // ── Despesas ──
-  const MESES_DESPESAS = ["2026-01", "2026-02", "2026-03"];
-  const MES_LABELS: Record<string, string> = { "2026-01": "Jan/26", "2026-02": "Fev/26", "2026-03": "Mar/26" };
-  const [mesDespesa, setMesDespesa] = useState("2026-03");
-  const [filterCat, setFilterCat]   = useState<DespesaCategoria | "todas">("todas");
+  // Metrics map for per-imovel views
+  const metricsMap = Object.fromEntries(
+    imoveis.map((im) => [im.id, computeImovelMetricas(im.id, reservas, despesas)])
+  );
 
-  const despesasMes = despesas.filter((d) => d.data.startsWith(mesDespesa));
+  // Breakdown for visao-geral card
+  const sortedImoveis = [...imoveis].sort(
+    (a, b) => (metricsMap[b.id]?.receitaBruta ?? 0) - (metricsMap[a.id]?.receitaBruta ?? 0)
+  );
+  const maxBruto = metricsMap[sortedImoveis[0]?.id]?.receitaBruta ?? 1;
+
+  // Despesas tab
+  const activeMes = mesDespesa || MESES_DESPESAS[MESES_DESPESAS.length - 1] || "";
+  const despesasMes = despesas.filter((d) => d.data.startsWith(activeMes));
   const despesasFiltradas = filterCat === "todas"
     ? despesasMes
     : despesasMes.filter((d) => d.categoria === filterCat);
 
   const totalDespesasMes = despesasMes.reduce((s, d) => s + d.valor, 0);
 
-  // Receita bruta do mês selecionado
-  const receitaMesKey = mesDespesa === "2026-03" ? "Mar" : mesDespesa === "2026-02" ? "Fev" : "Jan";
-  const receitaMes = historicoFinanceiro.find((h) => h.mes.startsWith(receitaMesKey))?.bruto ?? 0;
+  // Revenue for selected month
+  const receitaMes = historicoAll.find((h) => h.mesKey === activeMes)?.bruto ?? 0;
   const margemReal = receitaMes > 0 ? Math.round(((receitaMes - totalDespesasMes) / receitaMes) * 100) : 0;
 
-  // Despesas por categoria (para chart)
-  const catTotais = Object.keys(categoriaCfg).map((cat) => ({
-    name: categoriaCfg[cat as DespesaCategoria].label,
+  const catTotais = (Object.keys(categoriaCfg) as DespesaCategoria[]).map((cat) => ({
+    name: categoriaCfg[cat].label,
     valor: despesasMes.filter((d) => d.categoria === cat).reduce((s, d) => s + d.valor, 0),
-    color: categoriaCfg[cat as DespesaCategoria].color,
+    color: categoriaCfg[cat].color,
   })).filter((c) => c.valor > 0).sort((a, b) => b.valor - a.valor);
 
-  // Histórico de despesas por mês (para o gráfico de linha)
   const despesasHistorico = MESES_DESPESAS.map((m) => ({
-    mes: MES_LABELS[m],
+    mes: MES_LABELS[m] ?? m,
     total: despesas.filter((d) => d.data.startsWith(m)).reduce((s, d) => s + d.valor, 0),
   }));
 
-  // ── Previsão ──
-  const previsao = buildPrevisao();
+  // Previsão
+  const previsao = buildPrevisao(reservas, imoveis.length, avgAdr);
   const totalConfirmado = previsao.reduce((s, p) => s + p.confirmado, 0);
   const totalProjetado  = previsao.reduce((s, p) => s + p.projetado, 0);
   const totalNoitesConf = previsao.reduce((s, p) => s + p.noitesConfirmadas, 0);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col flex-1">
+        <PageHeader breadcrumb="Admin" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
+        <main className="flex-1 flex items-center justify-center">
+          <p className="text-[13px] text-muted-foreground">Carregando dados financeiros...</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col flex-1">
+        <PageHeader breadcrumb="Admin" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center space-y-2">
+            <p className="text-[13px] text-destructive font-medium">Erro ao carregar dados</p>
+            <p className="text-[12px] text-muted-foreground">{error}</p>
+            <button onClick={load} className="mt-2 text-[12px] underline text-muted-foreground hover:text-foreground">Tentar novamente</button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1">
@@ -364,23 +433,28 @@ export default function FinanceiroPage() {
                   <CardDescription className="text-[12px]">Mês atual — Bruto vs Líquido</CardDescription>
                 </CardHeader>
                 <CardContent className="px-4 pb-4 pt-4 space-y-2.5">
-                  {breakdownImoveis.map((b, i) => (
-                    <div key={i}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[12px] font-medium text-foreground truncate max-w-[120px]">{b.nome}</span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] text-muted-foreground">{b.occupancy}%</span>
-                          <span className="text-[12px] font-semibold text-foreground">{fmt(b.bruto)}</span>
+                  {sortedImoveis.map((im, i) => {
+                    const m = metricsMap[im.id];
+                    const bruto = m?.receitaBruta ?? 0;
+                    const liquido = m?.receitaLiquida ?? 0;
+                    return (
+                      <div key={im.id}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[12px] font-medium text-foreground truncate max-w-[120px]">{im.nome}</span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[11px] text-muted-foreground">{m?.occupancy ?? 0}%</span>
+                            <span className="text-[12px] font-semibold text-foreground">{fmt(bruto)}</span>
+                          </div>
+                        </div>
+                        <div className="relative h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                          <div className="absolute left-0 top-0 h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${maxBruto > 0 ? (bruto / maxBruto) * 100 : 0}%` }} />
+                        </div>
+                        <div className="relative mt-0.5 h-1 w-full rounded-full bg-muted overflow-hidden">
+                          <div className="absolute left-0 top-0 h-full rounded-full bg-[var(--color-chart-2)]/60" style={{ width: `${maxBruto > 0 ? (liquido / maxBruto) * 100 : 0}%` }} />
                         </div>
                       </div>
-                      <div className="relative h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                        <div className="absolute left-0 top-0 h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${(b.bruto / maxBruto) * 100}%` }} />
-                      </div>
-                      <div className="relative mt-0.5 h-1 w-full rounded-full bg-muted overflow-hidden">
-                        <div className="absolute left-0 top-0 h-full rounded-full bg-[var(--color-chart-2)]/60" style={{ width: `${(b.liquido / maxBruto) * 100}%` }} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   <div className="flex items-center gap-3 pt-1 text-[10.5px] text-muted-foreground">
                     <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-chart-1)]" />Bruto</span>
                     <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-chart-2)]/60" />Líquido</span>
@@ -403,7 +477,7 @@ export default function FinanceiroPage() {
                 </div>
                 <div className="space-y-0">
                   {[...data].reverse().map((d, i) => {
-                    const margem = Math.round((d.liquido / d.bruto) * 100);
+                    const margem = d.bruto > 0 ? Math.round((d.liquido / d.bruto) * 100) : 0;
                     const isLast = i === 0;
                     return (
                       <div key={d.mes} className={cn("grid grid-cols-7 gap-2 rounded-md px-3 py-2.5 hover:bg-muted/50", isLast && "bg-muted/30")}>
@@ -430,59 +504,45 @@ export default function FinanceiroPage() {
 
             {/* Receita por Imóvel — ranked list */}
             {(() => {
-              const sorted = [...imoveis].sort(
-                (a, b) => (imoveisMetricas[b.id]?.receitaBruta ?? 0) - (imoveisMetricas[a.id]?.receitaBruta ?? 0)
-              );
-              const maxReceita = imoveisMetricas[sorted[0]?.id]?.receitaBruta ?? 1;
-              const totalReceita = sorted.reduce((s, im) => s + (imoveisMetricas[im.id]?.receitaBruta ?? 0), 0);
-              const avgAdrAll   = Math.round(sorted.reduce((s, im) => s + (imoveisMetricas[im.id]?.adr ?? 0), 0) / sorted.length);
-              const avgOccAll   = Math.round(sorted.reduce((s, im) => s + (imoveisMetricas[im.id]?.occupancy ?? 0), 0) / sorted.length);
+              const maxReceita = metricsMap[sortedImoveis[0]?.id]?.receitaBruta ?? 1;
+              const totalReceita = sortedImoveis.reduce((s, im) => s + (metricsMap[im.id]?.receitaBruta ?? 0), 0);
+              const avgAdrAll   = Math.round(sortedImoveis.reduce((s, im) => s + (metricsMap[im.id]?.adr ?? 0), 0) / (sortedImoveis.length || 1));
+              const avgOccAll   = Math.round(sortedImoveis.reduce((s, im) => s + (metricsMap[im.id]?.occupancy ?? 0), 0) / (sortedImoveis.length || 1));
               return (
                 <div>
                   <h3 className="text-[14px] font-semibold text-foreground mb-3">Receita por Imóvel</h3>
                   <Card className="border-border shadow-none">
                     <CardContent className="px-0 py-0">
-                      {sorted.map((im, idx) => {
-                        const m = imoveisMetricas[im.id];
-                        const barPct = m ? (m.receitaBruta / maxReceita) * 100 : 0;
+                      {sortedImoveis.map((im, idx) => {
+                        const m = metricsMap[im.id];
+                        const barPct = m && maxReceita > 0 ? (m.receitaBruta / maxReceita) * 100 : 0;
                         const occColor = m && m.occupancy > 75 ? "bg-[oklch(0.62_0.17_160)]" : m && m.occupancy >= 50 ? "bg-amber-400" : "bg-destructive";
                         return (
                           <div key={im.id}>
                             <div className="flex items-center gap-3 px-4 py-3">
-                              {/* Rank */}
                               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
                                 {idx + 1}
                               </span>
-
-                              {/* Thumbnail */}
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={im.foto} alt={im.nome} className="h-8 w-12 rounded-md object-cover shrink-0" />
-
-                              {/* Name + bairro */}
+                              {im.foto && (
+                                <img src={im.foto} alt={im.nome} className="h-8 w-12 rounded-md object-cover shrink-0" />
+                              )}
                               <div className="min-w-0 w-28 shrink-0">
                                 <p className="text-[13px] font-semibold text-foreground truncate">{im.nome}</p>
                                 <p className="text-[11px] text-muted-foreground truncate">{im.bairro}</p>
                               </div>
-
-                              {/* Platform badge */}
-                              <span className={cn(
-                                "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                                im.plataforma === "Airbnb"
-                                  ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-                                  : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400"
-                              )}>
-                                {im.plataforma}
-                              </span>
-
-                              {/* Revenue bar */}
+                              {im.plataforma && (
+                                <span className={cn(
+                                  "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                                  im.plataforma === "Airbnb"
+                                    ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
+                                    : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400"
+                                )}>
+                                  {im.plataforma}
+                                </span>
+                              )}
                               <div className="flex-1 h-2 rounded-full bg-[var(--color-chart-1)]/20 overflow-hidden">
-                                <div
-                                  className="h-full rounded-full bg-[var(--color-chart-1)]"
-                                  style={{ width: `${barPct}%` }}
-                                />
+                                <div className="h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${barPct}%` }} />
                               </div>
-
-                              {/* Revenue + ADR */}
                               <div className="shrink-0 text-right w-24">
                                 <p className="text-[13px] font-semibold text-foreground">
                                   {m ? fmt(m.receitaBruta) : "—"}
@@ -491,8 +551,6 @@ export default function FinanceiroPage() {
                                   {m ? `${fmt(m.adr)}/noite` : "—"}
                                 </p>
                               </div>
-
-                              {/* Occupancy dot + % */}
                               <div className="shrink-0 flex items-center gap-1.5">
                                 <span className={cn("h-2 w-2 rounded-full shrink-0", occColor)} />
                                 <span className="text-[12px] font-medium text-foreground w-8 text-right">
@@ -500,27 +558,17 @@ export default function FinanceiroPage() {
                                 </span>
                               </div>
                             </div>
-                            {idx < sorted.length - 1 && (
+                            {idx < sortedImoveis.length - 1 && (
                               <div className="mx-4 border-t border-border" />
                             )}
                           </div>
                         );
                       })}
 
-                      {/* Summary row */}
                       <div className="mx-4 mt-0 border-t border-border pt-3 pb-3 flex items-center gap-6 text-[12px] text-muted-foreground">
-                        <span>
-                          Total:{" "}
-                          <span className="font-semibold text-foreground">{fmt(totalReceita)}</span>
-                        </span>
-                        <span>
-                          ADR médio:{" "}
-                          <span className="font-semibold text-foreground">{fmt(avgAdrAll)}/noite</span>
-                        </span>
-                        <span>
-                          Ocupação média:{" "}
-                          <span className="font-semibold text-foreground">{avgOccAll}%</span>
-                        </span>
+                        <span>Total: <span className="font-semibold text-foreground">{fmt(totalReceita)}</span></span>
+                        <span>ADR médio: <span className="font-semibold text-foreground">{fmt(avgAdrAll)}/noite</span></span>
+                        <span>Ocupação média: <span className="font-semibold text-foreground">{avgOccAll}%</span></span>
                       </div>
                     </CardContent>
                   </Card>
@@ -535,18 +583,17 @@ export default function FinanceiroPage() {
             ════════════════════════════════════════════════ */}
         {tab === "despesas" && (
           <>
-            {/* Toolbar */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-[12px] text-muted-foreground font-medium">Mês:</span>
                 <div className="relative">
                   <select
-                    value={mesDespesa}
+                    value={activeMes}
                     onChange={(e) => setMesDespesa(e.target.value)}
                     className="appearance-none cursor-pointer rounded-md border border-border bg-background pl-3 pr-7 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted transition-colors focus:outline-none"
                   >
                     {MESES_DESPESAS.map((m) => (
-                      <option key={m} value={m}>{MES_LABELS[m]}</option>
+                      <option key={m} value={m}>{MES_LABELS[m] ?? m}</option>
                     ))}
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -558,32 +605,30 @@ export default function FinanceiroPage() {
               </button>
             </div>
 
-            {/* KPIs */}
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <KpiCard title="Total de Despesas"   value={fmt(totalDespesasMes)}   sub={`${despesasMes.length} lançamentos no mês`}       icon={Receipt} />
-              <KpiCard title="Receita Bruta"       value={fmt(receitaMes)}          sub={MES_LABELS[mesDespesa]}                          icon={DollarSign} trend="up" />
+              <KpiCard title="Receita Bruta"       value={fmt(receitaMes)}          sub={MES_LABELS[activeMes] ?? activeMes}               icon={DollarSign} trend="up" />
               <KpiCard title="Resultado Líquido"   value={fmt(receitaMes - totalDespesasMes)} sub="Receita − Despesas operacionais"      icon={TrendingUp}  trend={(receitaMes - totalDespesasMes) > 0 ? "up" : "down"} />
               <KpiCard title="Margem Real"         value={`${margemReal}%`}         sub="Após todos os custos operacionais"               icon={BarChart2} />
             </div>
 
-            {/* Charts row */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-
-              {/* Barras por categoria */}
               <Card className="lg:col-span-3 border-border shadow-none">
                 <CardHeader className="px-5 pt-5 pb-3">
                   <CardTitle className="text-[14px] font-semibold text-foreground">Despesas por Categoria</CardTitle>
-                  <CardDescription className="text-[12px]">{MES_LABELS[mesDespesa]}</CardDescription>
+                  <CardDescription className="text-[12px]">{MES_LABELS[activeMes] ?? activeMes}</CardDescription>
                 </CardHeader>
                 <CardContent className="px-4 pb-5">
                   <div className="space-y-3">
-                    {catTotais.map((cat) => (
+                    {catTotais.length === 0 ? (
+                      <p className="text-[12px] text-muted-foreground">Sem despesas neste mês.</p>
+                    ) : catTotais.map((cat) => (
                       <div key={cat.name}>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[12.5px] font-medium text-foreground">{cat.name}</span>
                           <div className="flex items-center gap-2">
                             <span className="text-[11px] text-muted-foreground">
-                              {Math.round((cat.valor / totalDespesasMes) * 100)}%
+                              {totalDespesasMes > 0 ? Math.round((cat.valor / totalDespesasMes) * 100) : 0}%
                             </span>
                             <span className="text-[12.5px] font-semibold text-foreground w-24 text-right">{fmt(cat.valor)}</span>
                           </div>
@@ -592,7 +637,7 @@ export default function FinanceiroPage() {
                           <div
                             className="h-full rounded-full transition-all"
                             style={{
-                              width: `${(cat.valor / catTotais[0].valor) * 100}%`,
+                              width: `${catTotais[0].valor > 0 ? (cat.valor / catTotais[0].valor) * 100 : 0}%`,
                               background: cat.color,
                             }}
                           />
@@ -603,10 +648,9 @@ export default function FinanceiroPage() {
                 </CardContent>
               </Card>
 
-              {/* Evolução mensal de despesas */}
               <Card className="lg:col-span-2 border-border shadow-none">
                 <CardHeader className="p-0">
-                  <ChartHeader title="Evolução de Despesas" desc="Total mensal — Jan a Mar/26" />
+                  <ChartHeader title="Evolução de Despesas" desc={`Total — últimos 3 meses`} />
                 </CardHeader>
                 <CardContent className="px-2 pb-4 pt-4">
                   <ResponsiveContainer width="100%" height={200}>
@@ -622,7 +666,6 @@ export default function FinanceiroPage() {
               </Card>
             </div>
 
-            {/* Tabela de lançamentos */}
             <Card className="border-border shadow-none">
               <CardHeader className="px-5 pt-5 pb-3">
                 <div className="flex items-center justify-between">
@@ -630,7 +673,6 @@ export default function FinanceiroPage() {
                     <CardTitle className="text-[14px] font-semibold text-foreground">Lançamentos</CardTitle>
                     <CardDescription className="text-[12px]">{despesasFiltradas.length} de {despesasMes.length} registros</CardDescription>
                   </div>
-                  {/* Category filter */}
                   <div className="relative">
                     <select
                       value={filterCat}
@@ -639,7 +681,7 @@ export default function FinanceiroPage() {
                     >
                       <option value="todas">Todas categorias</option>
                       {(Object.keys(categoriaCfg) as DespesaCategoria[]).map((cat) => (
-                        <option key={cat} value={cat}>{despesaCategoriaLabels[cat]}</option>
+                        <option key={cat} value={cat}>{categoriaCfg[cat].label}</option>
                       ))}
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -656,7 +698,7 @@ export default function FinanceiroPage() {
                   {despesasFiltradas
                     .sort((a, b) => b.data.localeCompare(a.data))
                     .map((d) => {
-                      const cfg = categoriaCfg[d.categoria];
+                      const cfg = categoriaCfg[d.categoria as DespesaCategoria];
                       return (
                         <div
                           key={d.id}
@@ -667,9 +709,13 @@ export default function FinanceiroPage() {
                           </p>
                           <p className="text-[12.5px] text-foreground font-medium truncate">{d.imovel.replace("Studio ", "")}</p>
                           <p className="text-[12.5px] text-muted-foreground truncate">{d.descricao}</p>
-                          <Badge variant="outline" className={cn("text-[10px] font-medium w-fit", cfg.badge)}>
-                            {cfg.label}
-                          </Badge>
+                          {cfg ? (
+                            <Badge variant="outline" className={cn("text-[10px] font-medium w-fit", cfg.badge)}>
+                              {cfg.label}
+                            </Badge>
+                          ) : (
+                            <span className="text-[12px] text-muted-foreground">{d.categoria}</span>
+                          )}
                           <p className="text-[12.5px] font-semibold text-foreground text-right">{fmt(d.valor)}</p>
                         </div>
                       );
@@ -685,7 +731,6 @@ export default function FinanceiroPage() {
             ════════════════════════════════════════════════ */}
         {tab === "previsao" && (
           <>
-            {/* KPIs */}
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <KpiCard
                 title="Receita Confirmada"
@@ -702,7 +747,7 @@ export default function FinanceiroPage() {
               <KpiCard
                 title="Total Previsto (90d)"
                 value={fmt(totalConfirmado + totalProjetado)}
-                sub="Abr · Mai · Jun/26"
+                sub="Próximos 3 meses"
                 icon={BarChart2} trend="up"
               />
               <KpiCard
@@ -713,11 +758,10 @@ export default function FinanceiroPage() {
               />
             </div>
 
-            {/* Gráfico previsão */}
             <Card className="border-border shadow-none">
               <CardHeader className="p-0">
                 <ChartHeader
-                  title="Previsão de Receita — Abr a Jun/26"
+                  title="Previsão de Receita — Próximos 3 meses"
                   desc="Receita confirmada + projetada por mês"
                   legend={[
                     { label: "Confirmado", color: "var(--color-chart-1)" },
@@ -755,7 +799,6 @@ export default function FinanceiroPage() {
               </CardContent>
             </Card>
 
-            {/* Tabela por mês */}
             <Card className="border-border shadow-none">
               <CardHeader className="px-5 pt-5 pb-3">
                 <CardTitle className="text-[14px] font-semibold text-foreground">Detalhamento por Mês</CardTitle>
@@ -788,7 +831,7 @@ export default function FinanceiroPage() {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
-                          <div className="h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${Math.round((p.noitesConfirmadas / p.noitesTotais) * 100)}%` }} />
+                          <div className="h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${p.noitesTotais > 0 ? Math.round((p.noitesConfirmadas / p.noitesTotais) * 100) : 0}%` }} />
                         </div>
                         <span className="text-[11px] text-muted-foreground shrink-0">{p.noitesConfirmadas}/{p.noitesTotais}</span>
                       </div>
@@ -796,7 +839,6 @@ export default function FinanceiroPage() {
                   ))}
                 </div>
 
-                {/* Totals row */}
                 <div className="grid grid-cols-[80px_1fr_1fr_1fr_80px_90px] gap-3 items-center rounded-md px-3 py-3 bg-muted/30 mt-1">
                   <p className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wide">Total</p>
                   <p className="text-[13px] font-semibold text-foreground">{fmt(totalConfirmado)}</p>

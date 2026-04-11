@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,9 +14,10 @@ import {
   XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
 } from "recharts";
 import {
-  imoveis, imoveisMetricas, reservas, tarefasProximas,
-  receitaPorImovel, proprietarios,
-} from "@/lib/mock-data";
+  fetchImoveis, fetchReservas, fetchTarefas, fetchDespesas,
+  computeImovelMetricas, getLastNMonths, today,
+  type ImoveiRow, type ReservaRow, type TarefaRow, type DespesaRow,
+} from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 /* ─── helpers ─────────────────────────────────────────── */
@@ -27,26 +28,27 @@ function fmtDate(d: string) {
   return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 function diffDays(a: string, b: string) {
-  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+  return Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 86400000);
 }
 
 /* ─── Status / platform config ────────────────────────── */
 const statusConfig: Record<string, {
   label: string;
   dot: string;
-  badge: string;       // for light background (detail panel, filters)
-  overlay: string;     // for photo overlay
+  badge: string;
+  overlay: string;
 }> = {
   "ocupado":    { label: "Ocupado",    dot: "bg-[var(--color-chart-1)]", badge: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",  overlay: "bg-[oklch(0.34_0.14_160)] text-white border-transparent" },
-  "disponível": { label: "Disponível", dot: "bg-[var(--color-chart-3)]", badge: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",  overlay: "bg-[oklch(0.38_0.15_250)] text-white border-transparent" },
+  "disponivel": { label: "Disponível", dot: "bg-[var(--color-chart-3)]", badge: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",  overlay: "bg-[oklch(0.38_0.15_250)] text-white border-transparent" },
   "limpeza":    { label: "Limpeza",    dot: "bg-[var(--color-chart-2)]", badge: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",   overlay: "bg-[oklch(0.52_0.17_75)] text-white border-transparent" },
-  "manutenção": { label: "Manutenção", dot: "bg-destructive",            badge: "bg-destructive/10 text-destructive border-destructive/20",                                    overlay: "bg-destructive text-white border-transparent" },
+  "manutencao": { label: "Manutenção", dot: "bg-destructive",            badge: "bg-destructive/10 text-destructive border-destructive/20",                                    overlay: "bg-destructive text-white border-transparent" },
 };
 
 const reservaStatusCfg: Record<string, string> = {
   "confirmada":   "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
-  "em andamento": "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
+  "em_andamento": "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
   "pendente":     "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+  "concluida":    "bg-muted text-muted-foreground border-border",
 };
 
 const plataformaCfg: Record<string, string> = {
@@ -54,7 +56,9 @@ const plataformaCfg: Record<string, string> = {
   Booking: "bg-[#003580] text-white border-transparent",
 };
 
-const STATUS = ["Todos", "ocupado", "disponível", "limpeza", "manutenção"];
+const STATUS = ["Todos", "ocupado", "disponivel", "limpeza", "manutencao"];
+
+type MetricsMap = Record<string, ReturnType<typeof computeImovelMetricas>>;
 
 /* ─── Metric pill ─────────────────────────────────────── */
 function Metric({ label, value }: { label: string; value: string }) {
@@ -77,54 +81,134 @@ const BarTooltip = ({ active, payload, label }: any) => {
   );
 };
 
-/* ─── Detail Panel ─────────────────────────────────────── */
-function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose: () => void }) {
-  const m = imoveisMetricas[imovel.id];
-  const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
-  const TrendIcon = m.tendencia === "up" ? TrendingUp : m.tendencia === "down" ? TrendingDown : Minus;
-  const trendColor = m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+/* ─── Occupancy Calendar ──────────────────────────────── */
+function OccupancyCalendar({ imovelId, reservas }: { imovelId: string; reservas: ReservaRow[] }) {
+  const todayStr = today();
+  const todayDate = new Date(todayStr + "T12:00:00");
 
-  // Próximas reservas deste imóvel
-  const TODAY = "2026-03-22";
+  const days = Array.from({ length: 35 }, (_, i) => {
+    const d = new Date(todayDate);
+    d.setDate(d.getDate() + i);
+    return d.toISOString().split("T")[0];
+  });
+
+  const propReservations = reservas.filter(
+    (r) => r.imovelId === imovelId && r.status !== "cancelada"
+  );
+
+  function getDayStatus(day: string) {
+    for (const r of propReservations) {
+      if (day === r.checkin)  return "checkin";
+      if (day === r.checkout) return "checkout";
+      if (day > r.checkin && day < r.checkout) return "occupied";
+    }
+    return "available";
+  }
+
+  const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const firstDayOfWeek = new Date(days[0] + "T12:00:00").getDay();
+
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-3">
+        Disponibilidade — próximos 35 dias
+      </p>
+      <div className="grid grid-cols-7 mb-1">
+        {weekDays.map((d) => (
+          <div key={d} className="text-center text-[9.5px] font-medium text-muted-foreground/50 py-0.5">{d}</div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-[3px]">
+        {Array.from({ length: firstDayOfWeek }, (_, i) => <div key={`e-${i}`} />)}
+        {days.map((day) => {
+          const s = getDayStatus(day);
+          const isToday = day === todayStr;
+          const num = new Date(day + "T12:00:00").getDate();
+          return (
+            <div
+              key={day}
+              title={day}
+              className={cn(
+                "flex items-center justify-center rounded-[4px] text-[11px] font-medium h-7 select-none",
+                s === "checkin"   && "bg-[var(--color-chart-1)] text-white",
+                s === "checkout"  && "bg-[var(--color-chart-2)]/25 text-[oklch(0.48_0.16_75)]",
+                s === "occupied"  && "bg-[var(--color-chart-1)]/15 text-[oklch(0.40_0.14_160)]",
+                s === "available" && "bg-muted/60 text-muted-foreground/60",
+                isToday && "ring-1 ring-foreground/40 ring-offset-1 ring-offset-background"
+              )}
+            >
+              {num}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-4 mt-2.5 flex-wrap">
+        {[
+          { cls: "bg-[var(--color-chart-1)]",          label: "Check-in" },
+          { cls: "bg-[var(--color-chart-1)]/15 border border-[var(--color-chart-1)]/25", label: "Ocupado" },
+          { cls: "bg-[var(--color-chart-2)]/25",       label: "Checkout" },
+          { cls: "bg-muted/60",                        label: "Disponível" },
+        ].map(({ cls, label }) => (
+          <div key={label} className="flex items-center gap-1.5">
+            <div className={cn("h-2.5 w-2.5 rounded-sm", cls)} />
+            <span className="text-[10.5px] text-muted-foreground">{label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Detail Panel ─────────────────────────────────────── */
+function ImovelDetail({
+  imovel,
+  metricsMap,
+  reservas,
+  tarefas,
+  onClose,
+}: {
+  imovel: ImoveiRow;
+  metricsMap: MetricsMap;
+  reservas: ReservaRow[];
+  tarefas: TarefaRow[];
+  onClose: () => void;
+}) {
+  const m = metricsMap[imovel.id];
+  const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
+  const todayStr = today();
+  const months = getLastNMonths(6);
+
+  const TrendIcon = !m || m.tendencia === "neutral" ? Minus : m.tendencia === "up" ? TrendingUp : TrendingDown;
+  const trendColor = !m ? "text-muted-foreground" : m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+
+  const barData = (m?.sparkRevenue ?? []).map((s, i) => ({
+    mes: months[i]?.label ?? "",
+    v: s.v,
+  }));
+
   const proximasReservas = reservas
-    .filter((r) => r.imovelId === imovel.id && r.checkout >= TODAY && r.status !== "cancelada" && r.status !== "concluída")
+    .filter((r) => r.imovelId === imovel.id && r.checkout >= todayStr && r.status !== "cancelada" && r.status !== "concluida")
     .sort((a, b) => a.checkin.localeCompare(b.checkin))
     .slice(0, 3);
 
-  // Tarefas pendentes deste imóvel
-  const tarefasImovel = tarefasProximas.filter(
-    (t) => t.imovel === imovel.nome && t.status === "pendente"
+  const tarefasImovel = tarefas.filter(
+    (t) => t.imovelId === imovel.id && t.status === "pendente"
   );
 
-  // Histórico de receita deste imóvel
-  const historicoImovel = receitaPorImovel.find(
-    (r) => imovel.nome.includes(r.nome.replace(" ", "").split(" ")[0]) ||
-            r.nome.split(" ").some(p => imovel.nome.includes(p))
-  );
-  const barData = historicoImovel?.dados ?? m.sparkRevenue.map((s, i) => ({
-    mes: ["Out","Nov","Dez","Jan","Fev","Mar"][i], v: s.v,
-  }));
-
-  // Proprietário
-  const proprietario = proprietarios.find((p) => p.imoveisIds.includes(imovel.id));
-
-  // Próximo evento
   const proximaReserva = proximasReservas[0];
   let proximoEvento = "Sem reservas futuras";
   if (proximaReserva) {
-    if (proximaReserva.status === "em andamento") {
-      proximoEvento = `Checkout em ${diffDays(TODAY, proximaReserva.checkout)} dias · ${fmtDate(proximaReserva.checkout)}`;
+    if (proximaReserva.status === "em_andamento") {
+      proximoEvento = `Checkout em ${diffDays(todayStr, proximaReserva.checkout)} dias · ${fmtDate(proximaReserva.checkout)}`;
     } else {
-      proximoEvento = `Check-in em ${diffDays(TODAY, proximaReserva.checkin)} dias · ${fmtDate(proximaReserva.checkin)}`;
+      proximoEvento = `Check-in em ${diffDays(todayStr, proximaReserva.checkin)} dias · ${fmtDate(proximaReserva.checkin)}`;
     }
   }
 
   return (
     <div className="fixed inset-0 z-50 flex">
-      {/* Backdrop */}
       <div className="flex-1 bg-foreground/20 backdrop-blur-sm" onClick={onClose} />
 
-      {/* Panel */}
       <div className="w-[500px] max-w-full bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl">
         {/* Cover photo header */}
         <div className="relative h-52 w-full shrink-0 overflow-hidden bg-muted">
@@ -135,13 +219,10 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
               <Building2 className="h-10 w-10 text-muted-foreground/30" />
             </div>
           )}
-          {/* Gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
-          {/* Close button */}
           <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-full bg-black/40 backdrop-blur-sm hover:bg-black/60 transition-colors text-white shrink-0">
             <X className="h-4 w-4" />
           </button>
-          {/* Name + location over photo */}
           <div className="absolute bottom-0 left-0 right-0 px-5 pb-4">
             <h2 className="text-[17px] font-semibold text-white leading-tight">{imovel.nome}</h2>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -153,16 +234,16 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
                 <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", st.dot)} />
                 {st.label}
               </Badge>
-              <Badge variant="outline" className={cn("text-[10px] font-medium", plataformaCfg[imovel.plataforma])}>
-                {imovel.plataforma}
-              </Badge>
+              {imovel.plataforma && (
+                <Badge variant="outline" className={cn("text-[10px] font-medium", plataformaCfg[imovel.plataforma] ?? "bg-muted text-muted-foreground border-border")}>
+                  {imovel.plataforma}
+                </Badge>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-
           {/* Próximo evento */}
           <div className="flex items-center gap-2.5 rounded-lg border border-border px-4 py-3">
             <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -173,24 +254,26 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
           </div>
 
           {/* Performance metrics */}
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Performance</p>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: "ADR",       value: fmt(m.adr) },
-                { label: "Ocupação",  value: `${m.occupancy}%` },
-                { label: "RevPAR",    value: fmt(m.revpar) },
-                { label: "Receita Bruta",  value: fmt(m.receitaBruta) },
-                { label: "Receita Líquida", value: fmt(m.receitaLiquida) },
-                { label: "Lead Time", value: `${m.leadTime} dias` },
-              ].map((item) => (
-                <div key={item.label} className="rounded-lg border border-border px-3 py-2.5">
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{item.label}</p>
-                  <p className="text-[14px] font-semibold text-foreground">{item.value}</p>
-                </div>
-              ))}
+          {m && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Performance</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: "ADR",       value: fmt(m.adr) },
+                  { label: "Ocupação",  value: `${m.occupancy}%` },
+                  { label: "RevPAR",    value: fmt(m.revpar) },
+                  { label: "Receita Bruta",  value: fmt(m.receitaBruta) },
+                  { label: "Receita Líquida", value: fmt(m.receitaLiquida) },
+                  { label: "Lead Time", value: `${m.leadTime} dias` },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-lg border border-border px-3 py-2.5">
+                    <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{item.label}</p>
+                    <p className="text-[14px] font-semibold text-foreground">{item.value}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Histórico de receita */}
           <div>
@@ -226,7 +309,7 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
                     <div className="flex flex-col items-end gap-1.5">
                       <span className="text-[13px] font-semibold text-foreground">{fmt(r.valor)}</span>
                       <Badge variant="outline" className={cn("text-[9.5px] font-medium capitalize", reservaStatusCfg[r.status] ?? "")}>
-                        {r.status}
+                        {r.status.replace("_", " ")}
                       </Badge>
                     </div>
                   </div>
@@ -236,7 +319,7 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
           </div>
 
           {/* Occupancy calendar */}
-          <OccupancyCalendar imovelId={imovel.id} />
+          <OccupancyCalendar imovelId={imovel.id} reservas={reservas} />
 
           {/* Tarefas pendentes */}
           <div>
@@ -269,16 +352,11 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
             <div className="rounded-lg border border-border divide-y divide-border">
               <div className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-[12.5px] text-muted-foreground">Proprietário</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[12.5px] font-medium text-foreground">{imovel.proprietario}</span>
-                  {proprietario && (
-                    <ExternalLink className="h-3 w-3 text-muted-foreground/50" />
-                  )}
-                </div>
+                <span className="text-[12.5px] font-medium text-foreground">{imovel.proprietario ?? "—"}</span>
               </div>
               <div className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-[12.5px] text-muted-foreground">Diária base</span>
-                <span className="text-[12.5px] font-medium text-foreground">{fmt(imovel.diaria)}</span>
+                <span className="text-[12.5px] font-medium text-foreground">{imovel.diaria != null ? fmt(imovel.diaria) : "—"}</span>
               </div>
               <div className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-[12.5px] text-muted-foreground">Total de reservas</span>
@@ -288,104 +366,25 @@ function ImovelDetail({ imovel, onClose }: { imovel: typeof imoveis[0]; onClose:
                 <span className="text-[12.5px] text-muted-foreground">Avaliação</span>
                 <div className="flex items-center gap-1">
                   <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
-                  <span className="text-[12.5px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[12.5px] text-muted-foreground">Tendência</span>
-                <div className="flex items-center gap-1">
-                  <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
-                  <span className={cn("text-[12.5px] font-medium", trendColor)}>
-                    {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
+                  <span className="text-[12.5px] font-semibold text-foreground">
+                    {imovel.avaliacao != null ? imovel.avaliacao.toFixed(2) : "—"}
                   </span>
                 </div>
               </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Occupancy Calendar ──────────────────────────────── */
-function OccupancyCalendar({ imovelId }: { imovelId: string }) {
-  const TODAY = "2026-03-22";
-  const todayDate = new Date(TODAY + "T12:00:00");
-
-  // 35 days = 5 weeks
-  const days = Array.from({ length: 35 }, (_, i) => {
-    const d = new Date(todayDate);
-    d.setDate(d.getDate() + i);
-    return d.toISOString().split("T")[0];
-  });
-
-  const propReservations = reservas.filter(
-    (r) => r.imovelId === imovelId && r.status !== "cancelada"
-  );
-
-  function getDayStatus(day: string) {
-    for (const r of propReservations) {
-      if (day === r.checkin)  return "checkin";
-      if (day === r.checkout) return "checkout";
-      if (day > r.checkin && day < r.checkout) return "occupied";
-    }
-    return "available";
-  }
-
-  const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const firstDayOfWeek = new Date(days[0] + "T12:00:00").getDay();
-
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-3">
-        Disponibilidade — próximos 35 dias
-      </p>
-      {/* Week headers */}
-      <div className="grid grid-cols-7 mb-1">
-        {weekDays.map((d) => (
-          <div key={d} className="text-center text-[9.5px] font-medium text-muted-foreground/50 py-0.5">{d}</div>
-        ))}
-      </div>
-      {/* Day cells */}
-      <div className="grid grid-cols-7 gap-[3px]">
-        {Array.from({ length: firstDayOfWeek }, (_, i) => <div key={`e-${i}`} />)}
-        {days.map((day) => {
-          const s = getDayStatus(day);
-          const isToday = day === TODAY;
-          const num = new Date(day + "T12:00:00").getDate();
-          return (
-            <div
-              key={day}
-              title={day}
-              className={cn(
-                "flex items-center justify-center rounded-[4px] text-[11px] font-medium h-7 select-none",
-                s === "checkin"   && "bg-[var(--color-chart-1)] text-white",
-                s === "checkout"  && "bg-[var(--color-chart-2)]/25 text-[oklch(0.48_0.16_75)]",
-                s === "occupied"  && "bg-[var(--color-chart-1)]/15 text-[oklch(0.40_0.14_160)]",
-                s === "available" && "bg-muted/60 text-muted-foreground/60",
-                isToday && "ring-1 ring-foreground/40 ring-offset-1 ring-offset-background"
+              {m && (
+                <div className="flex items-center justify-between px-4 py-2.5">
+                  <span className="text-[12.5px] text-muted-foreground">Tendência</span>
+                  <div className="flex items-center gap-1">
+                    <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+                    <span className={cn("text-[12.5px] font-medium", trendColor)}>
+                      {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
+                    </span>
+                  </div>
+                </div>
               )}
-            >
-              {num}
             </div>
-          );
-        })}
-      </div>
-      {/* Legend */}
-      <div className="flex items-center gap-4 mt-2.5 flex-wrap">
-        {[
-          { cls: "bg-[var(--color-chart-1)]",          label: "Check-in" },
-          { cls: "bg-[var(--color-chart-1)]/15 border border-[var(--color-chart-1)]/25", label: "Ocupado" },
-          { cls: "bg-[var(--color-chart-2)]/25",       label: "Checkout" },
-          { cls: "bg-muted/60",                        label: "Disponível" },
-        ].map(({ cls, label }) => (
-          <div key={label} className="flex items-center gap-1.5">
-            <div className={cn("h-2.5 w-2.5 rounded-sm", cls)} />
-            <span className="text-[10.5px] text-muted-foreground">{label}</span>
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );
@@ -394,15 +393,17 @@ function OccupancyCalendar({ imovelId }: { imovelId: string }) {
 /* ─── Property Card ───────────────────────────────────── */
 function PropertyCard({
   imovel,
+  metricsMap,
   onClick,
 }: {
-  imovel: typeof imoveis[0];
+  imovel: ImoveiRow;
+  metricsMap: MetricsMap;
   onClick: () => void;
 }) {
-  const m = imoveisMetricas[imovel.id];
-  const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
-  const TrendIcon = m.tendencia === "up" ? TrendingUp : m.tendencia === "down" ? TrendingDown : Minus;
-  const trendColor = m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+  const m = metricsMap[imovel.id];
+  const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "", overlay: "" };
+  const TrendIcon = !m || m.tendencia === "neutral" ? Minus : m.tendencia === "up" ? TrendingUp : TrendingDown;
+  const trendColor = !m ? "text-muted-foreground" : m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
 
   return (
     <Card
@@ -410,7 +411,6 @@ function PropertyCard({
       onClick={onClick}
     >
       <CardContent className="p-0">
-        {/* Photo */}
         <div className="relative h-44 w-full overflow-hidden bg-muted">
           {imovel.foto ? (
             <img
@@ -423,22 +423,21 @@ function PropertyCard({
               <Building2 className="h-8 w-8 text-muted-foreground/30" />
             </div>
           )}
-          {/* Status badge overlaid */}
           <div className="absolute top-3 right-3">
             <Badge variant="outline" className={cn("text-[10.5px] font-semibold shadow-sm", st.overlay)}>
               <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5 bg-white/60")} />
               {st.label}
             </Badge>
           </div>
-          {/* Platform badge overlaid bottom-left */}
-          <div className="absolute bottom-3 left-3">
-            <Badge variant="outline" className={cn("text-[10px] font-semibold shadow-sm", plataformaCfg[imovel.plataforma])}>
-              {imovel.plataforma}
-            </Badge>
-          </div>
+          {imovel.plataforma && (
+            <div className="absolute bottom-3 left-3">
+              <Badge variant="outline" className={cn("text-[10px] font-semibold shadow-sm", plataformaCfg[imovel.plataforma] ?? "bg-muted text-muted-foreground border-border")}>
+                {imovel.plataforma}
+              </Badge>
+            </div>
+          )}
         </div>
 
-        {/* Header */}
         <div className="flex items-start justify-between px-4 pt-3 pb-2.5">
           <div>
             <p className="text-[13.5px] font-semibold text-foreground leading-tight group-hover:underline underline-offset-2">
@@ -453,45 +452,53 @@ function PropertyCard({
 
         <div className="h-px bg-border mx-4" />
 
-        {/* Metrics */}
-        <div className="grid grid-cols-4 gap-0 divide-x divide-border px-4 py-3">
-          <div className="pr-3"><Metric label="ADR"      value={fmt(m.adr)} /></div>
-          <div className="px-3"><Metric label="Ocupação" value={`${m.occupancy}%`} /></div>
-          <div className="px-3"><Metric label="RevPAR"   value={fmt(m.revpar)} /></div>
-          <div className="pl-3"><Metric label="Receita"  value={fmt(m.receitaBruta)} /></div>
-        </div>
-
-        <div className="h-px bg-border mx-4" />
-
-        {/* Sparkline + footer */}
-        <div className="px-4 pt-2 pb-3">
-          <div className="flex items-end justify-between">
-            <div className="flex-1">
-              <p className="text-[10.5px] text-muted-foreground/60 font-medium uppercase tracking-wide mb-1">Receita — 6 meses</p>
-              <ResponsiveContainer width="100%" height={40}>
-                <LineChart data={m.sparkRevenue} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
-                  <Line
-                    type="monotone" dataKey="v"
-                    stroke={m.tendencia === "up" ? "var(--color-chart-1)" : m.tendencia === "down" ? "var(--color-chart-5)" : "var(--color-chart-3)"}
-                    strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+        {m ? (
+          <>
+            <div className="grid grid-cols-4 gap-0 divide-x divide-border px-4 py-3">
+              <div className="pr-3"><Metric label="ADR"      value={fmt(m.adr)} /></div>
+              <div className="px-3"><Metric label="Ocupação" value={`${m.occupancy}%`} /></div>
+              <div className="px-3"><Metric label="RevPAR"   value={fmt(m.revpar)} /></div>
+              <div className="pl-3"><Metric label="Receita"  value={fmt(m.receitaBruta)} /></div>
             </div>
-            <div className="flex flex-col items-end gap-2 pl-4 shrink-0">
-              <div className="flex items-center gap-1">
-                <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
-                <span className="text-[12px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <TrendIcon className={cn("h-3 w-3", trendColor)} />
-                <span className={cn("text-[11px] font-medium", trendColor)}>
-                  {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
-                </span>
+
+            <div className="h-px bg-border mx-4" />
+
+            <div className="px-4 pt-2 pb-3">
+              <div className="flex items-end justify-between">
+                <div className="flex-1">
+                  <p className="text-[10.5px] text-muted-foreground/60 font-medium uppercase tracking-wide mb-1">Receita — 6 meses</p>
+                  <ResponsiveContainer width="100%" height={40}>
+                    <LineChart data={m.sparkRevenue} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
+                      <Line
+                        type="monotone" dataKey="v"
+                        stroke={m.tendencia === "up" ? "var(--color-chart-1)" : m.tendencia === "down" ? "var(--color-chart-5)" : "var(--color-chart-3)"}
+                        strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-col items-end gap-2 pl-4 shrink-0">
+                  {imovel.avaliacao != null && (
+                    <div className="flex items-center gap-1">
+                      <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
+                      <span className="text-[12px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1">
+                    <TrendIcon className={cn("h-3 w-3", trendColor)} />
+                    <span className={cn("text-[11px] font-medium", trendColor)}>
+                      {m.tendencia === "up" ? "Alta" : m.tendencia === "down" ? "Queda" : "Estável"}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
+          </>
+        ) : (
+          <div className="px-4 py-4">
+            <p className="text-[12px] text-muted-foreground">Sem dados suficientes</p>
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -500,28 +507,28 @@ function PropertyCard({
 /* ─── List View ────────────────────────────────────────── */
 function ListView({
   list,
+  metricsMap,
   onSelect,
 }: {
-  list: typeof imoveis;
-  onSelect: (i: typeof imoveis[0]) => void;
+  list: ImoveiRow[];
+  metricsMap: MetricsMap;
+  onSelect: (i: ImoveiRow) => void;
 }) {
   const cols = "grid-cols-[minmax(0,2fr)_100px_80px_80px_80px_100px_90px]";
   const headers = ["Imóvel", "Status", "ADR", "Ocupação", "RevPAR", "Receita", "Avaliação"];
 
   return (
     <div className="rounded-lg border border-border overflow-hidden">
-      {/* Header */}
       <div className={cn("grid gap-0 border-b border-border bg-muted/40 px-4 py-2", cols)}>
         {headers.map((h) => (
           <span key={h} className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground/55">{h}</span>
         ))}
       </div>
-      {/* Rows */}
       {list.map((imovel) => {
-        const m  = imoveisMetricas[imovel.id];
+        const m  = metricsMap[imovel.id];
         const st = statusConfig[imovel.status] ?? { label: imovel.status, dot: "bg-muted", badge: "" };
-        const TrendIcon  = m.tendencia === "up" ? TrendingUp : m.tendencia === "down" ? TrendingDown : Minus;
-        const trendColor = m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
+        const TrendIcon  = !m || m.tendencia === "neutral" ? Minus : m.tendencia === "up" ? TrendingUp : TrendingDown;
+        const trendColor = !m ? "text-muted-foreground" : m.tendencia === "up" ? "text-[var(--color-chart-1)]" : m.tendencia === "down" ? "text-destructive" : "text-muted-foreground";
 
         return (
           <div
@@ -532,7 +539,6 @@ function ListView({
               cols
             )}
           >
-            {/* Imóvel */}
             <div className="flex items-center gap-3 min-w-0">
               {imovel.foto && (
                 <img src={imovel.foto} alt={imovel.nome} className="h-9 w-14 rounded-md object-cover shrink-0" />
@@ -545,24 +551,22 @@ function ListView({
                 </div>
               </div>
             </div>
-            {/* Status */}
             <Badge variant="outline" className={cn("text-[10px] font-medium w-fit", st.badge)}>
               <span className={cn("h-1.5 w-1.5 rounded-full mr-1.5", st.dot)} />
               {st.label}
             </Badge>
-            {/* ADR */}
-            <span className="text-[13px] font-medium text-foreground">{fmt(m.adr)}</span>
-            {/* Ocupação */}
-            <span className="text-[13px] font-medium text-foreground">{m.occupancy}%</span>
-            {/* RevPAR */}
-            <span className="text-[13px] font-medium text-foreground">{fmt(m.revpar)}</span>
-            {/* Receita */}
-            <span className="text-[13px] font-medium text-foreground">{fmt(m.receitaBruta)}</span>
-            {/* Avaliação + trend */}
+            <span className="text-[13px] font-medium text-foreground">{m ? fmt(m.adr) : "—"}</span>
+            <span className="text-[13px] font-medium text-foreground">{m ? `${m.occupancy}%` : "—"}</span>
+            <span className="text-[13px] font-medium text-foreground">{m ? fmt(m.revpar) : "—"}</span>
+            <span className="text-[13px] font-medium text-foreground">{m ? fmt(m.receitaBruta) : "—"}</span>
             <div className="flex items-center gap-1.5">
-              <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
-              <span className="text-[12.5px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
-              <TrendIcon className={cn("h-3 w-3 ml-0.5", trendColor)} />
+              {imovel.avaliacao != null && (
+                <>
+                  <Star className="h-3 w-3 text-[var(--color-chart-2)] fill-[var(--color-chart-2)]" />
+                  <span className="text-[12.5px] font-semibold text-foreground">{imovel.avaliacao.toFixed(2)}</span>
+                </>
+              )}
+              {m && <TrendIcon className={cn("h-3 w-3 ml-0.5", trendColor)} />}
             </div>
           </div>
         );
@@ -572,13 +576,14 @@ function ListView({
 }
 
 /* ─── Summary KPI bar ─────────────────────────────────── */
-function SummaryBar() {
-  const metricas = Object.values(imoveisMetricas);
+function SummaryBar({ metricsMap, count }: { metricsMap: MetricsMap; count: number }) {
+  const metricas = Object.values(metricsMap);
+  const n = metricas.length || 1;
   const totalBruto   = metricas.reduce((a, m) => a + m.receitaBruta, 0);
-  const avgAdr       = Math.round(metricas.reduce((a, m) => a + m.adr, 0) / metricas.length);
-  const avgOccupancy = Math.round(metricas.reduce((a, m) => a + m.occupancy, 0) / metricas.length);
-  const avgRevpar    = Math.round(metricas.reduce((a, m) => a + m.revpar, 0) / metricas.length);
-  const avgLeadTime  = Math.round(metricas.reduce((a, m) => a + m.leadTime, 0) / metricas.length);
+  const avgAdr       = Math.round(metricas.reduce((a, m) => a + m.adr, 0) / n);
+  const avgOccupancy = Math.round(metricas.reduce((a, m) => a + m.occupancy, 0) / n);
+  const avgRevpar    = Math.round(metricas.reduce((a, m) => a + m.revpar, 0) / n);
+  const avgLeadTime  = Math.round(metricas.reduce((a, m) => a + m.leadTime, 0) / n);
 
   const stats = [
     { label: "Receita Total (mês)", value: fmt(totalBruto) },
@@ -586,7 +591,7 @@ function SummaryBar() {
     { label: "Ocupação Média",      value: `${avgOccupancy}%` },
     { label: "RevPAR Médio",        value: fmt(avgRevpar) },
     { label: "Lead Time Médio",     value: `${avgLeadTime} dias` },
-    { label: "Total de Imóveis",    value: `${imoveis.length}` },
+    { label: "Total de Imóveis",    value: `${count}` },
   ];
 
   return (
@@ -613,22 +618,87 @@ const sortLabels: Record<SortKey, string> = {
 };
 
 export default function ImoveisPage() {
-  const [status,   setStatus]   = useState("Todos");
-  const [sort,     setSort]     = useState<SortKey>("receita");
-  const [view,     setView]     = useState<ViewMode>("grid");
-  const [selected, setSelected] = useState<typeof imoveis[0] | null>(null);
+  const [status,     setStatus]     = useState("Todos");
+  const [sort,       setSort]       = useState<SortKey>("receita");
+  const [view,       setView]       = useState<ViewMode>("grid");
+  const [selected,   setSelected]   = useState<ImoveiRow | null>(null);
+  const [loading,    setLoading]    = useState(true);
+  const [error,      setError]      = useState<string | null>(null);
+  const [imoveis,    setImoveis]    = useState<ImoveiRow[]>([]);
+  const [reservas,   setReservas]   = useState<ReservaRow[]>([]);
+  const [tarefas,    setTarefas]    = useState<TarefaRow[]>([]);
+  const [metricsMap, setMetricsMap] = useState<MetricsMap>({});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [imoveisData, reservasData, tarefasData, despesasData] = await Promise.all([
+        fetchImoveis(), fetchReservas(), fetchTarefas(), fetchDespesas(),
+      ]);
+      setImoveis(imoveisData);
+      setReservas(reservasData);
+      setTarefas(tarefasData);
+      const map: MetricsMap = {};
+      for (const im of imoveisData) {
+        map[im.id] = computeImovelMetricas(im.id, reservasData, despesasData);
+      }
+      setMetricsMap(map);
+    } catch (err: any) {
+      setError(err?.message ?? "Erro ao carregar imóveis");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   const filtered = imoveis.filter((i) => status === "Todos" || i.status === status);
 
   const sorted = [...filtered].sort((a, b) => {
-    const ma = imoveisMetricas[a.id];
-    const mb = imoveisMetricas[b.id];
+    const ma = metricsMap[a.id];
+    const mb = metricsMap[b.id];
+    if (!ma || !mb) return 0;
     if (sort === "receita")   return mb.receitaBruta - ma.receitaBruta;
     if (sort === "ocupacao")  return mb.occupancy    - ma.occupancy;
     if (sort === "adr")       return mb.adr          - ma.adr;
-    if (sort === "avaliacao") return b.avaliacao      - a.avaliacao;
+    if (sort === "avaliacao") return (b.avaliacao ?? 0) - (a.avaliacao ?? 0);
     return 0;
   });
+
+  if (loading) {
+    return (
+      <div className="flex flex-col flex-1">
+        <PageHeader
+          breadcrumb="Admin"
+          title="Portfólio de Imóveis"
+          description="Visão consolidada de todos os ativos"
+        />
+        <main className="flex-1 flex items-center justify-center">
+          <p className="text-[13px] text-muted-foreground">Carregando imóveis...</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col flex-1">
+        <PageHeader
+          breadcrumb="Admin"
+          title="Portfólio de Imóveis"
+          description="Visão consolidada de todos os ativos"
+        />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center space-y-2">
+            <p className="text-[13px] text-destructive font-medium">Erro ao carregar dados</p>
+            <p className="text-[12px] text-muted-foreground">{error}</p>
+            <button onClick={load} className="mt-2 text-[12px] underline text-muted-foreground hover:text-foreground">Tentar novamente</button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1">
@@ -645,11 +715,10 @@ export default function ImoveisPage() {
       />
 
       <main className="flex-1 overflow-auto p-6 space-y-5">
-        <SummaryBar />
+        <SummaryBar metricsMap={metricsMap} count={imoveis.length} />
 
         {/* Filters bar */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Status */}
           <div className="flex items-center gap-1.5">
             <span className="text-[11.5px] text-muted-foreground font-medium">Status:</span>
             <div className="relative">
@@ -666,7 +735,6 @@ export default function ImoveisPage() {
             </div>
           </div>
 
-          {/* Sort */}
           <div className="flex items-center gap-1.5">
             <span className="text-[11.5px] text-muted-foreground font-medium">Ordenar:</span>
             <div className="relative">
@@ -683,7 +751,6 @@ export default function ImoveisPage() {
             </div>
           </div>
 
-          {/* View toggle + count */}
           <div className="ml-auto flex items-center gap-2">
             <span className="text-[12px] text-muted-foreground">
               {sorted.length} imóvel{sorted.length !== 1 ? "is" : ""}
@@ -721,15 +788,23 @@ export default function ImoveisPage() {
         ) : view === "grid" ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {sorted.map((imovel) => (
-              <PropertyCard key={imovel.id} imovel={imovel} onClick={() => setSelected(imovel)} />
+              <PropertyCard key={imovel.id} imovel={imovel} metricsMap={metricsMap} onClick={() => setSelected(imovel)} />
             ))}
           </div>
         ) : (
-          <ListView list={sorted} onSelect={(i) => setSelected(i)} />
+          <ListView list={sorted} metricsMap={metricsMap} onSelect={(i) => setSelected(i)} />
         )}
       </main>
 
-      {selected && <ImovelDetail imovel={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <ImovelDetail
+          imovel={selected}
+          metricsMap={metricsMap}
+          reservas={reservas}
+          tarefas={tarefas}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

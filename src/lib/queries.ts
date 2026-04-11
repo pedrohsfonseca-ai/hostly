@@ -1,0 +1,371 @@
+import { supabase } from './supabase'
+
+/* ─── Helpers ──────────────────────────────────────────────── */
+function diffDays(a: string, b: string) {
+  return Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 86400000)
+}
+
+function getAvatar(nome: string) {
+  const parts = nome.trim().split(' ')
+  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase()
+}
+
+/** Returns last N months as [{ key: "2026-03", label: "Mar/26" }] oldest→newest */
+export function getLastNMonths(n: number) {
+  const months = []
+  const now = new Date()
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' })
+      .replace('. ', '/').replace('.', '/')
+    months.push({ key, label })
+  }
+  return months
+}
+
+export function today() {
+  return new Date().toISOString().split('T')[0]
+}
+
+export function addDays(dateStr: string, n: number) {
+  const d = new Date(dateStr + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return d.toISOString().split('T')[0]
+}
+
+/* ─── Base fetches (return Supabase rows as-is, with joins) ─ */
+
+export async function fetchImoveis() {
+  const { data, error } = await supabase
+    .from('imoveis')
+    .select('*, proprietarios(id, nome, email, telefone, taxa_gestora, conta_bancaria)')
+    .order('nome')
+  if (error) throw error
+  return (data ?? []).map((im) => ({
+    id: im.id as string,
+    nome: im.nome as string,
+    cidade: im.cidade as string,
+    bairro: im.bairro as string,
+    proprietarioId: im.proprietario_id as string | null,
+    proprietario: im.proprietarios
+      ? (im.proprietarios as any).nome as string
+      : null,
+    status: im.status as string,
+    plataforma: im.plataforma as string | null,
+    diaria: im.diaria as number | null,
+    avaliacao: im.avaliacao as number | null,
+    foto: im.foto as string | null,
+    totalReservas: 0,
+  }))
+}
+
+export type ImoveiRow = Awaited<ReturnType<typeof fetchImoveis>>[number]
+
+export async function fetchProprietarios() {
+  const { data, error } = await supabase
+    .from('proprietarios')
+    .select('*, imoveis(id)')
+    .order('nome')
+  if (error) throw error
+  return (data ?? []).map((p) => ({
+    id: p.id as string,
+    nome: p.nome as string,
+    email: p.email as string,
+    telefone: (p.telefone ?? '') as string,
+    taxaGestora: p.taxa_gestora as number,
+    contaBancaria: (p.conta_bancaria ?? '') as string,
+    avatar: getAvatar(p.nome as string),
+    imoveisIds: ((p.imoveis as any[]) ?? []).map((im: any) => im.id as string),
+  }))
+}
+
+export type ProprietarioRow = Awaited<ReturnType<typeof fetchProprietarios>>[number]
+
+export async function fetchProprietarioByCredentials(email: string, senha: string): Promise<ProprietarioRow | null> {
+  const { data, error } = await supabase
+    .from('proprietarios')
+    .select('*, imoveis(id)')
+    .ilike('email', email.trim())
+    .eq('senha', senha)
+    .limit(1)
+  if (error || !data || data.length === 0) return null
+  const p = data[0]
+  return {
+    id: p.id as string,
+    nome: p.nome as string,
+    email: p.email as string,
+    telefone: (p.telefone ?? '') as string,
+    taxaGestora: p.taxa_gestora as number,
+    contaBancaria: (p.conta_bancaria ?? '') as string,
+    avatar: getAvatar(p.nome as string),
+    imoveisIds: ((p.imoveis as any[]) ?? []).map((im: any) => im.id as string),
+  }
+}
+
+export async function fetchReservas() {
+  const { data, error } = await supabase
+    .from('reservas')
+    .select('*, imoveis(id, nome, bairro, cidade, foto, plataforma)')
+    .order('checkin')
+  if (error) throw error
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    imovelId: r.imovel_id as string,
+    imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
+    imovelData: r.imoveis as any,
+    hospede: r.hospede as string,
+    checkin: r.checkin as string,
+    checkout: r.checkout as string,
+    valor: (r.valor ?? 0) as number,
+    plataforma: (r.plataforma ?? 'Direto') as string,
+    status: r.status as string,
+    pagamento: (r.pagamento ?? 'pendente') as string,
+    avaliacao: r.avaliacao as number | null,
+  }))
+}
+
+export type ReservaRow = Awaited<ReturnType<typeof fetchReservas>>[number]
+
+export async function fetchDespesas() {
+  const { data, error } = await supabase
+    .from('despesas')
+    .select('*, imoveis(id, nome)')
+    .order('data', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((d) => ({
+    id: d.id as string,
+    imovelId: d.imovel_id as string,
+    imovel: d.imoveis ? (d.imoveis as any).nome as string : '',
+    categoria: d.categoria as string,
+    descricao: d.descricao as string,
+    valor: d.valor as number,
+    data: d.data as string,
+  }))
+}
+
+export type DespesaRow = Awaited<ReturnType<typeof fetchDespesas>>[number]
+
+export async function fetchTarefas() {
+  const { data, error } = await supabase
+    .from('tarefas')
+    .select('*, imoveis(id, nome), reservas(id, hospede)')
+    .order('data')
+  if (error) throw error
+  return (data ?? []).map((t) => ({
+    id: t.id as string,
+    reservaId: t.reserva_id as string | null,
+    imovelId: t.imovel_id as string,
+    imovel: t.imoveis ? (t.imoveis as any).nome as string : '',
+    hospede: t.reservas ? (t.reservas as any).hospede as string : null,
+    nome: t.nome as string,
+    categoria: (t.categoria ?? 'gestao') as 'gestao' | 'limpeza' | 'manutencao',
+    responsavel: t.responsavel as string,
+    data: t.data as string,
+    status: t.status as 'pendente' | 'feita',
+  }))
+}
+
+export type TarefaRow = Awaited<ReturnType<typeof fetchTarefas>>[number]
+
+export async function fetchManutencoes() {
+  const { data, error } = await supabase
+    .from('manutencoes')
+    .select('*, imoveis(id, nome)')
+    .order('data_abertura', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((m) => ({
+    id: m.id as string,
+    imovelId: m.imovel_id as string,
+    imovel: m.imoveis ? (m.imoveis as any).nome as string : '',
+    titulo: m.titulo as string,
+    descricao: (m.descricao ?? '') as string,
+    criticidade: m.criticidade as 'urgente' | 'programada' | 'baixa',
+    status: m.status as 'aberta' | 'em_andamento' | 'concluida',
+    responsavel: m.responsavel as string,
+    dataAbertura: m.data_abertura as string,
+    dataPrevista: m.data_prevista as string | null,
+  }))
+}
+
+export type ManutencaoRow = Awaited<ReturnType<typeof fetchManutencoes>>[number]
+
+export async function fetchRepassesMensais() {
+  const { data, error } = await supabase
+    .from('repasses_mensais')
+    .select('*, imoveis(id, nome, foto, bairro, cidade)')
+    .order('mes', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    mes: r.mes as string,
+    imovelId: r.imovel_id as string,
+    imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
+    imovelData: r.imoveis as any,
+    receitaBruta: (r.receita_bruta ?? 0) as number,
+    despesasImovel: (r.despesas_imovel ?? 0) as number,
+    despesasFixas: (r.despesas_fixas ?? 0) as number,
+    taxaGestora: (r.taxa_gestora_valor ?? 0) as number,
+    repasse: (r.repasse ?? 0) as number,
+    noitesOcupadas: (r.noites_ocupadas ?? 0) as number,
+    adr: (r.adr ?? 0) as number,
+    ocupacao: (r.ocupacao ?? 0) as number,
+    repasseStatus: (r.repasse_status ?? 'pendente') as 'pago' | 'pendente' | 'atrasado',
+  }))
+}
+
+export type RepasseRow = Awaited<ReturnType<typeof fetchRepassesMensais>>[number]
+
+/* ─── Computed metrics ──────────────────────────────────────── */
+
+export function computeFaturamentoMensal(
+  reservas: ReservaRow[],
+  despesas: DespesaRow[],
+  n = 6
+) {
+  return getLastNMonths(n).map(({ key, label }) => {
+    const bruto = reservas
+      .filter((r) => r.checkin.startsWith(key) && r.status !== 'cancelada')
+      .reduce((s, r) => s + r.valor, 0)
+    const totalDesp = despesas
+      .filter((d) => d.data.startsWith(key))
+      .reduce((s, d) => s + d.valor, 0)
+    const liquido = Math.max(0, bruto - totalDesp)
+    return { mes: label, bruto, liquido }
+  })
+}
+
+export function computeHistoricoFinanceiro(
+  reservas: ReservaRow[],
+  despesas: DespesaRow[],
+  imoveis: ImoveiRow[],
+  n = 6
+) {
+  const numImoveis = imoveis.length || 1
+  return getLastNMonths(n).map(({ key, label }) => {
+    const monthRes = reservas.filter((r) => r.checkin.startsWith(key) && r.status !== 'cancelada')
+    const bruto = monthRes.reduce((s, r) => s + r.valor, 0)
+    const totalDesp = despesas.filter((d) => d.data.startsWith(key)).reduce((s, d) => s + d.valor, 0)
+    const liquido = Math.max(0, bruto - totalDesp)
+
+    const [year, month] = key.split('-').map(Number)
+    const daysInMonth = new Date(year, month, 0).getDate()
+    const totalNights = numImoveis * daysInMonth
+
+    const nightsBooked = monthRes.reduce((s, r) => {
+      const start = r.checkin > `${key}-01` ? r.checkin : `${key}-01`
+      const end = r.checkout < `${key}-${daysInMonth}` ? r.checkout : `${key}-${daysInMonth}`
+      return s + Math.max(0, diffDays(start, end))
+    }, 0)
+
+    const occupancy = totalNights > 0 ? Math.round((nightsBooked / totalNights) * 100) : 0
+    const adr = nightsBooked > 0 ? Math.round(bruto / nightsBooked) : 0
+    const revpar = Math.round(adr * (occupancy / 100))
+
+    return { mes: label, mesKey: key, bruto, liquido, adr, occupancy, revpar }
+  })
+}
+
+export function computeImovelMetricas(
+  imovelId: string,
+  reservas: ReservaRow[],
+  despesas: DespesaRow[],
+  n = 6
+) {
+  const todayStr = today()
+  const nMonths = getLastNMonths(n)
+  const firstKey = nMonths[0].key
+
+  const imRes = reservas.filter((r) => r.imovelId === imovelId && r.status !== 'cancelada')
+  const recentRes = imRes.filter((r) => r.checkin >= firstKey)
+
+  const totalNightsBooked = recentRes.reduce((s, r) => {
+    return s + Math.max(0, diffDays(r.checkin, r.checkout))
+  }, 0)
+
+  const totalRevenue = recentRes.reduce((s, r) => s + r.valor, 0)
+
+  // Approximate 30 days for occupancy
+  const adr = totalNightsBooked > 0 ? Math.round(totalRevenue / totalNightsBooked) : 0
+
+  // Current month occupancy
+  const currKey = todayStr.slice(0, 7)
+  const [yr, mo] = currKey.split('-').map(Number)
+  const daysInMonth = new Date(yr, mo, 0).getDate()
+  const currMonthRes = imRes.filter((r) => r.checkin.startsWith(currKey))
+  const currNights = currMonthRes.reduce((s, r) => s + Math.max(0, diffDays(r.checkin, r.checkout)), 0)
+  const occupancy = Math.round((currNights / daysInMonth) * 100)
+  const revpar = Math.round(adr * (occupancy / 100))
+
+  const totalDesp = despesas
+    .filter((d) => d.imovelId === imovelId && d.data >= firstKey)
+    .reduce((s, d) => s + d.valor, 0)
+
+  const receitaLiquida = Math.max(0, totalRevenue - totalDesp)
+
+  // Spark data: 6 months
+  const sparkRevenue = nMonths.map(({ key }) => ({
+    v: imRes.filter((r) => r.checkin.startsWith(key)).reduce((s, r) => s + r.valor, 0),
+  }))
+
+  // Tendência: compare last 2 months
+  const last2 = nMonths.slice(-2)
+  const prevBruto = imRes.filter((r) => r.checkin.startsWith(last2[0].key)).reduce((s, r) => s + r.valor, 0)
+  const currBruto = imRes.filter((r) => r.checkin.startsWith(last2[1].key)).reduce((s, r) => s + r.valor, 0)
+  const tendencia = currBruto > prevBruto ? 'up' : currBruto < prevBruto ? 'down' : 'neutral'
+
+  return {
+    adr,
+    occupancy,
+    revpar,
+    receitaBruta: totalRevenue,
+    receitaLiquida,
+    reservasMes: currMonthRes.length,
+    leadTime: 7,
+    tendencia: tendencia as 'up' | 'down' | 'neutral',
+    sparkRevenue,
+    sparkOccupancy: sparkRevenue,
+  }
+}
+
+export function computeBreakdownImoveis(imoveis: ImoveiRow[], reservas: ReservaRow[], despesas: DespesaRow[], n = 6) {
+  const firstKey = getLastNMonths(n)[0].key
+  return imoveis.map((im) => {
+    const bruto = reservas
+      .filter((r) => r.imovelId === im.id && r.status !== 'cancelada' && r.checkin >= firstKey)
+      .reduce((s, r) => s + r.valor, 0)
+    const desp = despesas
+      .filter((d) => d.imovelId === im.id && d.data >= firstKey)
+      .reduce((s, d) => s + d.valor, 0)
+    return { nome: im.nome, bruto, despesas: desp, liquido: Math.max(0, bruto - desp) }
+  }).sort((a, b) => b.bruto - a.bruto)
+}
+
+/* ─── CRUD helpers ──────────────────────────────────────────── */
+
+export async function createProprietario(data: {
+  nome: string
+  email: string
+  telefone?: string
+  taxa_gestora: number
+  conta_bancaria?: string
+}) {
+  const { error } = await supabase.from('proprietarios').insert(data)
+  if (error) throw error
+}
+
+export async function updateProprietario(id: string, data: {
+  nome?: string
+  email?: string
+  telefone?: string
+  taxa_gestora?: number
+  conta_bancaria?: string
+}) {
+  const { error } = await supabase.from('proprietarios').update(data).eq('id', id)
+  if (error) throw error
+}
+
+export async function updateTarefaStatus(id: string, status: 'pendente' | 'feita') {
+  const { error } = await supabase.from('tarefas').update({ status }).eq('id', id)
+  if (error) throw error
+}
