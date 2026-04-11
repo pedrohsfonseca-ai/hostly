@@ -59,9 +59,10 @@ async function scrapeListingWithCalendar(url: string): Promise<any[]> {
   const normUrl = normaliseAirbnbUrl(url)
 
   // ── 1. Primary: curious_coder (free, 99.98% success, returns calendar) ──
+  // Input field is "urls" (not "startUrls") — confirmed from API error response
   try {
     const items = await callApify('curious_coder~airbnb-scraper', {
-      startUrls: [{ url: normUrl }],
+      urls: [{ url: normUrl }],
     })
     if (items.length > 0) return items
     // empty dataset — fall through to fallback

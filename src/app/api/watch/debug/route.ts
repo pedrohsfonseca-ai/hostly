@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     const res = await fetch(apifyUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ startUrls: [{ url: normUrl }] }),
+      body: JSON.stringify({ urls: [{ url: normUrl }] }),
     })
 
     const text = await res.text()
