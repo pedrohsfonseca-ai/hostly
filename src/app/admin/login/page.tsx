@@ -16,7 +16,7 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
 
@@ -25,7 +25,7 @@ export default function AdminLoginPage() {
       return;
     }
 
-    const success = adminLogin(email, password);
+    const success = await adminLogin(email, password);
     if (success) {
       router.push("/admin");
     } else {

@@ -82,6 +82,24 @@ export async function fetchProprietarios() {
 
 export type ProprietarioRow = Awaited<ReturnType<typeof fetchProprietarios>>[number]
 
+export async function fetchAdminByCredentials(email: string, senha: string) {
+  const { data, error } = await supabase
+    .from('admins')
+    .select('id, nome, email')
+    .ilike('email', email.trim())
+    .eq('senha', senha)
+    .limit(1)
+  if (error || !data || data.length === 0) return null
+  const a = data[0]
+  return {
+    id: a.id as string,
+    nome: a.nome as string,
+    email: a.email as string,
+  }
+}
+
+export type AdminRow = NonNullable<Awaited<ReturnType<typeof fetchAdminByCredentials>>>
+
 export async function fetchProprietarioByCredentials(email: string, senha: string): Promise<ProprietarioRow | null> {
   const { data, error } = await supabase
     .from('proprietarios')

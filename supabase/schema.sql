@@ -4,7 +4,16 @@
 -- Dashboard → SQL Editor → New Query → cole e execute
 -- ============================================================
 
--- 1. Proprietários
+-- 1. Admins (gestora)
+CREATE TABLE IF NOT EXISTS admins (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  senha TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 2. Proprietários
 CREATE TABLE IF NOT EXISTS proprietarios (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nome TEXT NOT NULL,
@@ -117,12 +126,14 @@ CREATE INDEX IF NOT EXISTS idx_manutencoes_imovel ON manutencoes(imovel_id, stat
 ALTER TABLE proprietarios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE imoveis ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reservas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tarefas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE manutencoes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE repasses_mensais ENABLE ROW LEVEL SECURITY;
 
 -- Políticas abertas temporárias (acesso total com anon key)
+CREATE POLICY "allow all admins" ON admins FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow all proprietarios" ON proprietarios FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow all imoveis" ON imoveis FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow all reservas" ON reservas FOR ALL USING (true) WITH CHECK (true);
@@ -133,6 +144,15 @@ CREATE POLICY "allow all repasses_mensais" ON repasses_mensais FOR ALL USING (tr
 
 -- ─── Migrations (para instalações existentes) ────────────────
 -- Execute estas linhas se o schema já existia antes desta versão:
+CREATE TABLE IF NOT EXISTS admins (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  senha TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow all admins" ON admins FOR ALL USING (true) WITH CHECK (true);
 ALTER TABLE proprietarios ADD COLUMN IF NOT EXISTS senha TEXT;
 ALTER TABLE repasses_mensais ADD COLUMN IF NOT EXISTS repasse_status TEXT
   CHECK (repasse_status IN ('pago', 'pendente', 'atrasado')) DEFAULT 'pendente';

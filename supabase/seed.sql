@@ -3,6 +3,11 @@
 -- Execute no SQL Editor do Supabase após rodar schema.sql
 -- ============================================================
 
+-- ─── Admins ─────────────────────────────────────────────────
+INSERT INTO admins (nome, email, senha) VALUES
+  ('Pedro Fonseca', 'pedrohsfonseca@gmail.com', 'airbnb123@')
+ON CONFLICT DO NOTHING;
+
 -- ─── Proprietários ──────────────────────────────────────────
 INSERT INTO proprietarios (id, nome, email, telefone, taxa_gestora, conta_bancaria, senha) VALUES
   ('a1b2c3d4-0000-0000-0000-000000000001', 'Pedro Fonseca',  'pedro@email.com',  '+351 912 345 678', 20, 'PT50 0002 0123 1234 5678 9015 4', 'pedro123'),
