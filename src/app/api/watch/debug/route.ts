@@ -2,15 +2,36 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const APIFY_TOKEN = process.env.APIFY_TOKEN ?? ''
 const CRON_SECRET = process.env.CRON_SECRET ?? ''
+const WAIT_SECS   = 120
+
+function isoDate(offsetDays = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  return d.toISOString().slice(0, 10)
+}
+
+function normaliseUrl(url: string) {
+  return url.replace(/airbnb\.[a-z.]+\/rooms\//, 'airbnb.com/rooms/')
+}
+
+async function callApify(actorId: string, input: object) {
+  const res = await fetch(
+    `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items` +
+    `?token=${APIFY_TOKEN}&waitForFinish=${WAIT_SECS}&memory=512`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) }
+  )
+  const text = await res.text()
+  let parsed: any
+  try { parsed = JSON.parse(text) } catch { parsed = text }
+  return { status: res.status, ok: res.ok, parsed }
+}
 
 /*
  * POST /api/watch/debug
  * Body: { url: string }
  * Auth: Bearer {CRON_SECRET}
  *
- * Calls curious_coder~airbnb-scraper and returns the raw Apify
- * response so we can inspect the exact field names and structure.
- * ONLY FOR DEBUGGING — remove after normalisation is confirmed.
+ * Tests both actors and returns raw results so we can inspect field names.
  */
 export async function POST(req: NextRequest) {
   const auth = req.headers.get('authorization') ?? ''
@@ -22,46 +43,46 @@ export async function POST(req: NextRequest) {
   const { url } = body ?? {}
   if (!url) return NextResponse.json({ error: 'url required' }, { status: 400 })
 
-  const normUrl = url.replace(/airbnb\.[a-z.]+\/rooms\//, 'airbnb.com/rooms/')
+  const normUrl = normaliseUrl(url)
+  const urlWithDates = `${normUrl}?check_in=${isoDate(14)}&check_out=${isoDate(21)}`
 
-  const apifyUrl =
-    `https://api.apify.com/v2/acts/curious_coder~airbnb-scraper/run-sync-get-dataset-items` +
-    `?token=${APIFY_TOKEN}&waitForFinish=180&memory=512`
+  // Run both in parallel
+  const [metaRes, calRes] = await Promise.allSettled([
+    callApify('curious_coder~airbnb-scraper', { urls: [urlWithDates] }),
+    callApify('agenscrape~airbnb-availability-calendar', {
+      listingUrl:     normUrl,
+      startDate:      isoDate(0),
+      endDate:        isoDate(60),
+      includePricing: true,
+    }),
+  ])
 
-  // Try multiple input shapes — actor may expect plain strings or objects
-  const inputs = [
-    { label: 'urls_strings',  body: { urls: [normUrl] } },
-    { label: 'urls_objects',  body: { urls: [{ url: normUrl }] } },
-    { label: 'startUrls',     body: { startUrls: [{ url: normUrl }] } },
-  ]
+  const meta = metaRes.status === 'fulfilled' ? metaRes.value : { error: (metaRes as any).reason?.message }
+  const cal  = calRes.status  === 'fulfilled' ? calRes.value  : { error: (calRes  as any).reason?.message }
 
-  const results: Record<string, any> = {}
+  const metaItem   = Array.isArray(meta.parsed) ? meta.parsed[0] : null
+  const calSample  = Array.isArray(cal.parsed)  ? cal.parsed.slice(0, 3) : null
 
-  for (const { label, body } of inputs) {
-    try {
-      const res = await fetch(apifyUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      const text = await res.text()
-      let parsed: any
-      try { parsed = JSON.parse(text) } catch { parsed = text }
-
-      results[label] = {
-        status:        res.status,
-        ok:            res.ok,
-        itemCount:     Array.isArray(parsed) ? parsed.length : null,
-        firstItemKeys: Array.isArray(parsed) && parsed[0] ? Object.keys(parsed[0]) : null,
-        firstItem:     Array.isArray(parsed) ? (parsed[0] ?? null) : parsed,
-      }
-
-      // If we got a successful result with items, stop here
-      if (res.ok && Array.isArray(parsed) && parsed.length > 0) break
-    } catch (err: any) {
-      results[label] = { error: err?.message }
-    }
-  }
-
-  return NextResponse.json({ normUrl, results })
+  return NextResponse.json({
+    normUrl,
+    curious_coder: {
+      status:        meta.status,
+      ok:            meta.ok,
+      itemCount:     Array.isArray(meta.parsed) ? meta.parsed.length : null,
+      firstItemKeys: metaItem ? Object.keys(metaItem) : null,
+      costPerNight:  metaItem?.costPerNight ?? 'MISSING',
+      title:         metaItem?.title ?? 'MISSING',
+      photoUrl:      metaItem?.photos?.[0]?.url ?? 'MISSING',
+      starRating:    metaItem?.starRating ?? 'MISSING',
+      reviewsCount:  metaItem?.reviewsCount ?? 'MISSING',
+    },
+    agenscrape: {
+      status:     cal.status,
+      ok:         cal.ok,
+      itemCount:  Array.isArray(cal.parsed) ? cal.parsed.length : null,
+      sampleKeys: calSample?.[0] ? Object.keys(calSample[0]) : null,
+      sample3:    calSample,
+      error:      !cal.ok ? cal.parsed : null,
+    },
+  })
 }

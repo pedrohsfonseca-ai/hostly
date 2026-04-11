@@ -137,7 +137,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ scraped: 0, errors: [] })
   }
 
-  // Skip guard: only skip SUCCESSFUL scrapes today (errors are always retried)
+  // Skip guard: only skip if scraped successfully today WITH real data
+  // (adr IS NOT NULL = we actually got calendar data, not just metadata)
   const todayStr = new Date().toISOString().slice(0, 10)
   const { data: todayOkSnaps } = await supabase
     .from('watch_snapshots')
@@ -145,6 +146,7 @@ export async function POST(req: NextRequest) {
     .in('concorrente_id', concorrentes.map((c) => c.id))
     .eq('scraped_at', todayStr)
     .eq('scrape_status', 'ok')
+    .not('adr', 'is', null)   // only skip if we actually got useful data
 
   const alreadyScraped = new Set((todayOkSnaps ?? []).map((s: any) => s.concorrente_id))
   const toScrape = concorrentes.filter((c) => !alreadyScraped.has(c.id))
