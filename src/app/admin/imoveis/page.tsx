@@ -8,7 +8,8 @@ import {
   Building2, Star, TrendingUp, TrendingDown, Minus,
   MapPin, Plus, X, ExternalLink, Clock, CheckCircle2,
   Circle, CalendarDays, User, LayoutGrid, List, ChevronDown,
-  Maximize2, Minimize2, Pencil,
+  Maximize2, Minimize2, Pencil, Link2, RefreshCw, CheckCircle,
+  AlertCircle,
 } from "lucide-react";
 import {
   LineChart, Line, BarChart, Bar,
@@ -163,6 +164,140 @@ function OccupancyCalendar({ imovelId, reservas }: { imovelId: string; reservas:
   );
 }
 
+/* ─── iCal Sync Block ──────────────────────────────────── */
+function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () => void }) {
+  const [url, setUrl]         = useState(imovel.icalUrl ?? "");
+  const [syncing, setSyncing] = useState(false);
+  const [copied,  setCopied]  = useState(false);
+  const [result, setResult]   = useState<{ ok: boolean; message: string } | null>(null);
+
+  const exportUrl = typeof window !== "undefined"
+    ? `${window.location.origin}/api/imoveis/${imovel.id}/ical`
+    : `/api/imoveis/${imovel.id}/ical`;
+
+  async function handleSync() {
+    if (!url.trim()) return;
+    setSyncing(true);
+    setResult(null);
+    try {
+      const res  = await fetch(`/api/imoveis/${imovel.id}/ical-sync`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ ical_url: url.trim() }),
+      });
+      const data = await res.json();
+      setResult({ ok: data.ok, message: data.message ?? data.error ?? "Erro desconhecido" });
+      if (data.ok) onSynced();
+    } catch {
+      setResult({ ok: false, message: "Erro de rede ao sincronizar." });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(exportUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* fallback: select the text */
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
+        Calendário iCal
+      </p>
+
+      {/* ── Importar do Airbnb → Hostly ── */}
+      <div className="rounded-lg border border-border p-4 space-y-3">
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="text-[11px] font-semibold text-foreground">Importar do Airbnb</span>
+          <span className="rounded-full bg-[#FF5A5F]/10 text-[#FF5A5F] text-[10px] font-semibold px-2 py-0.5">Etapa 1</span>
+        </div>
+        <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+          Cole o link iCal do Airbnb para sincronizar as datas ocupadas aqui no Hostly.
+          <br />
+          <span className="text-muted-foreground/50">Airbnb → Imóvel → Calendário → Sincronizar calendários → Copiar link de exportação</span>
+        </p>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Link2 className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+            <input
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://www.airbnb.com/calendar/ical/..."
+              className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-[12px] text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-border"
+            />
+          </div>
+          <button
+            onClick={handleSync}
+            disabled={syncing || !url.trim()}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-medium transition-colors shrink-0",
+              syncing || !url.trim()
+                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                : "bg-foreground text-background hover:bg-foreground/90"
+            )}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", syncing && "animate-spin")} />
+            {syncing ? "Sincronizando…" : "Sincronizar"}
+          </button>
+        </div>
+        {result && (
+          <div className={cn(
+            "flex items-center gap-2 rounded-md px-3 py-2 text-[12px]",
+            result.ok
+              ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
+              : "bg-red-50 border border-red-200 text-red-700"
+          )}>
+            {result.ok
+              ? <CheckCircle className="h-3.5 w-3.5 shrink-0" />
+              : <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
+            {result.message}
+          </div>
+        )}
+      </div>
+
+      {/* ── Exportar do Hostly → Airbnb ── */}
+      <div className="rounded-lg border border-border p-4 space-y-3">
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="text-[11px] font-semibold text-foreground">Exportar para o Airbnb</span>
+          <span className="rounded-full bg-[#003580]/10 text-[#003580] text-[10px] font-semibold px-2 py-0.5">Etapa 2</span>
+        </div>
+        <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+          Copie este link e cole no Airbnb (Etapa 2 → "Link para outro site"). O Airbnb vai bloquear automaticamente as datas das reservas do Hostly.
+        </p>
+        <div className="flex gap-2">
+          <div className="relative flex-1 min-w-0">
+            <input
+              readOnly
+              value={exportUrl}
+              className="w-full rounded-md border border-border bg-muted/40 px-3 py-2 text-[11.5px] text-muted-foreground focus:outline-none cursor-default truncate"
+            />
+          </div>
+          <button
+            onClick={handleCopy}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-medium transition-colors shrink-0",
+              copied
+                ? "bg-emerald-600 text-white"
+                : "bg-foreground text-background hover:bg-foreground/90"
+            )}
+          >
+            {copied
+              ? <><CheckCircle className="h-3.5 w-3.5" /> Copiado!</>
+              : <><ExternalLink className="h-3.5 w-3.5" /> Copiar link</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Detail Panel ─────────────────────────────────────── */
 function ImovelDetail({
   imovel,
@@ -273,6 +408,10 @@ function ImovelDetail({
       ownAdr={m?.adr ?? 0}
       ownOccupancy={m?.occupancy ?? 0}
     />
+  );
+
+  const ICalBlock = (
+    <ICalSyncBlock imovel={imovel} onSynced={() => onUpdate?.()} />
   );
 
   const ReservasBlock = (
@@ -452,6 +591,7 @@ function ImovelDetail({
                   {PerformanceBlock}
                   {InfoBlock}
                   {TarefasBlock}
+                  {ICalBlock}
                   {WatchBlock}
                 </div>
                 {/* Right col */}
@@ -468,6 +608,7 @@ function ImovelDetail({
               {EventoBlock}
               {PerformanceBlock}
               {ChartBlock}
+              {ICalBlock}
               {WatchBlock}
               {ReservasBlock}
               {CalendarBlock}

@@ -57,6 +57,7 @@ export async function fetchImoveis() {
     diaria: im.diaria as number | null,
     avaliacao: im.avaliacao as number | null,
     foto: im.foto as string | null,
+    icalUrl: (im as any).ical_url as string | null,
     totalReservas: 0,
   }))
 }
@@ -186,6 +187,7 @@ export async function updateImovel(id: string, payload: {
   diaria?: number | null
   foto?: string | null
   avaliacao?: number | null
+  ical_url?: string | null
 }): Promise<void> {
   const { error } = await supabase.from('imoveis').update(payload).eq('id', id)
   if (error) throw error

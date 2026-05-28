@@ -158,6 +158,22 @@ ALTER TABLE proprietarios ADD COLUMN IF NOT EXISTS senha TEXT;
 ALTER TABLE repasses_mensais ADD COLUMN IF NOT EXISTS repasse_status TEXT
   CHECK (repasse_status IN ('pago', 'pendente', 'atrasado')) DEFAULT 'pendente';
 
+-- ─── Migração Airbnb sync (2025-05) ──────────────────────────
+-- Permite associar imóveis e reservas vindos da API do Airbnb
+ALTER TABLE imoveis  ADD COLUMN IF NOT EXISTS airbnb_listing_id TEXT;
+ALTER TABLE reservas ADD COLUMN IF NOT EXISTS airbnb_confirmation_code TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_imoveis_airbnb_listing_id
+  ON imoveis(airbnb_listing_id) WHERE airbnb_listing_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reservas_airbnb_code
+  ON reservas(airbnb_confirmation_code) WHERE airbnb_confirmation_code IS NOT NULL;
+
+-- ─── Migração iCal sync (2025-05) ────────────────────────────
+-- Permite sincronizar calendário via link iCal (Airbnb/Booking)
+ALTER TABLE imoveis  ADD COLUMN IF NOT EXISTS ical_url TEXT;
+ALTER TABLE reservas ADD COLUMN IF NOT EXISTS ical_uid TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reservas_ical_uid
+  ON reservas(ical_uid) WHERE ical_uid IS NOT NULL;
+
 -- ─── Modo Watch ──────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS watch_concorrentes (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),

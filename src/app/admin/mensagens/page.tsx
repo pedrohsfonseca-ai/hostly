@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { MessageSquare, Send, ChevronDown, ArrowRight } from "lucide-react";
-import { conversas, type Mensagem } from "@/lib/mock-data";
+import { MessageSquare, Send, ChevronDown, ArrowRight, RefreshCw } from "lucide-react";
+import { type Mensagem } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 /* ─── helpers ──────────────────────────────────────────── */
@@ -31,14 +31,34 @@ const filterLabels: Record<FilterOption, string> = {
 
 /* ─── Page ─────────────────────────────────────────────── */
 export default function MensagensPage() {
-  const [conversasState, setConversasState] = useState<Mensagem[]>(
-    () => conversas.map((c) => ({ ...c, mensagens: c.mensagens.map((m) => ({ ...m })) }))
-  );
+  const [conversasState, setConversasState] = useState<Mensagem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterOption>("todas");
   const [filterOpen, setFilterOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
   const threadRef = useRef<HTMLDivElement>(null);
+
+  const fetchThreads = useCallback(async () => {
+    try {
+      const res = await fetch("/api/airbnb/threads");
+      const data = await res.json();
+      setConversasState(
+        (data.threads as Mensagem[]).map((c) => ({
+          ...c,
+          mensagens: c.mensagens.map((m) => ({ ...m })),
+        }))
+      );
+    } catch (err) {
+      console.error("[Mensagens] Failed to fetch threads:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchThreads();
+  }, [fetchThreads]);
 
   const totalNaoLidas = conversasState.reduce((acc, c) => acc + c.naoLidas, 0);
 
@@ -126,6 +146,14 @@ export default function MensagensPage() {
       e.preventDefault();
       handleSend();
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <RefreshCw className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (
