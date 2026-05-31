@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { normaliseApifyResult, parseApifyCalendar } from '@/lib/watch-utils'
 
-const APIFY_TOKEN   = process.env.APIFY_TOKEN ?? ''
-const CRON_SECRET   = process.env.CRON_SECRET ?? ''
+const APIFY_TOKEN = process.env.APIFY_TOKEN ?? ''
 const WAIT_SECS     = 180
 const BATCH_SIZE    = 5
 const BATCH_STAGGER = 3000
@@ -112,8 +111,13 @@ async function scrapeListingWithCalendar(rawUrl: string): Promise<any> {
    maxDuration: 300s (vercel.json)
 ─────────────────────────────────────────────────────────────── */
 export async function POST(req: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret) {
+    console.error('[Scrape] CRON_SECRET not configured — endpoint disabled')
+    return NextResponse.json({ error: 'CRON_SECRET not configured' }, { status: 503 })
+  }
   const auth = req.headers.get('authorization') ?? ''
-  if (!CRON_SECRET || auth !== `Bearer ${CRON_SECRET}`) {
+  if (auth !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

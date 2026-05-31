@@ -65,14 +65,14 @@ export async function POST(req: NextRequest) {
 
   // ─── Signature verification ────────────────────────────────────────────────
   const webhookSecret = process.env.AIRBNB_WEBHOOK_SECRET;
-  if (webhookSecret) {
-    const valid = await verifyWebhookSignature(body, signature);
-    if (!valid) {
-      console.warn("[Webhook] Invalid signature");
-      return new Response("Unauthorized", { status: 401 });
-    }
-  } else {
-    console.warn("[Webhook] AIRBNB_WEBHOOK_SECRET not set — skipping verification");
+  if (!webhookSecret) {
+    console.error("[Webhook] AIRBNB_WEBHOOK_SECRET not configured — refusing request");
+    return new Response("Service Unavailable", { status: 503 });
+  }
+  const valid = await verifyWebhookSignature(body, signature);
+  if (!valid) {
+    console.warn("[Webhook] Invalid signature");
+    return new Response("Unauthorized", { status: 401 });
   }
 
   let event: AirbnbWebhookEvent;
