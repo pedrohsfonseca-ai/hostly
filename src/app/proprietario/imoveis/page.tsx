@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -107,7 +108,8 @@ export default function ProprietarioImoveisPage() {
                 className: "bg-muted text-muted-foreground",
               };
               return (
-                <Card key={prop.id} className="border-border shadow-none overflow-hidden">
+                <Link key={prop.id} href={`/proprietario/imoveis/${prop.id}`} className="group block">
+                <Card className="border-border shadow-none overflow-hidden transition-shadow group-hover:shadow-md">
                   {/* Photo */}
                   <div className="relative h-40 w-full bg-muted">
                     {prop.foto ? (
@@ -202,6 +204,7 @@ export default function ProprietarioImoveisPage() {
                     )}
                   </CardContent>
                 </Card>
+                </Link>
               );
             })}
           </div>
