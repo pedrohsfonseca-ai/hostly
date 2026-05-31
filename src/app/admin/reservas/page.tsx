@@ -386,7 +386,7 @@ function CalendarView({
                       <span className={cn("text-[8.5px] uppercase font-medium", isToday ? "text-background/60" : "text-muted-foreground/50")}>{dow}</span>
                       <span className={cn("text-[13px] font-bold leading-none", isToday ? "text-background" : "text-foreground")}>{d}</span>
                     </div>
-                    {isToday && <div className="absolute bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-red-400" />}
+                    {isToday && <div className="absolute bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-danger" />}
                   </th>
                 );
               })}
@@ -434,7 +434,7 @@ function CalendarView({
                     const isWeekend  = [0, 6].includes(new Date(dateStr + "T12:00:00").getDay());
                     return (
                       <td key={d} style={{ width: COL_W, minWidth: COL_W }} className={cn("border-r border-border p-0 relative", !entry && isWeekend && !isBlocked ? "bg-muted/10" : "")}>
-                        {isToday && <div className="absolute inset-0 pointer-events-none z-10 border-l-[2px] border-red-400/70" />}
+                        {isToday && <div className="absolute inset-0 pointer-events-none z-10 border-l-[2px] border-danger/70" />}
                         <div className="relative h-9 overflow-hidden">
                           {entry ? (
                             <div
@@ -450,8 +450,8 @@ function CalendarView({
                               )}
                             </div>
                           ) : isCheckout ? (
-                            <div className="absolute inset-y-[3px] inset-x-[3px] rounded-[5px] bg-amber-100 border border-amber-200 flex items-center justify-center">
-                              <span className="text-[8.5px] font-semibold text-amber-700">Limp.</span>
+                            <div className="absolute inset-y-[3px] inset-x-[3px] rounded-[5px] bg-warning-soft border border-warning/30 flex items-center justify-center">
+                              <span className="text-[8.5px] font-semibold text-warning">Limp.</span>
                             </div>
                           ) : isBlocked ? (
                             <div className="absolute inset-0 flex items-center justify-center bg-muted/40">
@@ -459,7 +459,7 @@ function CalendarView({
                             </div>
                           ) : null}
                         </div>
-                        <div className={cn("h-[22px] flex items-center justify-center border-t border-border/30", isBlocked ? "bg-muted/30" : isCheckout ? "bg-amber-50" : isToday ? "bg-foreground/[0.03]" : "")}>
+                        <div className={cn("h-[22px] flex items-center justify-center border-t border-border/30", isBlocked ? "bg-muted/30" : isCheckout ? "bg-warning-soft" : isToday ? "bg-foreground/[0.03]" : "")}>
                           {!isBlocked && (
                             <span className={cn("text-[9px] font-medium tabular-nums", entry ? "text-muted-foreground" : "text-muted-foreground/35")}>
                               {`R$\u00A0${entry ? entry.nightRate : adr}`}
@@ -482,8 +482,8 @@ function CalendarView({
             <span className="text-[10.5px] text-muted-foreground">{name}</span>
           </span>
         ))}
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-200 border border-amber-300" /><span className="text-[10.5px] text-muted-foreground">Checkout / Limpeza</span></span>
-        <span className="flex items-center gap-1.5"><span className="h-[2px] w-3 bg-red-400" /><span className="text-[10.5px] text-muted-foreground">Hoje</span></span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-warning-soft border border-warning/40" /><span className="text-[10.5px] text-muted-foreground">Checkout / Limpeza</span></span>
+        <span className="flex items-center gap-1.5"><span className="h-[2px] w-3 bg-danger" /><span className="text-[10.5px] text-muted-foreground">Hoje</span></span>
       </div>
     </div>
   );

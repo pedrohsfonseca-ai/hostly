@@ -195,22 +195,22 @@ export default function ProprietarioFinanceiroPage() {
               label: "Repasse Total",
               value: fmt(kpis.repasse),
               icon: TrendingUp,
-              iconBg: "bg-emerald-500/8",
-              iconColor: "text-emerald-600",
+              iconBg: "bg-success/8",
+              iconColor: "text-success",
             },
             {
               label: "Ocupação Média",
               value: `${kpis.avgOccupancy}%`,
               icon: BedDouble,
-              iconBg: "bg-blue-500/8",
-              iconColor: "text-blue-600",
+              iconBg: "bg-info/8",
+              iconColor: "text-info",
             },
             {
               label: "ADR Médio",
               value: fmt(kpis.avgADR),
               icon: Hotel,
-              iconBg: "bg-amber-500/8",
-              iconColor: "text-amber-600",
+              iconBg: "bg-warning/8",
+              iconColor: "text-warning",
             },
           ].map(({ label, value, icon: Icon, iconBg, iconColor }) => (
             <Card key={label} className="border-border shadow-none">
@@ -299,7 +299,7 @@ export default function ProprietarioFinanceiroPage() {
                     className={cn(
                       "flex items-center justify-between rounded-md px-3 py-2.5",
                       linha.tipo === "resultado" && "bg-primary/4",
-                      linha.tipo === "repasse" && "bg-emerald-500/6 border border-emerald-500/15",
+                      linha.tipo === "repasse" && "bg-success/6 border border-success/15",
                     )}
                   >
                     <span
@@ -308,7 +308,7 @@ export default function ProprietarioFinanceiroPage() {
                         linha.tipo === "receita" && "font-medium text-foreground",
                         linha.tipo === "despesa" && "text-muted-foreground",
                         linha.tipo === "resultado" && "font-semibold text-primary text-xs",
-                        linha.tipo === "repasse" && "font-semibold text-emerald-700",
+                        linha.tipo === "repasse" && "font-semibold text-success",
                       )}
                     >
                       {linha.item}
@@ -318,7 +318,7 @@ export default function ProprietarioFinanceiroPage() {
                         "font-semibold tabular-nums",
                         linha.valor > 0 ? "text-sm text-foreground" : "text-sm text-muted-foreground",
                         linha.tipo === "resultado" && "text-primary text-xs",
-                        linha.tipo === "repasse" && "text-emerald-700 text-base",
+                        linha.tipo === "repasse" && "text-success text-base",
                       )}
                     >
                       {fmt(Math.abs(linha.valor))}

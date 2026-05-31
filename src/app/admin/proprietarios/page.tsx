@@ -55,7 +55,9 @@ function proximoMesLabel(key: string) {
 }
 
 /* ─── Constants ───────────────────────────────────────────── */
-const IMOVEL_COLORS = ["#6366f1", "#f59e0b", "#10b981", "#3b82f6", "#ec4899"];
+const IMOVEL_COLORS = [
+  "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)",
+];
 
 /* ─── Calendar helpers ────────────────────────────────────── */
 function getDaysInMonth(year: number, month: number) {
@@ -117,18 +119,18 @@ function KpiCard({ label, value, sub, icon: Icon, highlight }: {
   icon: React.ElementType; highlight?: boolean;
 }) {
   return (
-    <Card className={cn("shadow-none border-border", highlight && "bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900")}>
+    <Card className={cn("shadow-none border-border", highlight && "bg-success-soft/60 border-success/30")}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <p className="text-xs text-muted-foreground font-medium mb-1">{label}</p>
-            <p className={cn("text-2xl font-bold tracking-tight", highlight ? "text-emerald-700 dark:text-emerald-400" : "text-foreground")}>
+            <p className={cn("text-2xl font-bold tracking-tight", highlight ? "text-success" : "text-foreground")}>
               {value}
             </p>
             {sub && <p className="mt-1 text-[11px] text-muted-foreground">{sub}</p>}
           </div>
-          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", highlight ? "bg-emerald-100 dark:bg-emerald-900/40" : "bg-accent")}>
-            <Icon className={cn("h-4 w-4", highlight ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")} />
+          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", highlight ? "bg-success-soft" : "bg-accent")}>
+            <Icon className={cn("h-4 w-4", highlight ? "text-success" : "text-muted-foreground")} />
           </div>
         </div>
       </CardContent>
@@ -630,13 +632,13 @@ export default function ProprietariosPage() {
                             if (isOccupied && main) {
                               if (main.plataforma === "Airbnb") { bgClass = "bg-[#FF5A5F]/10"; borderClass = "border border-[#FF5A5F]/40"; }
                               else if (main.plataforma === "Booking") { bgClass = "bg-[#003580]/10"; borderClass = "border border-[#003580]/40"; }
-                              else { bgClass = "bg-emerald-50"; borderClass = "border border-emerald-300"; }
+                              else { bgClass = "bg-success-soft"; borderClass = "border border-success/30"; }
                             }
                             return (
                               <div key={day} className={cn("relative rounded-md p-1 min-h-[44px] flex flex-col", bgClass, borderClass, isToday && "ring-2 ring-foreground ring-offset-1", !isOccupied && "border border-transparent")}>
                                 <span className={cn("text-[10px] font-semibold leading-none", isToday ? "text-foreground" : "text-muted-foreground")}>{day}</span>
-                                {checkins.length > 0 && <span className="text-[8px] font-medium text-emerald-700 leading-none mt-0.5">entrada</span>}
-                                {checkouts.length > 0 && checkins.length === 0 && <span className="text-[8px] font-medium text-amber-600 leading-none mt-0.5">saída</span>}
+                                {checkins.length > 0 && <span className="text-[8px] font-medium text-success leading-none mt-0.5">entrada</span>}
+                                {checkouts.length > 0 && checkins.length === 0 && <span className="text-[8px] font-medium text-warning leading-none mt-0.5">saída</span>}
                                 {isOccupied && main && <span className="text-[8px] font-medium text-foreground/70 leading-none truncate mt-auto">{main.hospede.split(" ")[0]}</span>}
                               </div>
                             );
@@ -685,7 +687,7 @@ export default function ProprietariosPage() {
                                   <div className="flex justify-between"><span className="text-muted-foreground">Despesas fixas (cond./internet)</span><span className="font-medium text-destructive">− {fmt(rep.despesasFixas)}</span></div>
                                   <div className="flex justify-between items-center pt-1.5 border-t border-border">
                                     <span className="font-semibold text-foreground">Repasse líquido</span>
-                                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{fmt(rep.repasse)}</span>
+                                    <span className="font-bold text-success">{fmt(rep.repasse)}</span>
                                   </div>
                                 </div>
                                 <div className="mt-3 flex gap-4 text-[11px] text-muted-foreground">
@@ -702,13 +704,13 @@ export default function ProprietariosPage() {
                             </div>
                           )}
                           {propImoveis.length > 0 && (
-                            <div className="px-4 py-3 bg-emerald-50/50 dark:bg-emerald-950/10">
+                            <div className="px-4 py-3 bg-success-soft/50">
                               <div className="flex justify-between items-center">
                                 <div>
                                   <p className="text-sm font-bold text-foreground">Total Repasse</p>
                                   <p className="text-[11px] text-muted-foreground mt-0.5">Previsão: dia 10 de {proximoMes}</p>
                                 </div>
-                                <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{fmt(totalRepasse)}</p>
+                                <p className="text-xl font-bold text-success">{fmt(totalRepasse)}</p>
                               </div>
                             </div>
                           )}
@@ -764,12 +766,12 @@ export default function ProprietariosPage() {
                                   <td className="px-4 py-3 text-right text-foreground">{fmt(row.bruto)}</td>
                                   <td className="px-4 py-3 text-right text-destructive">− {fmt(row.despesas)}</td>
                                   <td className="px-4 py-3 text-right text-destructive">− {fmt(row.taxa)}</td>
-                                  <td className="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">{fmt(row.repasse)}</td>
+                                  <td className="px-4 py-3 text-right font-semibold text-success">{fmt(row.repasse)}</td>
                                   <td className="px-4 py-3 text-right">
                                     <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
-                                      row.ocupacao >= 80 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400"
-                                        : row.ocupacao >= 60 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-                                        : row.ocupacao > 0 ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400"
+                                      row.ocupacao >= 80 ? "bg-success-soft text-success"
+                                        : row.ocupacao >= 60 ? "bg-warning-soft text-warning"
+                                        : row.ocupacao > 0 ? "bg-danger-soft text-danger"
                                         : "bg-muted text-muted-foreground"
                                     )}>
                                       {row.ocupacao}%
@@ -913,14 +915,14 @@ export default function ProprietariosPage() {
                           <div key={doc.id} className="flex items-center gap-3 px-4 py-3">
                             <div className={cn(
                               "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
-                              doc.tipo === "contrato"    && "bg-blue-50",
-                              doc.tipo === "comprovante" && "bg-emerald-50",
+                              doc.tipo === "contrato"    && "bg-info-soft",
+                              doc.tipo === "comprovante" && "bg-success-soft",
                               doc.tipo === "outro"       && "bg-muted",
                             )}>
                               <FileText className={cn(
                                 "h-4 w-4",
-                                doc.tipo === "contrato"    && "text-blue-600",
-                                doc.tipo === "comprovante" && "text-emerald-600",
+                                doc.tipo === "contrato"    && "text-info",
+                                doc.tipo === "comprovante" && "text-success",
                                 doc.tipo === "outro"       && "text-muted-foreground",
                               )} />
                             </div>
@@ -945,7 +947,7 @@ export default function ProprietariosPage() {
                               )}
                               <button
                                 onClick={() => handleDeleteDoc(doc.id)}
-                                className="flex items-center justify-center h-7 w-7 rounded-md border border-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-colors"
+                                className="flex items-center justify-center h-7 w-7 rounded-md border border-border hover:bg-danger-soft hover:border-danger/30 hover:text-danger transition-colors"
                                 title="Remover"
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />

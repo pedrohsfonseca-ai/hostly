@@ -517,7 +517,7 @@ export default function FinanceiroPage() {
                       {sortedImoveis.map((im, idx) => {
                         const m = metricsMap[im.id];
                         const barPct = m && maxReceita > 0 ? (m.receitaBruta / maxReceita) * 100 : 0;
-                        const occColor = m && m.occupancy > 75 ? "bg-[oklch(0.62_0.17_160)]" : m && m.occupancy >= 50 ? "bg-amber-400" : "bg-destructive";
+                        const occColor = m && m.occupancy > 75 ? "bg-[oklch(0.62_0.17_160)]" : m && m.occupancy >= 50 ? "bg-warning" : "bg-destructive";
                         return (
                           <div key={im.id}>
                             <div className="flex items-center gap-3 px-4 py-3">
@@ -536,7 +536,7 @@ export default function FinanceiroPage() {
                                   "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium",
                                   im.plataforma === "Airbnb"
                                     ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-                                    : "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400"
+                                    : "border-info/30 bg-info-soft text-info"
                                 )}>
                                   {im.plataforma}
                                 </span>

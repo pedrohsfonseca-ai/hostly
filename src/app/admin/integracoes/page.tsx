@@ -66,21 +66,21 @@ const syncTypeLabels: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   if (status === "connected")
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft border border-success/30 px-2.5 py-0.5 text-[11px] font-semibold text-success">
+        <span className="h-1.5 w-1.5 rounded-full bg-success" />
         Conectado
       </span>
     );
   if (status === "syncing")
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+      <span className="inline-flex items-center gap-1 rounded-full bg-info-soft border border-info/30 px-2.5 py-0.5 text-[11px] font-semibold text-info">
         <RefreshCw className="h-2.5 w-2.5 animate-spin" />
         Sincronizando
       </span>
     );
   if (status === "error")
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+      <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft border border-danger/30 px-2.5 py-0.5 text-[11px] font-semibold text-danger">
         <AlertTriangle className="h-2.5 w-2.5" />
         Erro
       </span>
@@ -146,10 +146,10 @@ function PlatformLogo({ id, size = 40 }: { id: string; size?: number }) {
 function SyncLogItem({ log }: { log: SyncLog }) {
   const resultColor =
     log.result === "success"
-      ? "text-emerald-600"
+      ? "text-success"
       : log.result === "partial"
-      ? "text-amber-600"
-      : "text-red-600";
+      ? "text-warning"
+      : "text-danger";
 
   const ResultIcon =
     log.result === "success"
@@ -454,12 +454,12 @@ export default function IntegracoesPage() {
 
       {/* Success banner */}
       {successBanner && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-          <span className="text-[13px] font-medium text-emerald-800">{successBanner}</span>
+        <div className="flex items-center gap-2 rounded-lg bg-success-soft border border-success/30 px-4 py-3">
+          <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
+          <span className="text-[13px] font-medium text-success">{successBanner}</span>
           <button
             onClick={() => setSuccessBanner(null)}
-            className="ml-auto text-emerald-600 hover:text-emerald-800 text-[11px]"
+            className="ml-auto text-success hover:text-success/90 text-[11px]"
           >
             ✕
           </button>

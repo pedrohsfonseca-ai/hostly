@@ -81,11 +81,11 @@ function fmt(v: number) {
 }
 
 const IMOVEL_COLORS = [
-  "bg-indigo-500",
-  "bg-amber-500",
-  "bg-emerald-500",
-  "bg-blue-500",
-  "bg-pink-500",
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-3",
+  "bg-chart-4",
+  "bg-chart-5",
 ];
 
 /* ─── Dropdown ──────────────────────────────────────────── */
@@ -197,7 +197,7 @@ function KpiCard({
             {delta != null ? (
               <div className={cn(
                 "mt-1 flex items-center gap-1 text-[11px]",
-                delta >= 0 ? "text-emerald-600" : "text-red-500"
+                delta >= 0 ? "text-success" : "text-danger"
               )}>
                 {delta >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                 <span>{delta >= 0 ? "+" : ""}{delta}% {deltaLabel ?? "vs mês anterior"}</span>
@@ -375,8 +375,8 @@ export default function ProprietarioDashboard() {
               <FileDown className="h-3.5 w-3.5" />
               Relatório PDF
             </Link>
-            <div className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium text-emerald-600">
-              <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[10px] font-medium text-success">
+              <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
               Atualizado
             </div>
           </div>
@@ -385,7 +385,7 @@ export default function ProprietarioDashboard() {
 
       <main className="flex-1 overflow-auto p-5 space-y-5">
         {/* Passive Income Hero Banner */}
-        <div className="rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-emerald-50/50 to-white/80 dark:from-emerald-950/40 dark:via-emerald-950/20 dark:to-transparent dark:border-emerald-800/40 px-6 py-7">
+        <div className="rounded-2xl border border-success/30 bg-gradient-to-br from-success-soft via-success-soft/50 to-background px-6 py-7">
           <div className="flex flex-col items-center text-center gap-3">
             {/* Greeting */}
             <p className="text-xs font-medium text-primary/60 tracking-widest uppercase">
@@ -410,8 +410,8 @@ export default function ProprietarioDashboard() {
               <div className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
                 delta.receitaDelta >= 0
-                  ? "bg-emerald-500/12 text-emerald-600"
-                  : "bg-red-500/10 text-red-600"
+                  ? "bg-success-soft text-success"
+                  : "bg-danger-soft text-danger"
               )}>
                 {delta.receitaDelta >= 0
                   ? <ArrowUpRight className="h-3.5 w-3.5" />
@@ -432,7 +432,7 @@ export default function ProprietarioDashboard() {
               </div>
               <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
                 <span className="text-[11px] text-muted-foreground">rentabilidade a.a.</span>
-                <span className="text-[11px] font-semibold text-emerald-600">
+                <span className="text-[11px] font-semibold text-success">
                   {rentabilidade !== null ? `${rentabilidade}%` : "—"}
                 </span>
               </div>
@@ -462,8 +462,8 @@ export default function ProprietarioDashboard() {
             value={fmt(kpis.repasse)}
             delta={delta?.repasseDelta}
             icon={TrendingUp}
-            iconBg="bg-emerald-500/8"
-            iconColor="text-emerald-600"
+            iconBg="bg-success-soft"
+            iconColor="text-success"
             tooltip="O valor que entra na sua conta após descontar as despesas do imóvel (limpeza, manutenção, fixas) e a taxa de gestão da Hostly."
           />
           <KpiCard
@@ -472,8 +472,8 @@ export default function ProprietarioDashboard() {
             delta={delta?.occupancyDelta}
             deltaLabel={delta ? `${delta.occupancyDelta >= 0 ? "+" : ""}${delta.occupancyDelta}pp vs mês anterior` : undefined}
             icon={BedDouble}
-            iconBg="bg-blue-500/8"
-            iconColor="text-blue-600"
+            iconBg="bg-info-soft"
+            iconColor="text-info"
             tooltip="Percentual de noites que o imóvel ficou ocupado no mês. Ex: 73% significa que de 31 noites, ~23 tiveram hóspede."
           />
           <KpiCard
@@ -481,8 +481,8 @@ export default function ProprietarioDashboard() {
             value={fmt(kpis.avgADR)}
             delta={delta?.adrDelta}
             icon={Hotel}
-            iconBg="bg-amber-500/8"
-            iconColor="text-amber-600"
+            iconBg="bg-warning-soft"
+            iconColor="text-warning"
             tooltip="Average Daily Rate — o valor médio cobrado por noite nas reservas do mês. Calculado dividindo a receita bruta pelo número de noites ocupadas."
           />
         </div>
@@ -545,8 +545,8 @@ export default function ProprietarioDashboard() {
               <CardContent className="pt-0 space-y-4">
                 <div className={cn(
                   "rounded-xl border px-4 py-4 space-y-1",
-                  nextRepasse.status === "pago" && "bg-emerald-50/60 border-emerald-200/60",
-                  nextRepasse.status === "atrasado" && "bg-red-50/60 border-red-200/60",
+                  nextRepasse.status === "pago" && "bg-success-soft/60 border-success/30",
+                  nextRepasse.status === "atrasado" && "bg-danger-soft/60 border-danger/30",
                   nextRepasse.status === "pendente" && "bg-muted/40 border-border",
                 )}>
                   <p className="text-[11px] text-muted-foreground font-medium">Valor a receber</p>
@@ -563,9 +563,9 @@ export default function ProprietarioDashboard() {
                     <span className="text-xs text-muted-foreground">Status</span>
                     <div className={cn(
                       "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-                      nextRepasse.status === "pago" && "bg-emerald-100 text-emerald-700",
-                      nextRepasse.status === "pendente" && "bg-amber-100 text-amber-700",
-                      nextRepasse.status === "atrasado" && "bg-red-100 text-red-700",
+                      nextRepasse.status === "pago" && "bg-success-soft text-success",
+                      nextRepasse.status === "pendente" && "bg-warning-soft text-warning",
+                      nextRepasse.status === "atrasado" && "bg-danger-soft text-danger",
                     )}>
                       {nextRepasse.status === "pago" && <CheckCircle2 className="h-3 w-3" />}
                       {nextRepasse.status === "pendente" && <Clock className="h-3 w-3" />}
@@ -627,8 +627,8 @@ export default function ProprietarioDashboard() {
 
                       <div className={cn(
                         "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                        r.daysDiff === 0 && "bg-emerald-100 text-emerald-700",
-                        r.daysDiff === 1 && "bg-amber-100 text-amber-700",
+                        r.daysDiff === 0 && "bg-success-soft text-success",
+                        r.daysDiff === 1 && "bg-warning-soft text-warning",
                         r.daysDiff > 1 && "bg-muted text-muted-foreground",
                       )}>
                         {r.daysDiff === 0 ? "hoje" : r.daysDiff === 1 ? "amanhã" : `em ${r.daysDiff}d`}
@@ -758,7 +758,7 @@ export default function ProprietarioDashboard() {
                 <Separator />
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Ocupação estimada</span>
-                  <span className="font-medium text-emerald-600">{forecast.ocupacaoEstimada}%</span>
+                  <span className="font-medium text-success">{forecast.ocupacaoEstimada}%</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Vacância estimada</span>
@@ -814,7 +814,7 @@ export default function ProprietarioDashboard() {
                       <p className="text-muted-foreground">Ocupação</p>
                       <p className={cn(
                         "font-semibold",
-                        prop.ocupacao >= 75 ? "text-emerald-600" : prop.ocupacao >= 55 ? "text-amber-600" : "text-red-500"
+                        prop.ocupacao >= 75 ? "text-success" : prop.ocupacao >= 55 ? "text-warning" : "text-danger"
                       )}>
                         {prop.ocupacao}%
                       </p>
@@ -825,7 +825,7 @@ export default function ProprietarioDashboard() {
                     </div>
                     <div className="text-center">
                       <p className="text-muted-foreground">Repasse</p>
-                      <p className="font-semibold text-emerald-600">{fmt(prop.repasse)}</p>
+                      <p className="font-semibold text-success">{fmt(prop.repasse)}</p>
                     </div>
                   </div>
                   {/* Mobile view */}
@@ -857,7 +857,7 @@ export default function ProprietarioDashboard() {
                     className={cn(
                       "flex items-center justify-between rounded-md px-3 py-2",
                       linha.tipo === "resultado" && "bg-primary/4",
-                      linha.tipo === "repasse" && "bg-emerald-500/6 border border-emerald-500/15",
+                      linha.tipo === "repasse" && "bg-success-soft border border-success/30",
                     )}
                   >
                     <span
@@ -866,7 +866,7 @@ export default function ProprietarioDashboard() {
                         linha.tipo === "receita" && "font-medium text-foreground",
                         linha.tipo === "despesa" && "text-muted-foreground",
                         linha.tipo === "resultado" && "font-semibold text-primary text-[11px]",
-                        linha.tipo === "repasse" && "font-semibold text-emerald-700",
+                        linha.tipo === "repasse" && "font-semibold text-success",
                       )}
                     >
                       {linha.item}
@@ -876,7 +876,7 @@ export default function ProprietarioDashboard() {
                         "text-xs font-semibold tabular-nums",
                         linha.valor > 0 ? "text-foreground" : "text-muted-foreground",
                         linha.tipo === "resultado" && "text-primary",
-                        linha.tipo === "repasse" && "text-emerald-700 text-sm",
+                        linha.tipo === "repasse" && "text-success text-sm",
                       )}
                     >
                       {fmt(Math.abs(linha.valor))}

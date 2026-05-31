@@ -251,8 +251,8 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
           <div className={cn(
             "flex items-center gap-2 rounded-md px-3 py-2 text-[12px]",
             result.ok
-              ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
-              : "bg-red-50 border border-red-200 text-red-700"
+              ? "bg-success-soft border border-success/30 text-success"
+              : "bg-danger-soft border border-danger/30 text-danger"
           )}>
             {result.ok
               ? <CheckCircle className="h-3.5 w-3.5 shrink-0" />
@@ -284,7 +284,7 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
             className={cn(
               "flex items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-medium transition-colors shrink-0",
               copied
-                ? "bg-emerald-600 text-white"
+                ? "bg-success text-white"
                 : "bg-foreground text-background hover:bg-foreground/90"
             )}
           >

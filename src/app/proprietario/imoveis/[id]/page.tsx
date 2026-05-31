@@ -41,18 +41,18 @@ function nightsBetween(checkin: string, checkout: string) {
 }
 
 const STATUS_RESERVA: Record<string, { label: string; Icon: React.ElementType; className: string }> = {
-  confirmada:   { label: "Confirmada",   Icon: CheckCircle2, className: "text-emerald-600" },
-  em_andamento: { label: "Em andamento", Icon: Clock,        className: "text-blue-600" },
-  pendente:     { label: "Pendente",     Icon: Clock,        className: "text-amber-600" },
+  confirmada:   { label: "Confirmada",   Icon: CheckCircle2, className: "text-success" },
+  em_andamento: { label: "Em andamento", Icon: Clock,        className: "text-info" },
+  pendente:     { label: "Pendente",     Icon: Clock,        className: "text-warning" },
   concluida:    { label: "Concluída",    Icon: CheckCircle2, className: "text-muted-foreground" },
-  cancelada:    { label: "Cancelada",    Icon: XCircle,      className: "text-red-500" },
+  cancelada:    { label: "Cancelada",    Icon: XCircle,      className: "text-danger" },
 };
 
 const IMOVEL_STATUS: Record<string, { label: string; className: string }> = {
-  ocupado:    { label: "Ocupado",     className: "bg-blue-100 text-blue-700" },
-  disponivel: { label: "Disponível",  className: "bg-emerald-100 text-emerald-700" },
-  limpeza:    { label: "Limpeza",     className: "bg-amber-100 text-amber-700" },
-  manutencao: { label: "Manutenção",  className: "bg-red-100 text-red-700" },
+  ocupado:    { label: "Ocupado",     className: "bg-info-soft text-info" },
+  disponivel: { label: "Disponível",  className: "bg-success-soft text-success" },
+  limpeza:    { label: "Limpeza",     className: "bg-warning-soft text-warning" },
+  manutencao: { label: "Manutenção",  className: "bg-danger-soft text-danger" },
 };
 
 /* ─── ReservaRow ────────────────────────────────────────────── */
@@ -277,7 +277,7 @@ export default function ImovelDetailPage() {
             </div>
             {imovel.avaliacao && (
               <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1">
-                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                <Star className="h-3 w-3 fill-highlight text-highlight" />
                 <span className="text-[11px] font-semibold text-foreground">{imovel.avaliacao}</span>
               </div>
             )}
@@ -304,8 +304,8 @@ export default function ImovelDetailPage() {
               </div>
               <p className={cn(
                 "text-[20px] font-bold tracking-tight",
-                accent === "emerald" && "text-emerald-600",
-                accent === "amber" && "text-amber-600",
+                accent === "emerald" && "text-success",
+                accent === "amber" && "text-warning",
                 !accent && "text-foreground",
               )}>
                 {value}

@@ -37,15 +37,15 @@ function fmtDataCurta(iso: string) {
 
 /* ─── Config tipos ──────────────────────────────────────────── */
 const TIPO_CONFIG = {
-  contrato:     { label: "Contrato",     Icon: FileCheck2, className: "bg-blue-100 text-blue-700" },
-  comprovante:  { label: "Comprovante",  Icon: FileCheck2, className: "bg-emerald-100 text-emerald-700" },
+  contrato:     { label: "Contrato",     Icon: FileCheck2, className: "bg-info-soft text-info" },
+  comprovante:  { label: "Comprovante",  Icon: FileCheck2, className: "bg-success-soft text-success" },
   outro:        { label: "Documento",    Icon: File,       className: "bg-muted text-muted-foreground" },
 } as const;
 
 const STATUS_CONFIG = {
-  pago:     { label: "Pago",     Icon: CheckCircle2, className: "bg-emerald-100 text-emerald-700" },
-  pendente: { label: "Pendente", Icon: Clock,        className: "bg-amber-100 text-amber-700" },
-  atrasado: { label: "Atrasado", Icon: AlertCircle,  className: "bg-red-100 text-red-700" },
+  pago:     { label: "Pago",     Icon: CheckCircle2, className: "bg-success-soft text-success" },
+  pendente: { label: "Pendente", Icon: Clock,        className: "bg-warning-soft text-warning" },
+  atrasado: { label: "Atrasado", Icon: AlertCircle,  className: "bg-danger-soft text-danger" },
 };
 
 /* ─── Tab "Documentos" ──────────────────────────────────────── */
@@ -114,14 +114,14 @@ function TabDocumentos({ docs }: { docs: DocumentoRow[] }) {
                 {/* Ícone */}
                 <div className={cn(
                   "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-                  doc.tipo === "contrato"    && "bg-blue-50",
-                  doc.tipo === "comprovante" && "bg-emerald-50",
+                  doc.tipo === "contrato"    && "bg-info-soft",
+                  doc.tipo === "comprovante" && "bg-success-soft",
                   doc.tipo === "outro"       && "bg-muted",
                 )}>
                   <FileText className={cn(
                     "h-5 w-5",
-                    doc.tipo === "contrato"    && "text-blue-600",
-                    doc.tipo === "comprovante" && "text-emerald-600",
+                    doc.tipo === "contrato"    && "text-info",
+                    doc.tipo === "comprovante" && "text-success",
                     doc.tipo === "outro"       && "text-muted-foreground",
                   )} />
                 </div>
@@ -275,11 +275,11 @@ function TabExtratos({
                     </div>
                     <div className="text-center">
                       <p className="text-muted-foreground">Repasse</p>
-                      <p className="font-semibold text-emerald-600">{fmt(stmt.repasseTotal)}</p>
+                      <p className="font-semibold text-success">{fmt(stmt.repasseTotal)}</p>
                     </div>
                   </div>
                   <div className="sm:hidden text-right shrink-0">
-                    <p className="text-sm font-semibold text-emerald-600">{fmt(stmt.repasseTotal)}</p>
+                    <p className="text-sm font-semibold text-success">{fmt(stmt.repasseTotal)}</p>
                     <p className="text-[11px] text-muted-foreground">repasse</p>
                   </div>
                   <ChevronDown className={cn("h-4 w-4 text-muted-foreground shrink-0 transition-transform", isExpanded && "rotate-180")} />
@@ -295,7 +295,7 @@ function TabExtratos({
                       { label: "Receita Bruta",   value: fmt(stmt.receitaTotal),                          color: "text-foreground" },
                       { label: "Despesas",         value: fmt(stmt.despesasTotal + stmt.taxaGestoraTotal), color: "text-muted-foreground" },
                       { label: "Taxa Gestora",     value: fmt(stmt.taxaGestoraTotal),                     color: "text-muted-foreground" },
-                      { label: "Repasse",          value: fmt(stmt.repasseTotal),                         color: "text-emerald-600 font-bold" },
+                      { label: "Repasse",          value: fmt(stmt.repasseTotal),                         color: "text-success font-bold" },
                     ].map(({ label, value, color }) => (
                       <div key={label} className="rounded-lg bg-muted/50 p-3 text-center">
                         <p className="text-[10px] text-muted-foreground">{label}</p>
@@ -321,7 +321,7 @@ function TabExtratos({
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-xs font-semibold text-foreground">{fmt(prop.receitaBruta)}</p>
-                              <p className="text-[10px] text-emerald-600 font-medium">{fmt(prop.repasse)} repasse</p>
+                              <p className="text-[10px] text-success font-medium">{fmt(prop.repasse)} repasse</p>
                             </div>
                           </div>
                         ))}
@@ -339,7 +339,7 @@ function TabExtratos({
                     ].map((linha, idx) => (
                       <div key={idx} className={cn(
                         "flex justify-between px-3 py-1.5 rounded-md text-xs",
-                        linha.tipo === "repasse" && "bg-emerald-500/6 border border-emerald-500/15 font-semibold text-emerald-700"
+                        linha.tipo === "repasse" && "bg-success/6 border border-success/15 font-semibold text-success"
                       )}>
                         <span className={cn(
                           linha.tipo === "receita" && "font-medium text-foreground",
@@ -348,7 +348,7 @@ function TabExtratos({
                         <span className={cn(
                           "font-semibold tabular-nums",
                           linha.valor > 0 ? "text-foreground" : "text-muted-foreground",
-                          linha.tipo === "repasse" && "text-emerald-700",
+                          linha.tipo === "repasse" && "text-success",
                         )}>{fmt(Math.abs(linha.valor))}</span>
                       </div>
                     ))}

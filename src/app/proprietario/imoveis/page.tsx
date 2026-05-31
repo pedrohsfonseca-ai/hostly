@@ -27,9 +27,9 @@ function fmt(v: number) {
 }
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  ativo: { label: "Ativo", className: "bg-emerald-100 text-emerald-700" },
-  inativo: { label: "Inativo", className: "bg-red-100 text-red-700" },
-  manutencao: { label: "Manutenção", className: "bg-amber-100 text-amber-700" },
+  ativo: { label: "Ativo", className: "bg-success-soft text-success" },
+  inativo: { label: "Inativo", className: "bg-danger-soft text-danger" },
+  manutencao: { label: "Manutenção", className: "bg-warning-soft text-warning" },
 };
 
 export default function ProprietarioImoveisPage() {
@@ -146,7 +146,7 @@ export default function ProprietarioImoveisPage() {
                         <p className="text-sm font-semibold text-foreground leading-tight">{prop.nome}</p>
                         {prop.avaliacao && (
                           <div className="flex items-center gap-1 shrink-0">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            <Star className="h-3 w-3 fill-highlight text-highlight" />
                             <span className="text-xs font-semibold text-foreground">{prop.avaliacao}</span>
                           </div>
                         )}
@@ -174,9 +174,9 @@ export default function ProprietarioImoveisPage() {
                         </div>
                         <p className={cn(
                           "text-xs font-semibold",
-                          prop.ocupacao >= 75 ? "text-emerald-600"
-                          : prop.ocupacao >= 55 ? "text-amber-600"
-                          : prop.ocupacao > 0 ? "text-red-500"
+                          prop.ocupacao >= 75 ? "text-success"
+                          : prop.ocupacao >= 55 ? "text-warning"
+                          : prop.ocupacao > 0 ? "text-danger"
                           : "text-muted-foreground"
                         )}>
                           {prop.ocupacao > 0 ? `${prop.ocupacao}%` : "—"}
@@ -187,7 +187,7 @@ export default function ProprietarioImoveisPage() {
                           <TrendingUp className="h-3 w-3 text-muted-foreground" />
                           <span className="text-[10px] text-muted-foreground">Repasse</span>
                         </div>
-                        <p className="text-xs font-semibold text-emerald-600">
+                        <p className="text-xs font-semibold text-success">
                           {prop.repasse > 0 ? fmt(prop.repasse) : "—"}
                         </p>
                       </div>

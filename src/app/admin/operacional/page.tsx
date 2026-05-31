@@ -54,9 +54,9 @@ const categoriaCfg: Record<
   TarefaCategoria,
   { label: string; badge: string; dot: string }
 > = {
-  gestao:    { label: "Gestão",     badge: "bg-blue-50 text-blue-700 border-blue-200",   dot: "bg-blue-500"   },
-  limpeza:   { label: "Limpeza",    badge: "bg-green-50 text-green-700 border-green-200", dot: "bg-green-500" },
-  manutencao:{ label: "Manutenção", badge: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
+  gestao:    { label: "Gestão",     badge: "bg-info-soft text-info border-info/30",   dot: "bg-info"   },
+  limpeza:   { label: "Limpeza",    badge: "bg-success-soft text-success border-success/30", dot: "bg-success" },
+  manutencao:{ label: "Manutenção", badge: "bg-warning-soft text-warning border-warning/30", dot: "bg-warning" },
 };
 
 /* ─── Criticidade config ──────────────────────────────── */
@@ -64,8 +64,8 @@ const criticidadeCfg: Record<
   ManutencaoRow["criticidade"],
   { label: string; badge: string; dot: string }
 > = {
-  urgente:   { label: "Urgente",    badge: "bg-red-50 text-red-700 border-red-200",       dot: "bg-red-500"    },
-  programada:{ label: "Programada", badge: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500"  },
+  urgente:   { label: "Urgente",    badge: "bg-danger-soft text-danger border-danger/30",       dot: "bg-danger"    },
+  programada:{ label: "Programada", badge: "bg-warning-soft text-warning border-warning/30", dot: "bg-warning"  },
   baixa:     { label: "Baixa",      badge: "bg-muted text-muted-foreground border-border", dot: "bg-muted-foreground/40" },
 };
 
@@ -74,8 +74,8 @@ const statusManutencaoCfg: Record<
   { label: string; badge: string }
 > = {
   aberta:       { label: "Aberta",       badge: "bg-muted text-muted-foreground border-border" },
-  em_andamento: { label: "Em andamento", badge: "bg-blue-50 text-blue-700 border-blue-200"      },
-  concluida:    { label: "Concluída",    badge: "bg-green-50 text-green-700 border-green-200"   },
+  em_andamento: { label: "Em andamento", badge: "bg-info-soft text-info border-info/30"      },
+  concluida:    { label: "Concluída",    badge: "bg-success-soft text-success border-success/30"   },
 };
 
 /* ─── Helpers ─────────────────────────────────────────── */
@@ -253,7 +253,7 @@ function TabHoje({
                     return (
                       <li key={t.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/50 transition-colors">
                         {feita ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
                         ) : (
                           <Circle className="h-4 w-4 shrink-0 text-muted-foreground/50" />
                         )}
@@ -407,7 +407,7 @@ function TabTarefas({
                         key={t.id}
                         className={cn("flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors", idx !== 0 && "border-t border-border")}
                       >
-                        <div className={cn("h-2 w-2 shrink-0 rounded-full", feita ? "bg-green-500" : "ring-1 ring-muted-foreground/40")} />
+                        <div className={cn("h-2 w-2 shrink-0 rounded-full", feita ? "bg-success" : "ring-1 ring-muted-foreground/40")} />
                         <span className={cn("flex-1 text-[13px]", feita ? "line-through text-muted-foreground" : "text-foreground")}>
                           {t.nome}
                         </span>
@@ -472,22 +472,22 @@ function TabLimpeza({
 
                 <div className="flex flex-1 flex-col gap-2 p-2">
                   {dayCheckouts.length > 0 && (
-                    <div className="rounded-md bg-orange-50 border border-orange-100 px-2 py-1.5">
-                      <p className="text-[10px] font-semibold text-orange-700 mb-0.5 flex items-center gap-1">
+                    <div className="rounded-md bg-warning-soft border border-warning/30 px-2 py-1.5">
+                      <p className="text-[10px] font-semibold text-warning mb-0.5 flex items-center gap-1">
                         <LogOut className="h-3 w-3" /> Checkout
                       </p>
                       {dayCheckouts.map((r) => (
-                        <p key={r.id} className="text-[10.5px] text-orange-600 truncate">{r.hospede}</p>
+                        <p key={r.id} className="text-[10.5px] text-warning truncate">{r.hospede}</p>
                       ))}
                     </div>
                   )}
                   {dayCheckins.length > 0 && (
-                    <div className="rounded-md bg-green-50 border border-green-100 px-2 py-1.5">
-                      <p className="text-[10px] font-semibold text-green-700 mb-0.5 flex items-center gap-1">
+                    <div className="rounded-md bg-success-soft border border-success/30 px-2 py-1.5">
+                      <p className="text-[10px] font-semibold text-success mb-0.5 flex items-center gap-1">
                         <LogIn className="h-3 w-3" /> Check-in
                       </p>
                       {dayCheckins.map((r) => (
-                        <p key={r.id} className="text-[10.5px] text-green-600 truncate">{r.hospede}</p>
+                        <p key={r.id} className="text-[10.5px] text-success truncate">{r.hospede}</p>
                       ))}
                     </div>
                   )}
@@ -504,13 +504,13 @@ function TabLimpeza({
                         <div key={t.id} className="rounded-lg border border-border bg-background px-2.5 py-2">
                           <div className="flex items-start justify-between gap-1 mb-1">
                             <p className="text-[11px] font-bold text-foreground leading-tight">{shortName(t.imovel)}</p>
-                            <div className={cn("h-2 w-2 shrink-0 mt-0.5 rounded-full", feita ? "bg-green-500" : "bg-amber-400")} />
+                            <div className={cn("h-2 w-2 shrink-0 mt-0.5 rounded-full", feita ? "bg-success" : "bg-warning")} />
                           </div>
                           <span
                             className={cn(
                               "inline-block rounded px-1.5 py-0.5 text-[9.5px] font-semibold border mb-1",
-                              tipo === "pos-checkout" ? "bg-amber-50 text-amber-700 border-amber-200"
-                                : tipo === "pre-checkin" ? "bg-green-50 text-green-700 border-green-200"
+                              tipo === "pos-checkout" ? "bg-warning-soft text-warning border-warning/30"
+                                : tipo === "pre-checkin" ? "bg-success-soft text-success border-success/30"
                                 : "bg-muted text-muted-foreground border-border",
                             )}
                           >
@@ -546,25 +546,25 @@ function TabManutencao({ manutencoes }: { manutencoes: ManutencaoRow[] }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5">
-          <AlertTriangle className="h-4 w-4 text-red-500" />
+        <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5">
+          <AlertTriangle className="h-4 w-4 text-danger" />
           <div>
-            <p className="text-[20px] font-bold leading-none text-red-600">{urgentes}</p>
-            <p className="text-[11px] text-red-500 mt-0.5">urgente{urgentes !== 1 ? "s" : ""}</p>
+            <p className="text-[20px] font-bold leading-none text-danger">{urgentes}</p>
+            <p className="text-[11px] text-danger mt-0.5">urgente{urgentes !== 1 ? "s" : ""}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5">
-          <Clock className="h-4 w-4 text-blue-500" />
+        <div className="flex items-center gap-2 rounded-xl border border-info/30 bg-info-soft px-4 py-2.5">
+          <Clock className="h-4 w-4 text-info" />
           <div>
-            <p className="text-[20px] font-bold leading-none text-blue-600">{emAndamento}</p>
-            <p className="text-[11px] text-blue-500 mt-0.5">em andamento</p>
+            <p className="text-[20px] font-bold leading-none text-info">{emAndamento}</p>
+            <p className="text-[11px] text-info mt-0.5">em andamento</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5">
-          <CalendarDays className="h-4 w-4 text-amber-500" />
+        <div className="flex items-center gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5">
+          <CalendarDays className="h-4 w-4 text-warning" />
           <div>
-            <p className="text-[20px] font-bold leading-none text-amber-600">{programadas}</p>
-            <p className="text-[11px] text-amber-500 mt-0.5">programada{programadas !== 1 ? "s" : ""}</p>
+            <p className="text-[20px] font-bold leading-none text-warning">{programadas}</p>
+            <p className="text-[11px] text-warning mt-0.5">programada{programadas !== 1 ? "s" : ""}</p>
           </div>
         </div>
       </div>
