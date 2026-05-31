@@ -402,7 +402,7 @@ export default function RelatorioPage() {
                     <span className={cn(
                       "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       prop.status === "ocupado" ? "bg-blue-50 text-blue-700"
-                        : prop.status === "disponível" ? "bg-emerald-50 text-emerald-700"
+                        : prop.status === "disponivel" ? "bg-emerald-50 text-emerald-700"
                         : prop.status === "limpeza" ? "bg-amber-50 text-amber-700"
                         : "bg-red-50 text-red-700"
                     )}>

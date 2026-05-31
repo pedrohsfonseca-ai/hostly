@@ -118,7 +118,7 @@ export async function POST(
 
   // Upsert reservations
   const rows = events.map((e) => ({
-    ical_uid:   e.uid,
+    ical_uid:   `${imovelId}#${e.uid}`,
     imovel_id:  imovelId,
     hospede:    e.summary === "Not available" || e.summary === "Indisponível"
       ? "Indisponível (bloqueado)"

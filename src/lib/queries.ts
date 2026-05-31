@@ -385,6 +385,15 @@ export function computeImovelMetricas(
     v: imRes.filter((r) => r.checkin.startsWith(key)).reduce((s, r) => s + r.valor, 0),
   }))
 
+  const sparkOccupancy = nMonths.map(({ key }) => {
+    const [y, m] = key.split('-').map(Number)
+    const dim = new Date(y, m, 0).getDate()
+    const nights = imRes
+      .filter((r) => r.checkin.startsWith(key))
+      .reduce((s, r) => s + Math.max(0, diffDays(r.checkin, r.checkout)), 0)
+    return { v: dim > 0 ? Math.round((nights / dim) * 100) : 0 }
+  })
+
   // Tendência: compare last 2 months
   const last2 = nMonths.slice(-2)
   const prevBruto = imRes.filter((r) => r.checkin.startsWith(last2[0].key)).reduce((s, r) => s + r.valor, 0)
@@ -401,7 +410,7 @@ export function computeImovelMetricas(
     leadTime: 7,
     tendencia: tendencia as 'up' | 'down' | 'neutral',
     sparkRevenue,
-    sparkOccupancy: sparkRevenue,
+    sparkOccupancy,
   }
 }
 
