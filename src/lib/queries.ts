@@ -456,6 +456,14 @@ export async function updateTarefaStatus(id: string, status: 'pendente' | 'feita
   if (error) throw error
 }
 
+export async function updateReservaStatus(
+  id: string,
+  status: 'confirmada' | 'em_andamento' | 'pendente' | 'concluida' | 'cancelada'
+): Promise<void> {
+  const { error } = await supabase.from('reservas').update({ status }).eq('id', id)
+  if (error) throw error
+}
+
 /* ─── Modo Watch ────────────────────────────────────────────── */
 
 export async function fetchWatchConcorrentes(imovelId: string) {

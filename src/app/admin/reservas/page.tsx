@@ -501,11 +501,26 @@ function KanbanView({ items, plataforma, onSelect }: { items: Reserva[]; platafo
 
   function handleDragStart(e: React.DragEvent, id: string) { setDragId(id); e.dataTransfer.effectAllowed = "move"; }
   function handleDragOver(e: React.DragEvent, col: string) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setOverCol(col); }
-  function handleDrop(e: React.DragEvent, col: string) {
+  async function handleDrop(e: React.DragEvent, col: string) {
     e.preventDefault();
     if (!dragId) return;
+    const previous = kanbanItems.find((r) => r.id === dragId);
+    if (!previous || previous.status === col) { setDragId(null); setOverCol(null); return; }
+    // Optimistic update
     setKanbanItems((prev) => prev.map((r) => r.id === dragId ? { ...r, status: col } : r));
     setDragId(null); setOverCol(null);
+    try {
+      const res = await fetch(`/api/reservas/${previous.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: col }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      console.error("[Kanban] Failed to persist status change:", err);
+      // Rollback
+      setKanbanItems((prev) => prev.map((r) => r.id === previous.id ? { ...r, status: previous.status } : r));
+    }
   }
   function handleDragEnd() { setDragId(null); setOverCol(null); }
 
