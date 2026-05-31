@@ -56,7 +56,7 @@ import {
   computeOwnerNextRepasse,
   computeOwnerUpcomingReservations,
   computeMonthDelta,
-  getOwnerRentabilidade,
+  computeOwnerRentabilidade,
 } from "@/lib/owner-data";
 import {
   fetchProprietarios,
@@ -302,7 +302,7 @@ export default function ProprietarioDashboard() {
     [reservas, owner, selectedMes]
   );
 
-  const rentabilidade = owner ? getOwnerRentabilidade(owner.id) : 8;
+  const rentabilidade = owner ? computeOwnerRentabilidade(repasses, imoveis, owner) : null;
   const [yr, mo] = selectedMes.split("-").map(Number);
   const diasNoMes = new Date(yr, mo, 0).getDate();
   const perDay = kpis && kpis.receitaBruta > 0 ? Math.round(kpis.receitaBruta / diasNoMes) : 0;
@@ -324,7 +324,39 @@ export default function ProprietarioDashboard() {
     );
   }
 
-  if (!owner || !kpis || !forecast) return null;
+  if (!owner) {
+    return (
+      <div className="flex flex-col flex-1 items-center justify-center gap-3 text-center px-6">
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
+          <Building2 className="h-7 w-7 text-muted-foreground/50" />
+        </div>
+        <p className="text-sm font-medium text-foreground">Conta não encontrada</p>
+        <p className="text-xs text-muted-foreground max-w-xs">
+          Não foi possível carregar os dados do seu perfil. Tente sair e entrar novamente.
+        </p>
+      </div>
+    );
+  }
+
+  if (!kpis || !forecast) {
+    return (
+      <div className="flex flex-col flex-1 items-center justify-center gap-3 text-center px-6">
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
+          <Building2 className="h-7 w-7 text-muted-foreground/50" />
+        </div>
+        <p className="text-sm font-medium text-foreground">
+          {owner.imoveisIds.length === 0
+            ? "Nenhum imóvel associado"
+            : "Sem dados disponíveis"}
+        </p>
+        <p className="text-xs text-muted-foreground max-w-xs">
+          {owner.imoveisIds.length === 0
+            ? "A gestora ainda não associou imóveis à sua conta. Em breve estará tudo disponível."
+            : "Os dados do seu painel estarão disponíveis após o primeiro fecho mensal."}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1">
@@ -399,8 +431,10 @@ export default function ProprietarioDashboard() {
                 <span className="text-[11px] font-semibold text-foreground">{fmt(kpis.avgADR)}</span>
               </div>
               <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
-                <span className="text-[11px] text-muted-foreground">rentabilidade</span>
-                <span className="text-[11px] font-semibold text-emerald-600">{rentabilidade}% a.a.</span>
+                <span className="text-[11px] text-muted-foreground">rentabilidade a.a.</span>
+                <span className="text-[11px] font-semibold text-emerald-600">
+                  {rentabilidade !== null ? `${rentabilidade}%` : "—"}
+                </span>
               </div>
               <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
                 <Building2 className="h-3 w-3 text-muted-foreground" />
@@ -541,8 +575,10 @@ export default function ProprietarioDashboard() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">Conta</span>
-                    <span className="text-xs font-medium text-foreground text-right max-w-[180px] truncate">
-                      {nextRepasse.contaBancaria}
+                    <span className="text-xs font-medium text-foreground text-right max-w-[180px] truncate font-mono tracking-wide">
+                      {nextRepasse.contaBancaria
+                        ? `•••• ${nextRepasse.contaBancaria.replace(/\s/g, "").slice(-4)}`
+                        : "—"}
                     </span>
                   </div>
                 </div>

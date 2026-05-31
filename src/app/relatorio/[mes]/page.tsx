@@ -36,7 +36,7 @@ import {
   computeOwnerNextRepasse,
   computeOwnerUpcomingReservations,
   computeMonthDelta,
-  getOwnerRentabilidade,
+  computeOwnerRentabilidade,
 } from "@/lib/owner-data";
 import {
   fetchProprietarios,
@@ -155,7 +155,9 @@ export default function RelatorioPage() {
     () => owner ? computeOwnerUpcomingReservations(reservas, imoveis, owner, 6) : [],
     [reservas, imoveis, owner]
   );
-  const rentabilidade = owner ? getOwnerRentabilidade(owner.id) : 8;
+  const rentabilidade = (owner && repasses.length > 0 && imoveis.length > 0)
+    ? computeOwnerRentabilidade(repasses, imoveis, owner)
+    : null;
 
   const [yr, mo] = mes.split("-").map(Number);
   const diasNoMes = new Date(yr, mo, 0).getDate();
@@ -170,7 +172,19 @@ export default function RelatorioPage() {
     );
   }
 
-  if (!owner || !kpis) return null;
+  if (!owner || !kpis) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white">
+        <div className="flex flex-col items-center gap-3 text-center px-6">
+          <Building2 className="h-8 w-8 text-gray-300" />
+          <p className="text-sm font-medium text-gray-700">Relatório não disponível</p>
+          <p className="text-xs text-gray-400 max-w-xs">
+            Não foi possível gerar o relatório para este período. Verifique se há dados disponíveis.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const totalDespesas = dre
     .filter((d) => d.tipo === "despesa")
@@ -285,8 +299,8 @@ export default function RelatorioPage() {
                 <span className="font-semibold">{fmt(perDay)}</span>
               </div>
               <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs">
-                <span className="text-emerald-100">rentabilidade</span>
-                <span className="font-semibold">{rentabilidade}% a.a.</span>
+                <span className="text-emerald-100">rentabilidade a.a.</span>
+                <span className="font-semibold">{rentabilidade !== null ? `${rentabilidade}%` : "—"}</span>
               </div>
               <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs">
                 <Building2 className="h-3 w-3 text-emerald-200" />

@@ -274,3 +274,7 @@ CREATE INDEX IF NOT EXISTS idx_documentos_proprietario ON documentos(proprietari
 -- UPDATE admins      SET senha = '$2b$12$HASH_AQUI' WHERE email = 'admin@hostly.local';
 -- UPDATE proprietarios SET senha = '$2b$12$HASH_AQUI' WHERE email = 'prop1@hostly.local';
 -- UPDATE proprietarios SET senha = '$2b$12$HASH_AQUI' WHERE email = 'prop2@hostly.local';
+
+-- ─── Migração valor_imovel (para rentabilidade) ───────────────
+-- Permite calcular rentabilidade anual: repasse 12m ÷ valor_imovel × 100
+ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS valor_imovel NUMERIC(12,2);

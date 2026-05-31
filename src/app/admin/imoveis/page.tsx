@@ -485,6 +485,10 @@ function ImovelDetail({
           <span className="text-[12.5px] font-medium text-foreground">{imovel.diaria != null ? fmt(imovel.diaria) : "—"}</span>
         </div>
         <div className="flex items-center justify-between px-4 py-2.5">
+          <span className="text-[12.5px] text-muted-foreground">Valor do imóvel</span>
+          <span className="text-[12.5px] font-medium text-foreground">{imovel.valorImovel != null ? fmt(imovel.valorImovel) : "—"}</span>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5">
           <span className="text-[12.5px] text-muted-foreground">Total de reservas</span>
           <span className="text-[12.5px] font-medium text-foreground">{imovel.totalReservas}</span>
         </div>

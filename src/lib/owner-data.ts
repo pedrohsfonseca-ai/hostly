@@ -26,10 +26,26 @@ export function proximoMesLabel(key: string) {
   return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 }
 
-/* ─── Rentabilidade (configurável por proprietário) ─────────── */
-const RENTABILIDADE_DEFAULTS = 8.0
-export function getOwnerRentabilidade(_ownerId: string): number {
-  return RENTABILIDADE_DEFAULTS
+/* ─── Rentabilidade anual ────────────────────────────────────── */
+// Calcula: (repasse dos últimos 12 meses) ÷ (valor total dos imóveis) × 100
+// Retorna null se nenhum imóvel tem valor cadastrado
+export function computeOwnerRentabilidade(
+  repasses: RepasseRow[],
+  imoveis: ImoveiRow[],
+  owner: ProprietarioRow
+): number | null {
+  const totalValor = owner.imoveisIds
+    .map((id) => imoveis.find((im) => im.id === id)?.valorImovel ?? 0)
+    .reduce((s, v) => s + v, 0)
+
+  if (totalValor === 0) return null
+
+  const last12 = getLastNMonths(12).map((m) => m.key)
+  const repasse12m = repasses
+    .filter((r) => owner.imoveisIds.includes(r.imovelId) && last12.includes(r.mes))
+    .reduce((s, r) => s + r.repasse, 0)
+
+  return parseFloat(((repasse12m / totalValor) * 100).toFixed(1))
 }
 
 /* ─── computeOwnerKPIs ───────────────────────────────────────── */
@@ -48,15 +64,16 @@ export function computeOwnerKPIs(
   const repasse = ownerRepasses.reduce((s, r) => s + r.repasse, 0)
   const noitesOcupadas = ownerRepasses.reduce((s, r) => s + r.noitesOcupadas, 0)
 
+  // Ocupação: média ponderada — só considera imóveis com dados no mês
+  const repasesComDados = ownerRepasses.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
+  const totalDiasDisponiveis = repasesComDados.length * 30 // ~30 dias por imóvel
   const avgOccupancy =
-    ownerRepasses.length > 0
-      ? Math.round(ownerRepasses.reduce((s, r) => s + r.ocupacao, 0) / ownerRepasses.length)
+    totalDiasDisponiveis > 0
+      ? Math.min(100, Math.round((noitesOcupadas / totalDiasDisponiveis) * 100))
       : 0
 
-  const avgADR =
-    ownerRepasses.length > 0
-      ? Math.round(ownerRepasses.reduce((s, r) => s + r.adr, 0) / ownerRepasses.length)
-      : 0
+  // ADR: receita total ÷ noites ocupadas (não média de ADRs)
+  const avgADR = noitesOcupadas > 0 ? Math.round(receitaBruta / noitesOcupadas) : 0
 
   const avgRevPAR = avgADR > 0 ? Math.round(avgADR * (avgOccupancy / 100)) : 0
   const vacancia = 100 - avgOccupancy
@@ -88,14 +105,11 @@ export function computeOwnerHistory(
       )
       const bruto = reps.reduce((s, r) => s + r.receitaBruta, 0)
       const rep = reps.reduce((s, r) => s + r.repasse, 0)
-      const ocupacao =
-        reps.length > 0
-          ? Math.round(reps.reduce((s, r) => s + r.ocupacao, 0) / reps.length)
-          : 0
-      const adr =
-        reps.length > 0
-          ? Math.round(reps.reduce((s, r) => s + r.adr, 0) / reps.length)
-          : 0
+      const noites = reps.reduce((s, r) => s + r.noitesOcupadas, 0)
+      const repsComDados = reps.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
+      const totalDias = repsComDados.length * 30
+      const ocupacao = totalDias > 0 ? Math.min(100, Math.round((noites / totalDias) * 100)) : 0
+      const adr = noites > 0 ? Math.round(bruto / noites) : 0
       return {
         mes: m.label.split('/')[0], // ex: "abr"
         mesValue: m.key,
@@ -168,18 +182,21 @@ export function computeOwnerForecast(
     (r) => owner.imoveisIds.includes(r.imovelId) && r.mes === prevKey
   )
   const prevBruto = prevRepasses.reduce((s, r) => s + r.receitaBruta, 0)
-  const previstoTotal = Math.round((prevBruto || valorConfirmado + valorPendente) * 1.1)
+  const baseValue = prevBruto || valorConfirmado + valorPendente || 0
+  const previstoTotal = baseValue > 0 ? Math.round(baseValue * 1.1) : 0
 
-  const prevOccupancy =
-    prevRepasses.length > 0
-      ? Math.round(prevRepasses.reduce((s, r) => s + r.ocupacao, 0) / prevRepasses.length)
-      : 0
+  const prevNoites = prevRepasses.reduce((s, r) => s + r.noitesOcupadas, 0)
+  const prevRepsComDados = prevRepasses.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
+  const prevTotalDias = prevRepsComDados.length * 30
+  const prevOccupancy = prevTotalDias > 0
+    ? Math.min(100, Math.round((prevNoites / prevTotalDias) * 100))
+    : 0
 
   return {
     previstoTotal,
-    confirmadas: valorConfirmado || Math.round(previstoTotal * 0.7),
-    pendentes: valorPendente || Math.round(previstoTotal * 0.3),
-    ocupacaoEstimada: Math.min(prevOccupancy + 5, 95),
+    confirmadas: valorConfirmado || (previstoTotal > 0 ? Math.round(previstoTotal * 0.7) : 0),
+    pendentes: valorPendente || (previstoTotal > 0 ? Math.round(previstoTotal * 0.3) : 0),
+    ocupacaoEstimada: Math.max(0, Math.min(100, prevOccupancy + 5)),
   }
 }
 

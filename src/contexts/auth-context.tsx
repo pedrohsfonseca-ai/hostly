@@ -13,23 +13,31 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-const STORAGE_KEY = "hostly_owner_id";
+const STORAGE_KEY   = "hostly_owner_id";
+const EXPIRY_KEY    = "hostly_owner_expiry";
+const SESSION_MS    = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentOwner, setCurrentOwner] = useState<ProprietarioRow | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  // On mount, re-validate stored session against Supabase
   useEffect(() => {
     const storedData = localStorage.getItem(STORAGE_KEY);
-    if (storedData) {
+    const expiry     = localStorage.getItem(EXPIRY_KEY);
+    const valid      = storedData && expiry && Date.now() < parseInt(expiry, 10);
+    if (valid) {
       try {
-        const parsed: ProprietarioRow = JSON.parse(storedData);
+        const parsed: ProprietarioRow = JSON.parse(storedData!);
         if (parsed?.id) setCurrentOwner(parsed);
       } catch {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(EXPIRY_KEY);
       }
+    } else {
+      // Sessão expirada ou inexistente — limpa silenciosamente
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(EXPIRY_KEY);
     }
     setIsLoading(false);
   }, []);
@@ -39,12 +47,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!owner) return false;
     setCurrentOwner(owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(owner));
+    localStorage.setItem(EXPIRY_KEY, String(Date.now() + SESSION_MS));
     return true;
   }, []);
 
   const logout = useCallback(() => {
     setCurrentOwner(null);
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(EXPIRY_KEY);
     router.push("/login");
   }, [router]);
 

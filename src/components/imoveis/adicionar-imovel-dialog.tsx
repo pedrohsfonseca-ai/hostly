@@ -24,6 +24,7 @@ type FormState = {
   status: string;
   plataformas: string[];
   diaria: string;
+  valorImovel: string;
   foto: string;
 };
 
@@ -35,6 +36,7 @@ const EMPTY: FormState = {
   status: "disponivel",
   plataformas: ["Airbnb"],
   diaria: "",
+  valorImovel: "",
   foto: "",
 };
 
@@ -80,7 +82,8 @@ export function AdicionarImovelDialog({
         plataformas:    imovel.plataformas?.length
                           ? imovel.plataformas
                           : imovel.plataforma ? [imovel.plataforma] : [],
-        diaria:         imovel.diaria != null ? String(imovel.diaria) : "",
+        diaria:         imovel.diaria      != null ? String(imovel.diaria)      : "",
+        valorImovel:    imovel.valorImovel != null ? String(imovel.valorImovel) : "",
         foto:           imovel.foto ?? "",
       });
     } else {
@@ -125,7 +128,8 @@ export function AdicionarImovelDialog({
         status:          form.status,
         plataforma:      form.plataformas[0] ?? null, // backwards compat
         plataformas:     form.plataformas,
-        diaria:          form.diaria ? parseFloat(form.diaria) : null,
+        diaria:          form.diaria      ? parseFloat(form.diaria)      : null,
+        valor_imovel:    form.valorImovel ? parseFloat(form.valorImovel) : null,
         foto:            form.foto.trim() || null,
       };
 
@@ -247,15 +251,26 @@ export function AdicionarImovelDialog({
             </Select>
           </div>
 
-          {/* Diária */}
-          <div className="space-y-1.5">
-            <Label className="text-xs">Diária média (R$)</Label>
-            <Input
-              type="number" min="0" step="0.01"
-              className="h-9 text-sm" placeholder="0,00"
-              value={form.diaria}
-              onChange={(e) => setField("diaria", e.target.value)}
-            />
+          {/* Diária + Valor Imóvel */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Diária média (R$)</Label>
+              <Input
+                type="number" min="0" step="0.01"
+                className="h-9 text-sm" placeholder="0,00"
+                value={form.diaria}
+                onChange={(e) => setField("diaria", e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Valor do imóvel (R$)</Label>
+              <Input
+                type="number" min="0" step="1000"
+                className="h-9 text-sm" placeholder="Ex: 350000"
+                value={form.valorImovel}
+                onChange={(e) => setField("valorImovel", e.target.value)}
+              />
+            </div>
           </div>
 
           {/* Foto URL */}

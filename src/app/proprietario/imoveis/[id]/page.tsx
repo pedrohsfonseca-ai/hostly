@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft, Building2, Star, BedDouble, DollarSign,
   TrendingUp, CalendarDays, MapPin, ChevronDown,
-  CheckCircle2, Clock, XCircle,
+  CheckCircle2, Clock, XCircle, BarChart2,
 } from "lucide-react";
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, Tooltip,
@@ -287,15 +287,15 @@ export default function ImovelDetailPage() {
         {/* ── KPIs ── */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {([
-            { label: "Receita do Mês", value: monthKpis.receita > 0 ? fmt(monthKpis.receita) : "—", Icon: DollarSign, accent: false },
+            { label: "Receita do Mês", value: fmt(monthKpis.receita), Icon: DollarSign, accent: false },
             {
               label: "Ocupação",
-              value: monthKpis.ocupacao > 0 ? `${monthKpis.ocupacao}%` : "—",
+              value: `${monthKpis.ocupacao}%`,
               Icon: BedDouble,
               accent: monthKpis.ocupacao >= 75 ? "emerald" : monthKpis.ocupacao >= 50 ? "amber" : false,
             },
-            { label: "Diária Média", value: monthKpis.adr > 0 ? fmt(monthKpis.adr) : "—", Icon: TrendingUp, accent: false },
-            { label: "Noites Ocupadas", value: monthKpis.nights > 0 ? `${monthKpis.nights}` : "—", Icon: CalendarDays, accent: false },
+            { label: "Diária Média", value: monthKpis.adr > 0 ? fmt(monthKpis.adr) : "R$ 0", Icon: TrendingUp, accent: false },
+            { label: "Noites Ocupadas", value: `${monthKpis.nights}`, Icon: CalendarDays, accent: false },
           ] as const).map(({ label, value, Icon, accent }) => (
             <div key={label} className="rounded-xl border border-border bg-background p-4">
               <div className="flex items-center gap-1.5 mb-2">
@@ -372,6 +372,12 @@ export default function ImovelDetailPage() {
               </div>
             </div>
           </div>
+          {chartData.every((d) => d.receita === 0 && d.ocupacao === 0) ? (
+            <div className="flex flex-col items-center justify-center h-[180px] gap-2">
+              <BarChart2 className="h-6 w-6 text-muted-foreground/30" />
+              <p className="text-[12px] text-muted-foreground">Sem dados de desempenho neste período</p>
+            </div>
+          ) : (
           <div className="p-4">
             <ResponsiveContainer width="100%" height={180}>
               <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
@@ -416,6 +422,7 @@ export default function ImovelDetailPage() {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
+          )}
         </div>
 
       </main>
