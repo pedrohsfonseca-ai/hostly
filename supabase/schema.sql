@@ -48,12 +48,13 @@ CREATE TABLE IF NOT EXISTS reservas (
   hospede TEXT NOT NULL,
   checkin DATE NOT NULL,
   checkout DATE NOT NULL,
-  valor NUMERIC(10,2),
+  valor NUMERIC(10,2) NOT NULL DEFAULT 0,
   plataforma TEXT CHECK (plataforma IN ('Airbnb', 'Booking', 'Direto')),
   status TEXT CHECK (status IN ('confirmada', 'em_andamento', 'pendente', 'cancelada', 'concluida')) DEFAULT 'confirmada',
   pagamento TEXT CHECK (pagamento IN ('recebido', 'pendente', 'atrasado')) DEFAULT 'pendente',
   avaliacao NUMERIC(2,1),
-  created_at TIMESTAMPTZ DEFAULT now()
+  created_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT chk_checkout_after_checkin CHECK (checkout > checkin)
 );
 
 -- 4. Despesas
@@ -228,3 +229,10 @@ ALTER TABLE watch_calendar_days ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow all watch_concorrentes"  ON watch_concorrentes  FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow all watch_snapshots"     ON watch_snapshots     FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow all watch_calendar_days" ON watch_calendar_days FOR ALL USING (true) WITH CHECK (true);
+
+-- ─── Migração constraints reservas (Fase 3) ──────────────────
+-- Executar no Supabase SQL Editor em instalações existentes:
+-- UPDATE reservas SET valor = 0 WHERE valor IS NULL;
+-- ALTER TABLE reservas ALTER COLUMN valor SET NOT NULL;
+-- ALTER TABLE reservas ALTER COLUMN valor SET DEFAULT 0;
+-- ALTER TABLE reservas ADD CONSTRAINT chk_checkout_after_checkin CHECK (checkout > checkin);
