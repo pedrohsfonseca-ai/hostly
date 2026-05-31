@@ -34,9 +34,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ThemeToggleItems } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
+import { ValoraLogo } from "@/components/brand/valora-logo";
 import { useAdminAuth } from "@/contexts/admin-auth-context";
 
 const navOperacao = [
@@ -121,15 +125,8 @@ export function AppSidebar() {
   return (
     <Sidebar className="border-r border-sidebar-border bg-sidebar">
       {/* Logo */}
-      <SidebarHeader className="px-4 py-[18px] border-b border-sidebar-border">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground">
-            <Building2 className="h-[14px] w-[14px] text-background" />
-          </div>
-          <span className="text-[15px] font-semibold tracking-tight text-foreground">
-            Hostly
-          </span>
-        </div>
+      <SidebarHeader className="px-4 py-[20px] border-b border-sidebar-border">
+        <ValoraLogo size={20} className="text-sidebar-foreground" />
       </SidebarHeader>
 
       <SidebarContent className="px-2 py-3 flex flex-col gap-0">
@@ -190,6 +187,11 @@ export function AppSidebar() {
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
+            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60">
+              Tema
+            </DropdownMenuLabel>
+            <ThemeToggleItems />
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               className="gap-2 text-destructive focus:text-destructive"
               onSelect={adminLogout}

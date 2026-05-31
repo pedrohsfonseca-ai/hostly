@@ -27,9 +27,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ThemeToggleItems } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
+import { ValoraLogo } from "@/components/brand/valora-logo";
 import { useAuth } from "@/contexts/auth-context";
 
 const navOwner = [
@@ -49,18 +53,11 @@ export function OwnerSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="px-4 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
-            <Building2 className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold tracking-tight text-foreground">
-              Hostly
-            </span>
-            <span className="text-[10px] text-muted-foreground">
-              Área do Proprietário
-            </span>
-          </div>
+        <div className="flex flex-col gap-1">
+          <ValoraLogo size={19} className="text-sidebar-foreground" />
+          <span className="text-[10px] text-muted-foreground tracking-wide pl-[2px]">
+            Área do Proprietário
+          </span>
         </div>
       </SidebarHeader>
 
@@ -113,6 +110,11 @@ export function OwnerSidebar() {
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
+            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60">
+              Tema
+            </DropdownMenuLabel>
+            <ThemeToggleItems />
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               className="gap-2 text-destructive focus:text-destructive"
               onSelect={logout}

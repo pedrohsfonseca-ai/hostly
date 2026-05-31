@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
+import { ValoraLogo } from "@/components/brand/valora-logo";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,14 +38,9 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
       <div className="w-full max-w-sm">
         {/* Branding */}
-        <div className="mb-8 flex flex-col items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-foreground">
-            <Building2 className="h-5 w-5 text-background" />
-          </div>
-          <div className="text-center">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">Hostly</h1>
-            <p className="text-xs text-muted-foreground">Painel de Gestão</p>
-          </div>
+        <div className="mb-8 flex flex-col items-center gap-3">
+          <ValoraLogo size={28} className="text-foreground" />
+          <p className="text-xs text-muted-foreground tracking-wide">Painel de Gestão</p>
         </div>
 
         {/* Form */}
@@ -60,7 +56,7 @@ export default function AdminLoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="admin@hostly.com"
+                  placeholder="admin@valora.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
