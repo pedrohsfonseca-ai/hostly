@@ -1,17 +1,22 @@
 -- ============================================================
--- HOSTLY — Seed Data
+-- HOSTLY — Seed Data (desenvolvimento)
 -- Execute no SQL Editor do Supabase após rodar schema.sql
+--
+-- ATENÇÃO: As senhas são placeholders bcrypt.
+-- Gerar hashes reais com: node scripts/gen-hashes.mjs
+-- Ver Fase 5 do plano de implementação.
+-- Nunca commitar este ficheiro com senhas ou emails reais.
 -- ============================================================
 
 -- ─── Admins ─────────────────────────────────────────────────
 INSERT INTO admins (nome, email, senha) VALUES
-  ('Pedro Fonseca', 'pedrohsfonseca@gmail.com', 'airbnb123@')
+  ('Admin Hostly', 'admin@hostly.local', 'PLACEHOLDER_HASH_ADMIN')
 ON CONFLICT DO NOTHING;
 
 -- ─── Proprietários ──────────────────────────────────────────
 INSERT INTO proprietarios (id, nome, email, telefone, taxa_gestora, conta_bancaria, senha) VALUES
-  ('a1b2c3d4-0000-0000-0000-000000000001', 'Pedro Fonseca',  'pedro@email.com',  '+351 912 345 678', 20, 'PT50 0002 0123 1234 5678 9015 4', 'pedro123'),
-  ('a1b2c3d4-0000-0000-0000-000000000002', 'Maria Silva',    'maria@email.com',  '+351 965 432 100', 18, 'PT50 0010 0000 2765 4321 0001 2', 'maria123')
+  ('a1b2c3d4-0000-0000-0000-000000000001', 'Proprietário Demo 1', 'prop1@hostly.local', '+351 900 000 001', 20, 'PT50 0000 0000 0000 0000 0000 0', 'PLACEHOLDER_HASH_PROP1'),
+  ('a1b2c3d4-0000-0000-0000-000000000002', 'Proprietário Demo 2', 'prop2@hostly.local', '+351 900 000 002', 18, 'PT50 0000 0000 0000 0000 0000 1', 'PLACEHOLDER_HASH_PROP2')
 ON CONFLICT DO NOTHING;
 
 -- ─── Imóveis ────────────────────────────────────────────────
