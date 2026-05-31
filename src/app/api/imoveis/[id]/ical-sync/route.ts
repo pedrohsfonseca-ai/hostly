@@ -27,9 +27,14 @@ function parseDate(raw: string): string {
   return s;
 }
 
+function unfold(text: string): string {
+  // RFC 5545 §3.1: long lines are folded with CRLF + whitespace — unfold them first
+  return text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "");
+}
+
 function parseIcal(text: string): ICalEvent[] {
   const events: ICalEvent[] = [];
-  const blocks = text.split("BEGIN:VEVENT");
+  const blocks = unfold(text).split("BEGIN:VEVENT");
   blocks.shift(); // drop everything before first VEVENT
 
   for (const block of blocks) {

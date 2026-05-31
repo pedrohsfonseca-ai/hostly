@@ -10,20 +10,7 @@ import { isAirbnbConnected } from "@/lib/integration-config";
 import { getListings, getReservations, getThreads } from "@/lib/airbnb-api";
 import { supabase } from "@/lib/supabase";
 import { reservas, conversas } from "@/lib/mock-data";
-
-// ─── Normalisers ──────────────────────────────────────────────────────────────
-
-function normaliseStatus(
-  status: string
-): "confirmada" | "em_andamento" | "pendente" | "cancelada" | "concluida" {
-  switch (status) {
-    case "accept":      return "confirmada";
-    case "pending":     return "pendente";
-    case "cancelled":
-    case "timedout":    return "cancelada";
-    default:            return "confirmada";
-  }
-}
+import { normaliseAirbnbStatus } from "@/lib/airbnb-utils";
 
 // ─── Persist helpers ──────────────────────────────────────────────────────────
 
@@ -64,7 +51,7 @@ async function persistReservations(
         checkout:   r.end_date,
         valor:      r.total_price.amount,
         plataforma: "Airbnb" as const,
-        status:     normaliseStatus(r.status),
+        status:     normaliseAirbnbStatus(r.status),
         pagamento:  "pendente" as const,
       };
     })
@@ -154,7 +141,7 @@ export async function POST() {
           (new Date(r.end_date).getTime() - new Date(r.start_date).getTime()) / 86400000
         ),
         valor:       r.total_price.amount,
-        status:      normaliseStatus(r.status),
+        status:      normaliseAirbnbStatus(r.status),
         plataforma:  "Airbnb" as const,
         hospedes:    r.number_of_guests,
       }))
@@ -189,8 +176,6 @@ export async function POST() {
         errors.push(`Mensagens: ${threadsResult.error}`);
         return [];
       })();
-
-  process.env.AIRBNB_LAST_SYNC = new Date().toISOString();
 
   return NextResponse.json({
     source: "airbnb",

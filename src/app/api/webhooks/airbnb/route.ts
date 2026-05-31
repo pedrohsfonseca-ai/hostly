@@ -13,23 +13,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyWebhookSignature, getReservation } from "@/lib/airbnb-api";
 import { supabase } from "@/lib/supabase";
+import { normaliseAirbnbStatus } from "@/lib/airbnb-utils";
 
 interface AirbnbWebhookEvent {
   type: string;
   created_at: string;
   data: Record<string, unknown>;
-}
-
-function normaliseStatus(
-  status: string
-): "confirmada" | "em_andamento" | "pendente" | "cancelada" | "concluida" {
-  switch (status) {
-    case "accept":   return "confirmada";
-    case "pending":  return "pendente";
-    case "cancelled":
-    case "timedout": return "cancelada";
-    default:         return "confirmada";
-  }
 }
 
 async function upsertReservation(confirmationCode: string) {
@@ -63,7 +52,7 @@ async function upsertReservation(confirmationCode: string) {
       checkout:   r.end_date,
       valor:      r.total_price.amount,
       plataforma: "Airbnb",
-      status:     normaliseStatus(r.status),
+      status:     normaliseAirbnbStatus(r.status),
       pagamento:  "pendente",
     },
     { onConflict: "airbnb_confirmation_code", ignoreDuplicates: false }
