@@ -9,7 +9,19 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-inter);
+  --font-heading: var(--font-montserrat);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-text-tertiary: var(--text-tertiary);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,97 +61,127 @@
 }
 
 :root {
-  /* Pure white canvas */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.09 0.006 265);
+  /* Valora — Light (cream / private banking) */
+  --background: #FAF6F1;
+  --foreground: #2B1D15;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.09 0.006 265);
+  --card: #FFFDF9;
+  --card-foreground: #2B1D15;
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.09 0.006 265);
+  --popover: #FFFDF9;
+  --popover-foreground: #2B1D15;
 
-  /* Primary: black — enterprise pill buttons */
-  --primary: oklch(0.09 0.006 265);
-  --primary-foreground: oklch(1 0 0);
+  /* Primary: marrom profundo — pill buttons */
+  --primary: #453021;
+  --primary-foreground: #F5F5F5;
 
-  --secondary: oklch(0.96 0.003 255);
-  --secondary-foreground: oklch(0.09 0.006 265);
+  --secondary: #F3E9DF;
+  --secondary-foreground: #453021;
 
-  --muted: oklch(0.96 0.003 255);
-  --muted-foreground: oklch(0.50 0.012 255);
+  --muted: #F3E9DF;
+  --muted-foreground: #7A6A5D;
 
-  --accent: oklch(0.94 0.004 255);
-  --accent-foreground: oklch(0.09 0.006 265);
+  /* Accent = hover neutro warm (não a bege da marca) */
+  --accent: #EFE4DA;
+  --accent-foreground: #453021;
 
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #A65B4B;
 
-  --border: oklch(0.91 0.004 255);
-  --input: oklch(0.91 0.004 255);
-  --ring: oklch(0.09 0.006 265);
+  --border: #E9DDD2;
+  --input: #E9DDD2;
+  --ring: #DBAB87;
 
-  /* Charts — matching Logistics palette */
-  --chart-1: oklch(0.52 0.17 160);    /* teal / verde */
-  --chart-2: oklch(0.72 0.16 85);     /* amber / dourado */
-  --chart-3: oklch(0.55 0.18 250);    /* azul */
-  --chart-4: oklch(0.09 0.006 265);   /* preto */
-  --chart-5: oklch(0.60 0.18 330);    /* roxo */
+  /* Bege da marca + tokens semânticos */
+  --highlight: #DBAB87;
+  --highlight-foreground: #453021;
+  --highlight-soft: #F4E1D2;
+  --success: #6F8A5B;
+  --success-soft: #E9F0E4;
+  --warning: #C28A3D;
+  --warning-soft: #F7E8D0;
+  --danger: #A65B4B;
+  --danger-soft: #F3DDD8;
+  --info: #6F7F8F;
+  --info-soft: #E5E9ED;
+  --text-tertiary: #A39183;
 
-  --radius: 0.5rem;
+  /* Charts — marrom + bege discreto */
+  --chart-1: #453021;
+  --chart-2: #DBAB87;
+  --chart-3: #6F7F8F;
+  --chart-4: #7A6A5D;
+  --chart-5: #A65B4B;
 
-  /* Sidebar: levemente acinzentado */
-  --sidebar: oklch(0.975 0.002 255);
-  --sidebar-foreground: oklch(0.09 0.006 265);
-  --sidebar-primary: oklch(0.09 0.006 265);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.91 0.004 255);
-  --sidebar-accent-foreground: oklch(0.09 0.006 265);
-  --sidebar-border: oklch(0.90 0.004 255);
-  --sidebar-ring: oklch(0.09 0.006 265);
+  --radius: 1rem;
+
+  /* Sidebar: cream */
+  --sidebar: #FAF6F1;
+  --sidebar-foreground: #453021;
+  --sidebar-primary: #453021;
+  --sidebar-primary-foreground: #F5F5F5;
+  --sidebar-accent: #EAD9CA;
+  --sidebar-accent-foreground: #453021;
+  --sidebar-border: #E9DDD2;
+  --sidebar-ring: #DBAB87;
 }
 
 .dark {
-  --background: oklch(0.10 0.008 265);
-  --foreground: oklch(0.94 0.005 255);
+  /* Valora — Dark (marrom profundo / executivo) */
+  --background: #2B1D15;
+  --foreground: #F5F5F5;
 
-  --card: oklch(0.14 0.008 265);
-  --card-foreground: oklch(0.94 0.005 255);
+  --card: #35251B;
+  --card-foreground: #F5F5F5;
 
-  --popover: oklch(0.14 0.008 265);
-  --popover-foreground: oklch(0.94 0.005 255);
+  --popover: #3D2B20;
+  --popover-foreground: #F5F5F5;
 
-  --primary: oklch(0.94 0.005 255);
-  --primary-foreground: oklch(0.09 0.006 265);
+  /* Primary vira bege no dark (botão bege + texto marrom) */
+  --primary: #DBAB87;
+  --primary-foreground: #453021;
 
-  --secondary: oklch(0.18 0.008 265);
-  --secondary-foreground: oklch(0.94 0.005 255);
+  --secondary: #3D2B20;
+  --secondary-foreground: #F5F5F5;
 
-  --muted: oklch(0.18 0.006 265);
-  --muted-foreground: oklch(0.58 0.012 255);
+  --muted: #3D2B20;
+  --muted-foreground: #C7B7AA;
 
-  --accent: oklch(0.20 0.008 265);
-  --accent-foreground: oklch(0.94 0.005 255);
+  --accent: #3D2B20;
+  --accent-foreground: #F5F5F5;
 
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: #D58C7A;
 
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 11%);
-  --ring: oklch(0.94 0.005 255);
+  --border: #5E4534;
+  --input: #5E4534;
+  --ring: #DBAB87;
 
-  --chart-1: oklch(0.62 0.17 160);
-  --chart-2: oklch(0.82 0.16 85);
-  --chart-3: oklch(0.65 0.18 250);
-  --chart-4: oklch(0.94 0.005 255);
-  --chart-5: oklch(0.70 0.18 330);
+  --highlight: #DBAB87;
+  --highlight-foreground: #453021;
+  --highlight-soft: #4A3528;
+  --success: #A8C08F;
+  --success-soft: #3D4A32;
+  --warning: #E0B56F;
+  --warning-soft: #4D3922;
+  --danger: #D58C7A;
+  --danger-soft: #4F2F2A;
+  --info: #AAB6C2;
+  --info-soft: #35404A;
+  --text-tertiary: #9E8978;
 
-  --sidebar: oklch(0.13 0.008 265);
-  --sidebar-foreground: oklch(0.88 0.006 255);
-  --sidebar-primary: oklch(0.94 0.005 255);
-  --sidebar-primary-foreground: oklch(0.09 0.006 265);
-  --sidebar-accent: oklch(0.20 0.008 265);
-  --sidebar-accent-foreground: oklch(0.88 0.006 255);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.94 0.005 255);
+  --chart-1: #DBAB87;
+  --chart-2: #F5F5F5;
+  --chart-3: #AAB6C2;
+  --chart-4: #C7B7AA;
+  --chart-5: #D58C7A;
+
+  --sidebar: #2B1D15;
+  --sidebar-foreground: #C7B7AA;
+  --sidebar-primary: #DBAB87;
+  --sidebar-primary-foreground: #453021;
+  --sidebar-accent: #4A3528;
+  --sidebar-accent-foreground: #DBAB87;
+  --sidebar-border: #5E4534;
+  --sidebar-ring: #DBAB87;
 }
 
 @layer base {
@@ -152,6 +194,23 @@
   html {
     @apply font-sans;
   }
+  h1, h2, h3 {
+    font-family: var(--font-heading), var(--font-inter), sans-serif;
+  }
+}
+
+/* Valora — sombras suaves */
+.shadow-card {
+  box-shadow: 0 8px 24px rgba(69, 48, 33, 0.04);
+}
+.dark .shadow-card {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.shadow-popover {
+  box-shadow: 0 16px 40px rgba(69, 48, 33, 0.10);
+}
+.dark .shadow-popover {
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
 }
 
 @media print {
