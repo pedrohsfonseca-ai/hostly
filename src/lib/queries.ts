@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import bcrypt from 'bcryptjs'
 
 /* ─── Helpers ──────────────────────────────────────────────── */
 function diffDays(a: string, b: string) {
@@ -87,12 +88,13 @@ export type ProprietarioRow = Awaited<ReturnType<typeof fetchProprietarios>>[num
 export async function fetchAdminByCredentials(email: string, senha: string) {
   const { data, error } = await supabase
     .from('admins')
-    .select('id, nome, email')
+    .select('id, nome, email, senha')
     .ilike('email', email.trim())
-    .eq('senha', senha)
     .limit(1)
   if (error || !data || data.length === 0) return null
   const a = data[0]
+  const ok = await bcrypt.compare(senha, (a.senha ?? '') as string)
+  if (!ok) return null
   return {
     id: a.id as string,
     nome: a.nome as string,
@@ -107,10 +109,11 @@ export async function fetchProprietarioByCredentials(email: string, senha: strin
     .from('proprietarios')
     .select('*, imoveis(id)')
     .ilike('email', email.trim())
-    .eq('senha', senha)
     .limit(1)
   if (error || !data || data.length === 0) return null
   const p = data[0]
+  const ok = await bcrypt.compare(senha, (p.senha ?? '') as string)
+  if (!ok) return null
   return {
     id: p.id as string,
     nome: p.nome as string,

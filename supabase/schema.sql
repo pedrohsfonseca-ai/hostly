@@ -236,3 +236,10 @@ CREATE POLICY "allow all watch_calendar_days" ON watch_calendar_days FOR ALL USI
 -- ALTER TABLE reservas ALTER COLUMN valor SET NOT NULL;
 -- ALTER TABLE reservas ALTER COLUMN valor SET DEFAULT 0;
 -- ALTER TABLE reservas ADD CONSTRAINT chk_checkout_after_checkin CHECK (checkout > checkin);
+
+-- ─── Migração bcrypt passwords (Fase 5) ──────────────────────
+-- Gerar hashes com: node -e "require('bcryptjs').hash('NOVA_SENHA', 12).then(console.log)"
+-- Depois substituir abaixo e executar no Supabase SQL Editor:
+-- UPDATE admins      SET senha = '$2b$12$HASH_AQUI' WHERE email = 'admin@hostly.local';
+-- UPDATE proprietarios SET senha = '$2b$12$HASH_AQUI' WHERE email = 'prop1@hostly.local';
+-- UPDATE proprietarios SET senha = '$2b$12$HASH_AQUI' WHERE email = 'prop2@hostly.local';

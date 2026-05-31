@@ -9,14 +9,15 @@
 -- ============================================================
 
 -- ─── Admins ─────────────────────────────────────────────────
+-- Senhas de demo (bcrypt cost 12): admin123 / prop1123 / prop2123
 INSERT INTO admins (nome, email, senha) VALUES
-  ('Admin Hostly', 'admin@hostly.local', 'PLACEHOLDER_HASH_ADMIN')
+  ('Admin Hostly', 'admin@hostly.local', '$2b$12$PweJk6Gfe6K9lW6YkrIljOrOa5eelEnZyjtjm9nU/qVZF9t1SWwe2')
 ON CONFLICT DO NOTHING;
 
 -- ─── Proprietários ──────────────────────────────────────────
 INSERT INTO proprietarios (id, nome, email, telefone, taxa_gestora, conta_bancaria, senha) VALUES
-  ('a1b2c3d4-0000-0000-0000-000000000001', 'Proprietário Demo 1', 'prop1@hostly.local', '+351 900 000 001', 20, 'PT50 0000 0000 0000 0000 0000 0', 'PLACEHOLDER_HASH_PROP1'),
-  ('a1b2c3d4-0000-0000-0000-000000000002', 'Proprietário Demo 2', 'prop2@hostly.local', '+351 900 000 002', 18, 'PT50 0000 0000 0000 0000 0000 1', 'PLACEHOLDER_HASH_PROP2')
+  ('a1b2c3d4-0000-0000-0000-000000000001', 'Proprietário Demo 1', 'prop1@hostly.local', '+351 900 000 001', 20, 'PT50 0000 0000 0000 0000 0000 0', '$2b$12$GNWWZx60JiZCKIg.Gtxxv.B/tdXmSM5bEdnJ53CmbA1A.iOFnsBFa'),
+  ('a1b2c3d4-0000-0000-0000-000000000002', 'Proprietário Demo 2', 'prop2@hostly.local', '+351 900 000 002', 18, 'PT50 0000 0000 0000 0000 0000 1', '$2b$12$q23TEck089yCtMNkOysJyugXhtvXUGN4uEyZY6fjwqXorEO1gQPkK')
 ON CONFLICT DO NOTHING;
 
 -- ─── Imóveis ────────────────────────────────────────────────
