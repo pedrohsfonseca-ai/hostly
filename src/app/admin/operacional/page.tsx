@@ -44,9 +44,9 @@ const TAB_LABELS: Record<Tab, string> = {
 
 /* ─── Platform config ─────────────────────────────────── */
 const plataformaCfg: Record<string, string> = {
-  Airbnb:  "bg-[#FF5A5F] text-white",
-  Booking: "bg-[#003580] text-white",
-  Direto:  "bg-foreground text-background",
+  Airbnb:  "bg-highlight-soft text-foreground border border-highlight/40",
+  Booking: "bg-info-soft text-foreground border border-info/40",
+  Direto:  "bg-muted text-muted-foreground border border-border",
 };
 
 /* ─── Categoria config ────────────────────────────────── */

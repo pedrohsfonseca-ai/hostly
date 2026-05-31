@@ -36,8 +36,8 @@ function deltaBadge(delta: number | null, suffix = "") {
 }
 
 const PLAT_CFG: Record<string, string> = {
-  Airbnb:  "bg-[#FF5A5F]/10 text-[#c0392b] border-[#FF5A5F]/30",
-  Booking: "bg-[#003580]/10 text-[#003580] border-[#003580]/30",
+  Airbnb:  "bg-highlight-soft text-foreground border-highlight/40",
+  Booking: "bg-info-soft text-foreground border-info/40",
 };
 
 /* ─── MetricCell ──────────────────────────────────────────── */

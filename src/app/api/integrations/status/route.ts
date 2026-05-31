@@ -69,8 +69,8 @@ export async function GET() {
     {
       id: "airbnb",
       name: "Airbnb",
-      logoColor: "#FF5A5F",
-      logoColorSecondary: "#E8605A",
+      logoColor: "var(--highlight)",
+      logoColorSecondary: "var(--highlight)",
       status: airbnbConnected ? "connected" : "disconnected",
       lastSync: airbnbConnected
         ? new Date(Date.now() - 5 * 60 * 1000).toISOString()
@@ -86,8 +86,8 @@ export async function GET() {
     {
       id: "booking",
       name: "Booking.com",
-      logoColor: "#003580",
-      logoColorSecondary: "#2A6DB5",
+      logoColor: "var(--info)",
+      logoColorSecondary: "var(--info)",
       status: bookingConnected ? "connected" : "disconnected",
       lastSync: bookingConnected
         ? new Date(Date.now() - 25 * 60 * 1000).toISOString()
@@ -103,7 +103,7 @@ export async function GET() {
     {
       id: "direto",
       name: "Reserva Direta",
-      logoColor: "#000000",
+      logoColor: "var(--primary)",
       status: "connected", // Always "connected" — built-in channel
       lastSync: new Date().toISOString(),
       listingCount: 5,

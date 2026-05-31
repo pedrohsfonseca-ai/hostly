@@ -18,6 +18,7 @@ import {
   Wifi, Home, Sparkles, Tag, Plus, ChevronDown,
 } from "lucide-react";
 import { NovaDespesaDialog } from "@/components/despesas/nova-despesa-dialog";
+import { plataformaChip } from "@/lib/platform";
 import {
   fetchImoveis, fetchReservas, fetchDespesas,
   computeHistoricoFinanceiro, computeImovelMetricas, getLastNMonths, today,
@@ -534,9 +535,7 @@ export default function FinanceiroPage() {
                               {im.plataforma && (
                                 <span className={cn(
                                   "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                                  im.plataforma === "Airbnb"
-                                    ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400"
-                                    : "border-info/30 bg-info-soft text-info"
+                                  plataformaChip(im.plataforma)
                                 )}>
                                   {im.plataforma}
                                 </span>

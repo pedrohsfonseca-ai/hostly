@@ -709,10 +709,10 @@ export default function ProprietarioDashboard() {
                     type="monotone"
                     dataKey="ocupacao"
                     name="Ocupação"
-                    stroke="#f59e0b"
+                    stroke="var(--color-chart-3)"
                     strokeWidth={2}
                     strokeDasharray="4 4"
-                    dot={{ r: 3, fill: "#f59e0b" }}
+                    dot={{ r: 3, fill: "var(--color-chart-3)" }}
                   />
                 </ComposedChart>
               </ResponsiveContainer>

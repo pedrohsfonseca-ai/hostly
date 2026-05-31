@@ -46,9 +46,9 @@ const statusCfg: Record<string, { label: string; className: string; dot: string 
 };
 
 const plataformaCfg: Record<string, string> = {
-  Airbnb:  "bg-[#FF5A5F] text-white border-transparent",
-  Booking: "bg-[#003580] text-white border-transparent",
-  Direto:  "bg-foreground text-background border-transparent",
+  Airbnb:  "bg-highlight-soft text-foreground border-highlight/40",
+  Booking: "bg-info-soft text-foreground border-info/40",
+  Direto:  "bg-muted text-muted-foreground border-border",
 };
 
 const pagamentoCfg: Record<string, { label: string; className: string }> = {
@@ -86,9 +86,9 @@ function datesInRange(checkin: string, checkout: string): Set<string> {
 }
 
 const PLATFORM_BLOCK: Record<string, { bg: string; badge: string }> = {
-  Airbnb:  { bg: "#E8605A", badge: "A" },
-  Booking: { bg: "#2A6DB5", badge: "B" },
-  Direto:  { bg: "#4B5563", badge: "D" },
+  Airbnb:  { bg: "var(--highlight)", badge: "A" },
+  Booking: { bg: "var(--info)", badge: "B" },
+  Direto:  { bg: "var(--muted-foreground)", badge: "D" },
 };
 
 /* ─── Reserva Detail Panel ─────────────────────────────── */

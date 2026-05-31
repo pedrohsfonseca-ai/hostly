@@ -56,9 +56,9 @@ const reservaStatusCfg: Record<string, string> = {
 };
 
 const plataformaCfg: Record<string, string> = {
-  Airbnb:  "bg-[#FF5A5F] text-white border-transparent",
-  Booking: "bg-[#003580] text-white border-transparent",
-  Direto:  "bg-[oklch(0.45_0.15_250)] text-white border-transparent",
+  Airbnb:  "bg-highlight-soft text-foreground border-highlight/40",
+  Booking: "bg-info-soft text-foreground border-info/40",
+  Direto:  "bg-muted text-muted-foreground border-border",
 };
 
 const STATUS = ["Todos", "ocupado", "disponivel", "limpeza", "manutencao"];
@@ -215,7 +215,7 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
       <div className="rounded-lg border border-border p-4 space-y-3">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="text-[11px] font-semibold text-foreground">Importar do Airbnb</span>
-          <span className="rounded-full bg-[#FF5A5F]/10 text-[#FF5A5F] text-[10px] font-semibold px-2 py-0.5">Etapa 1</span>
+          <span className="rounded-full bg-highlight-soft text-highlight-foreground text-[10px] font-semibold px-2 py-0.5">Etapa 1</span>
         </div>
         <p className="text-[11.5px] text-muted-foreground leading-relaxed">
           Cole o link iCal do Airbnb para sincronizar as datas ocupadas aqui no Hostly.
@@ -266,7 +266,7 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
       <div className="rounded-lg border border-border p-4 space-y-3">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="text-[11px] font-semibold text-foreground">Exportar para o Airbnb</span>
-          <span className="rounded-full bg-[#003580]/10 text-[#003580] text-[10px] font-semibold px-2 py-0.5">Etapa 2</span>
+          <span className="rounded-full bg-info-soft text-info text-[10px] font-semibold px-2 py-0.5">Etapa 2</span>
         </div>
         <p className="text-[11.5px] text-muted-foreground leading-relaxed">
           Copie este link e cole no Airbnb (Etapa 2 → "Link para outro site"). O Airbnb vai bloquear automaticamente as datas das reservas do Hostly.

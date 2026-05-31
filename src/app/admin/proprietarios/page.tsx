@@ -630,8 +630,8 @@ export default function ProprietariosPage() {
                             const main = matches[0];
                             let bgClass = "", borderClass = "";
                             if (isOccupied && main) {
-                              if (main.plataforma === "Airbnb") { bgClass = "bg-[#FF5A5F]/10"; borderClass = "border border-[#FF5A5F]/40"; }
-                              else if (main.plataforma === "Booking") { bgClass = "bg-[#003580]/10"; borderClass = "border border-[#003580]/40"; }
+                              if (main.plataforma === "Airbnb") { bgClass = "bg-highlight-soft"; borderClass = "border border-highlight/40"; }
+                              else if (main.plataforma === "Booking") { bgClass = "bg-info-soft"; borderClass = "border border-info/40"; }
                               else { bgClass = "bg-success-soft"; borderClass = "border border-success/30"; }
                             }
                             return (
@@ -645,8 +645,8 @@ export default function ProprietariosPage() {
                           })}
                         </div>
                         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-                          <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-[#FF5A5F]/20 border border-[#FF5A5F]/50" /><span className="text-[10px] text-muted-foreground">Airbnb</span></div>
-                          <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-[#003580]/10 border border-[#003580]/40" /><span className="text-[10px] text-muted-foreground">Booking</span></div>
+                          <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-highlight-soft border border-highlight/50" /><span className="text-[10px] text-muted-foreground">Airbnb</span></div>
+                          <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm bg-info-soft border border-info/40" /><span className="text-[10px] text-muted-foreground">Booking</span></div>
                           <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded-sm border border-border" /><span className="text-[10px] text-muted-foreground">Livre</span></div>
                         </div>
                       </CardContent>
@@ -735,7 +735,7 @@ export default function ProprietariosPage() {
                               <Tooltip content={<BarTooltip />} />
                               <Bar dataKey="repasse" name="Repasse líquido" radius={[4, 4, 0, 0]}>
                                 {history.map((entry) => (
-                                  <Cell key={entry.mesValue} fill={entry.mesValue === selectedMes ? "#10b981" : "#6366f1"} opacity={entry.mesValue === selectedMes ? 1 : 0.55} />
+                                  <Cell key={entry.mesValue} fill={entry.mesValue === selectedMes ? "var(--color-chart-1)" : "var(--color-chart-2)"} opacity={entry.mesValue === selectedMes ? 1 : 0.55} />
                                 ))}
                               </Bar>
                             </BarChart>

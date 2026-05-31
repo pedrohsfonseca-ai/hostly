@@ -538,10 +538,10 @@ export default function RelatorioPage() {
           <div className="h-52 mb-4 no-print">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={history} barGap={2} barSize={18}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="mes" tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="mes" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                 <YAxis
-                  tick={{ fontSize: 10, fill: "#9ca3af" }}
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) =>
@@ -552,7 +552,7 @@ export default function RelatorioPage() {
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   formatter={(value: any, name: any) => [fmt(Number(value)), name === "bruto" ? "Receita Bruta" : "Repasse"]}
                   labelStyle={{ fontSize: 12, fontWeight: 600 }}
-                  contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e7eb" }}
+                  contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid var(--border)", background: "var(--popover)", color: "var(--popover-foreground)" }}
                 />
                 <Legend
                   formatter={(v) => v === "bruto" ? "Receita Bruta" : "Repasse"}
@@ -560,8 +560,8 @@ export default function RelatorioPage() {
                   iconSize={8}
                   wrapperStyle={{ fontSize: 11 }}
                 />
-                <Bar dataKey="bruto" fill="#d1fae5" radius={[4, 4, 0, 0]} name="bruto" />
-                <Bar dataKey="repasse" fill="#10b981" radius={[4, 4, 0, 0]} name="repasse" />
+                <Bar dataKey="bruto" fill="var(--color-chart-2)" radius={[4, 4, 0, 0]} name="bruto" />
+                <Bar dataKey="repasse" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} name="repasse" />
               </BarChart>
             </ResponsiveContainer>
           </div>

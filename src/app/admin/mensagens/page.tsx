@@ -15,9 +15,9 @@ function fmtDate(d: string) {
 }
 
 const plataformaCores: Record<string, string> = {
-  Airbnb: "#FF5A5F",
-  Booking: "#003580",
-  Direto: "#000000",
+  Airbnb: "var(--highlight)",
+  Booking: "var(--info)",
+  Direto: "var(--muted-foreground)",
 };
 
 type FilterOption = "todas" | "Airbnb" | "Booking" | "arquivada";

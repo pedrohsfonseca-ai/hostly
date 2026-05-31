@@ -43,15 +43,15 @@ function fmtTime(iso: string): string {
 }
 
 const platformColors: Record<string, string> = {
-  airbnb: "#FF5A5F",
-  booking: "#003580",
-  direto: "#111111",
+  airbnb: "var(--highlight)",
+  booking: "var(--info)",
+  direto: "var(--muted-foreground)",
 };
 
 const platformBg: Record<string, string> = {
-  airbnb: "#FFF0F0",
-  booking: "#EEF3F9",
-  direto: "#F5F5F5",
+  airbnb: "var(--highlight-soft)",
+  booking: "var(--info-soft)",
+  direto: "var(--muted)",
 };
 
 const syncTypeLabels: Record<string, string> = {
@@ -96,8 +96,8 @@ function StatusBadge({ status }: { status: string }) {
 // ─── Platform logo ────────────────────────────────────────────────────────────
 
 function PlatformLogo({ id, size = 40 }: { id: string; size?: number }) {
-  const color = platformColors[id] ?? "#666";
-  const bg = platformBg[id] ?? "#f5f5f5";
+  const color = platformColors[id] ?? "var(--muted-foreground)";
+  const bg = platformBg[id] ?? "var(--muted)";
 
   if (id === "airbnb") {
     return (
@@ -202,7 +202,7 @@ function PlatformCard({
 }) {
   const isConnected = platform.status === "connected" || platform.status === "syncing";
   const isDireto = platform.id === "direto";
-  const color = platformColors[platform.id] ?? "#666";
+  const color = platformColors[platform.id] ?? "var(--muted-foreground)";
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
@@ -307,8 +307,7 @@ function PlatformCard({
           ) : (
             <button
               onClick={() => onConnect(platform.id)}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-medium transition-colors"
-              style={{ backgroundColor: color, color: "#fff" }}
+              className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-2 text-[12px] font-medium text-primary-foreground transition-colors hover:opacity-90"
             >
               <Plug className="h-3 w-3" />
               Conectar {platform.name}
@@ -588,8 +587,7 @@ export default function IntegracoesPage() {
               <div className="mt-4 flex items-center gap-3">
                 <button
                   onClick={() => handleConnect("airbnb")}
-                  className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: "#FF5A5F" }}
+                  className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   <Plug className="h-3.5 w-3.5" />
                   Conectar Airbnb
