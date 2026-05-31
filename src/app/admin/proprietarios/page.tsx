@@ -10,13 +10,16 @@ import {
 import {
   ChevronDown, TrendingUp, Wallet, Receipt,
   ArrowDownRight, Plus, X, Pencil, Phone, Mail, Percent, CreditCard,
+  FileText, Trash2, Download, Upload, FolderOpen,
 } from "lucide-react";
 import {
   fetchProprietarios, fetchImoveis, fetchRepassesMensais, fetchReservas,
+  fetchDocumentos, insertDocumento, deleteDocumento,
   createProprietario, updateProprietario,
   getLastNMonths, today,
-  type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow,
+  type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow, type DocumentoRow,
 } from "@/lib/queries";
+import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 /* ─── helpers ─────────────────────────────────────────────── */
@@ -352,6 +355,16 @@ export default function ProprietariosPage() {
   const [reservas, setReservas] = useState<ReservaRow[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Documentos
+  const [docs, setDocs]                     = useState<DocumentoRow[]>([]);
+  const [uploadOpen, setUploadOpen]         = useState(false);
+  const [uploadFile, setUploadFile]         = useState<File | null>(null);
+  const [uploadNome, setUploadNome]         = useState("");
+  const [uploadTipo, setUploadTipo]         = useState<"contrato"|"comprovante"|"outro">("contrato");
+  const [uploadImovelId, setUploadImovelId] = useState("");
+  const [uploading, setUploading]           = useState(false);
+  const [uploadError, setUploadError]       = useState("");
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -374,6 +387,56 @@ export default function ProprietariosPage() {
   }, [selectedPropId]);
 
   useEffect(() => { load(); }, []);
+
+  // Carregar documentos quando muda o proprietário
+  useEffect(() => {
+    if (!selectedPropId) return;
+    fetchDocumentos(selectedPropId).then(setDocs).catch(() => {});
+  }, [selectedPropId]);
+
+  async function handleUpload() {
+    if (!uploadFile || !uploadNome.trim() || !selectedPropId) return;
+    setUploading(true);
+    setUploadError("");
+    try {
+      const ext  = uploadFile.name.split(".").pop() ?? "pdf";
+      const path = `${selectedPropId}/${Date.now()}_${uploadNome.trim().replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
+
+      const { error: storageErr } = await supabase.storage
+        .from("documentos")
+        .upload(path, uploadFile, { upsert: false });
+
+      if (storageErr) throw storageErr;
+
+      const { data: { publicUrl } } = supabase.storage.from("documentos").getPublicUrl(path);
+
+      await insertDocumento({
+        proprietario_id: selectedPropId,
+        imovel_id:       uploadImovelId || null,
+        nome:            uploadNome.trim(),
+        tipo:            uploadTipo,
+        arquivo_url:     publicUrl,
+        tamanho_bytes:   uploadFile.size,
+      });
+
+      const updated = await fetchDocumentos(selectedPropId);
+      setDocs(updated);
+      setUploadOpen(false);
+      setUploadFile(null);
+      setUploadNome("");
+      setUploadTipo("contrato");
+      setUploadImovelId("");
+    } catch (err: unknown) {
+      setUploadError(err instanceof Error ? err.message : "Erro ao enviar ficheiro");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleDeleteDoc(docId: string) {
+    await deleteDocumento(docId);
+    setDocs((prev) => prev.filter((d) => d.id !== docId));
+  }
 
   const prop = proprietarios.find((p) => p.id === selectedPropId);
 
@@ -722,6 +785,179 @@ export default function ProprietariosPage() {
                   </div>
                 )}
               </>
+            )}
+
+            {/* ── Documentos ── */}
+            {prop && (
+              <div className="mt-2">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold text-foreground">Documentos</h2>
+                  <button
+                    onClick={() => { setUploadOpen((v) => !v); setUploadError(""); }}
+                    className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted/50 transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Adicionar
+                  </button>
+                </div>
+
+                {/* Upload form */}
+                {uploadOpen && (
+                  <Card className="shadow-none border-border mb-4">
+                    <CardContent className="p-4 space-y-3">
+                      <p className="text-[12px] font-semibold text-foreground">Enviar novo documento</p>
+
+                      {/* File picker */}
+                      <label className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 cursor-pointer hover:bg-muted/30 transition-colors">
+                        <Upload className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-[12px] text-muted-foreground">
+                          {uploadFile ? uploadFile.name : "Clique para selecionar o ficheiro"}
+                        </span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            setUploadFile(f);
+                            if (f && !uploadNome) setUploadNome(f.name.replace(/\.[^.]+$/, ""));
+                          }}
+                        />
+                      </label>
+
+                      {/* Nome */}
+                      <div>
+                        <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Nome do documento</label>
+                        <input
+                          type="text"
+                          value={uploadNome}
+                          onChange={(e) => setUploadNome(e.target.value)}
+                          placeholder="Ex: Contrato de Gestão 2026"
+                          className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-border"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        {/* Tipo */}
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Tipo</label>
+                          <select
+                            value={uploadTipo}
+                            onChange={(e) => setUploadTipo(e.target.value as "contrato"|"comprovante"|"outro")}
+                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-border"
+                          >
+                            <option value="contrato">Contrato</option>
+                            <option value="comprovante">Comprovante</option>
+                            <option value="outro">Outro</option>
+                          </select>
+                        </div>
+
+                        {/* Imóvel (opcional) */}
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Imóvel (opcional)</label>
+                          <select
+                            value={uploadImovelId}
+                            onChange={(e) => setUploadImovelId(e.target.value)}
+                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-border"
+                          >
+                            <option value="">Geral</option>
+                            {(prop?.imoveisIds ?? []).map((id) => {
+                              const im = imoveis.find((i) => i.id === id);
+                              return im ? <option key={id} value={id}>{im.nome}</option> : null;
+                            })}
+                          </select>
+                        </div>
+                      </div>
+
+                      {uploadError && (
+                        <p className="text-[12px] text-destructive">{uploadError}</p>
+                      )}
+
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={handleUpload}
+                          disabled={!uploadFile || !uploadNome.trim() || uploading}
+                          className={cn(
+                            "flex items-center gap-1.5 rounded-md px-4 py-2 text-[12px] font-medium transition-colors",
+                            !uploadFile || !uploadNome.trim() || uploading
+                              ? "bg-muted text-muted-foreground cursor-not-allowed"
+                              : "bg-foreground text-background hover:bg-foreground/90"
+                          )}
+                        >
+                          {uploading ? "Enviando…" : "Enviar documento"}
+                        </button>
+                        <button
+                          onClick={() => { setUploadOpen(false); setUploadFile(null); setUploadNome(""); setUploadError(""); }}
+                          className="rounded-md border border-border px-4 py-2 text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Document list */}
+                {docs.length === 0 ? (
+                  <Card className="shadow-none border-border">
+                    <CardContent className="flex flex-col items-center justify-center py-8 gap-2">
+                      <FolderOpen className="h-6 w-6 text-muted-foreground/30" />
+                      <p className="text-[12px] text-muted-foreground">Nenhum documento enviado ainda</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <Card className="shadow-none border-border">
+                    <CardContent className="p-0">
+                      <div className="divide-y divide-border">
+                        {docs.map((doc) => (
+                          <div key={doc.id} className="flex items-center gap-3 px-4 py-3">
+                            <div className={cn(
+                              "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
+                              doc.tipo === "contrato"    && "bg-blue-50",
+                              doc.tipo === "comprovante" && "bg-emerald-50",
+                              doc.tipo === "outro"       && "bg-muted",
+                            )}>
+                              <FileText className={cn(
+                                "h-4 w-4",
+                                doc.tipo === "contrato"    && "text-blue-600",
+                                doc.tipo === "comprovante" && "text-emerald-600",
+                                doc.tipo === "outro"       && "text-muted-foreground",
+                              )} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[13px] font-medium text-foreground truncate">{doc.nome}</p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {doc.tipo.charAt(0).toUpperCase() + doc.tipo.slice(1)}
+                                {doc.imovelNome && ` · ${doc.imovelNome}`}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {doc.arquivoUrl && (
+                                <a
+                                  href={doc.arquivoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex items-center justify-center h-7 w-7 rounded-md border border-border hover:bg-muted/50 transition-colors"
+                                  title="Baixar"
+                                >
+                                  <Download className="h-3.5 w-3.5 text-muted-foreground" />
+                                </a>
+                              )}
+                              <button
+                                onClick={() => handleDeleteDoc(doc.id)}
+                                className="flex items-center justify-center h-7 w-7 rounded-md border border-border hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-colors"
+                                title="Remover"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
             )}
           </>
         )}

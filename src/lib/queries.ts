@@ -196,6 +196,45 @@ export async function updateImovel(id: string, payload: {
   if (error) throw error
 }
 
+export async function fetchDocumentos(proprietarioId: string) {
+  const { data, error } = await supabase
+    .from('documentos')
+    .select('*, imoveis(id, nome)')
+    .eq('proprietario_id', proprietarioId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((d) => ({
+    id:            d.id             as string,
+    proprietarioId: d.proprietario_id as string,
+    imovelId:      d.imovel_id      as string | null,
+    imovelNome:    d.imoveis ? (d.imoveis as { nome: string }).nome : null,
+    nome:          d.nome           as string,
+    tipo:          d.tipo           as 'contrato' | 'comprovante' | 'outro',
+    arquivoUrl:    d.arquivo_url    as string | null,
+    tamanhoBytes:  d.tamanho_bytes  as number | null,
+    createdAt:     d.created_at     as string,
+  }))
+}
+
+export type DocumentoRow = Awaited<ReturnType<typeof fetchDocumentos>>[number]
+
+export async function insertDocumento(payload: {
+  proprietario_id: string
+  imovel_id?: string | null
+  nome: string
+  tipo: 'contrato' | 'comprovante' | 'outro'
+  arquivo_url?: string | null
+  tamanho_bytes?: number | null
+}): Promise<void> {
+  const { error } = await supabase.from('documentos').insert([payload])
+  if (error) throw error
+}
+
+export async function deleteDocumento(id: string): Promise<void> {
+  const { error } = await supabase.from('documentos').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function insertDespesa(payload: {
   imovel_id: string
   categoria: string

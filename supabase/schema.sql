@@ -251,6 +251,23 @@ ALTER TABLE integrations ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "allow all integrations" ON integrations FOR ALL USING (true) WITH CHECK (true);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_integrations_plataforma ON integrations(plataforma);
 
+-- ─── Tabela documentos ───────────────────────────────────────
+-- Centraliza contratos, extratos e documentos importantes por proprietário
+-- Requer bucket 'documentos' no Supabase Storage (Dashboard → Storage → New bucket)
+CREATE TABLE IF NOT EXISTS documentos (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  proprietario_id UUID NOT NULL REFERENCES proprietarios(id) ON DELETE CASCADE,
+  imovel_id      UUID REFERENCES imoveis(id) ON DELETE SET NULL,
+  nome           TEXT NOT NULL,
+  tipo           TEXT CHECK (tipo IN ('contrato', 'comprovante', 'outro')) DEFAULT 'outro',
+  arquivo_url    TEXT,
+  tamanho_bytes  INTEGER,
+  created_at     TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow all documentos" ON documentos FOR ALL USING (true) WITH CHECK (true);
+CREATE INDEX IF NOT EXISTS idx_documentos_proprietario ON documentos(proprietario_id, created_at DESC);
+
 -- ─── Migração bcrypt passwords (Fase 5) ──────────────────────
 -- Gerar hashes com: node -e "require('bcryptjs').hash('NOVA_SENHA', 12).then(console.log)"
 -- Depois substituir abaixo e executar no Supabase SQL Editor:

@@ -36,7 +36,7 @@ const navOwner = [
   { label: "Visão Geral", href: "/proprietario", icon: LayoutDashboard },
   { label: "Meus Imóveis", href: "/proprietario/imoveis", icon: Building2 },
   { label: "Financeiro", href: "/proprietario/financeiro", icon: ChartBar },
-  { label: "Extratos", href: "/proprietario/extratos", icon: FileText },
+  { label: "Documentos", href: "/proprietario/documentos", icon: FileText },
 ];
 
 export function OwnerSidebar() {
