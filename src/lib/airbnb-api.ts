@@ -106,7 +106,8 @@ async function airbnbFetch<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<AirbnbResult<T>> {
-  const token = process.env.AIRBNB_ACCESS_TOKEN;
+  const { getAirbnbAccessToken } = await import("./integration-config");
+  const token = await getAirbnbAccessToken();
 
   if (!token) {
     return { ok: false, error: "AIRBNB_ACCESS_TOKEN not configured", status: 401 };

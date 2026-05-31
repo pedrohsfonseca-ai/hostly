@@ -14,6 +14,29 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeCodeForToken } from "@/lib/airbnb-api";
+import { supabase } from "@/lib/supabase";
+
+async function verifyOAuthState(state: string, clientSecret: string): Promise<boolean> {
+  const parts = state.split(":");
+  if (parts.length !== 2) return false;
+  const [payloadB64, receivedHex] = parts;
+  let payload: string;
+  try { payload = Buffer.from(payloadB64, "base64url").toString(); } catch { return false; }
+
+  const [timestampStr] = payload.split(":");
+  if (Date.now() - parseInt(timestampStr, 10) > 10 * 60 * 1000) return false;
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(clientSecret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+  const expectedHex = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return expectedHex === receivedHex;
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -32,6 +55,19 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // Verify CSRF state (skip only when CLIENT_SECRET is absent — dev without config)
+  const clientSecret = process.env.AIRBNB_CLIENT_SECRET;
+  const state = searchParams.get("state");
+  if (clientSecret && state && state !== "no-secret") {
+    const valid = await verifyOAuthState(state, clientSecret);
+    if (!valid) {
+      console.warn("[Airbnb OAuth] Invalid or expired state — possible CSRF attempt");
+      return NextResponse.redirect(
+        new URL("/admin/integracoes?error=invalid_state", req.url)
+      );
+    }
+  }
+
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   const redirectUri = `${appUrl}/api/airbnb/oauth/callback`;
 
@@ -48,15 +84,31 @@ export async function GET(req: NextRequest) {
   }
 
   const { access_token, refresh_token } = result.data;
+  const expiresAt = (result.data as { expires_in?: number }).expires_in
+    ? new Date(Date.now() + ((result.data as { expires_in: number }).expires_in) * 1000).toISOString()
+    : null;
 
-  // Inject into process.env for the current serverless instance.
-  // Note: on Vercel, add AIRBNB_ACCESS_TOKEN via the Vercel dashboard
-  // for tokens to persist across instances and deployments.
-  process.env.AIRBNB_ACCESS_TOKEN = access_token;
-  if (refresh_token) process.env.AIRBNB_REFRESH_TOKEN = refresh_token;
-  process.env.AIRBNB_LAST_SYNC = new Date().toISOString();
+  const { error: dbError } = await supabase
+    .from("integrations")
+    .upsert(
+      {
+        plataforma:    "airbnb",
+        access_token,
+        refresh_token: refresh_token ?? null,
+        expires_at:    expiresAt,
+        updated_at:    new Date().toISOString(),
+      },
+      { onConflict: "plataforma" }
+    );
 
-  console.log("[Airbnb OAuth] Token received and injected into session env");
+  if (dbError) {
+    console.error("[Airbnb OAuth] Failed to persist tokens:", dbError.message);
+    return NextResponse.redirect(
+      new URL("/admin/integracoes?error=db_error", req.url)
+    );
+  }
+
+  console.log("[Airbnb OAuth] Tokens persisted to database");
 
   return NextResponse.redirect(
     new URL("/admin/integracoes?connected=airbnb", req.url)

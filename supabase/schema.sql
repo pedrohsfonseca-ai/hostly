@@ -237,6 +237,20 @@ CREATE POLICY "allow all watch_calendar_days" ON watch_calendar_days FOR ALL USI
 -- ALTER TABLE reservas ALTER COLUMN valor SET DEFAULT 0;
 -- ALTER TABLE reservas ADD CONSTRAINT chk_checkout_after_checkin CHECK (checkout > checkin);
 
+-- ─── Migração tabela integrations (Fase 6) ───────────────────
+-- Tokens OAuth persistentes (substitui armazenamento em process.env)
+CREATE TABLE IF NOT EXISTS integrations (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  plataforma    TEXT NOT NULL UNIQUE CHECK (plataforma IN ('airbnb', 'booking')),
+  access_token  TEXT,
+  refresh_token TEXT,
+  expires_at    TIMESTAMPTZ,
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE integrations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow all integrations" ON integrations FOR ALL USING (true) WITH CHECK (true);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_integrations_plataforma ON integrations(plataforma);
+
 -- ─── Migração bcrypt passwords (Fase 5) ──────────────────────
 -- Gerar hashes com: node -e "require('bcryptjs').hash('NOVA_SENHA', 12).then(console.log)"
 -- Depois substituir abaixo e executar no Supabase SQL Editor:
