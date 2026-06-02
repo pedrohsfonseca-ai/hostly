@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ChartBar,
   FileText,
+  Lightbulb,
   LogOut,
   ChevronDown,
 } from "lucide-react";
@@ -38,10 +39,11 @@ import { ValoraLogo } from "@/components/brand/valora-logo";
 import { useAuth } from "@/contexts/auth-context";
 
 const navOwner = [
-  { label: "Visão Geral", href: "/proprietario", icon: LayoutDashboard },
-  { label: "Meus Imóveis", href: "/proprietario/imoveis", icon: Building2 },
-  { label: "Financeiro", href: "/proprietario/financeiro", icon: ChartBar },
-  { label: "Documentos", href: "/proprietario/documentos", icon: FileText },
+  { label: "Visão Geral",   href: "/proprietario",            icon: LayoutDashboard, comingSoon: false },
+  { label: "Meus Imóveis", href: "/proprietario/imoveis",    icon: Building2,       comingSoon: false },
+  { label: "Financeiro",   href: "/proprietario/financeiro", icon: ChartBar,        comingSoon: false },
+  { label: "Documentos",   href: "/proprietario/documentos", icon: FileText,        comingSoon: false },
+  { label: "Oportunidades", href: "#",                       icon: Lightbulb,       comingSoon: true  },
 ];
 
 export function OwnerSidebar() {
@@ -70,23 +72,34 @@ export function OwnerSidebar() {
             Painel
           </SidebarGroupLabel>
           <SidebarMenu>
-            {navOwner.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  render={<Link href={item.href} />}
-                  isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-                  className={cn(
-                    "gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                    "text-muted-foreground hover:text-foreground hover:bg-accent",
-                    (pathname === item.href || pathname.startsWith(item.href + "/")) &&
-                      "bg-primary/8 text-primary font-semibold"
-                  )}
-                >
-                  <item.icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+            {navOwner.map((item) => {
+              const isActive = !item.comingSoon &&
+                (pathname === item.href || pathname.startsWith(item.href + "/"));
+              return (
+                <SidebarMenuItem key={item.label}>
+                  <SidebarMenuButton
+                    render={<Link href={item.comingSoon ? "#" : item.href} />}
+                    isActive={isActive}
+                    className={cn(
+                      "gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+                      item.comingSoon
+                        ? "cursor-default opacity-50 pointer-events-none text-muted-foreground"
+                        : isActive
+                        ? "bg-primary/8 text-primary font-semibold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4 shrink-0" />
+                    <span className="flex-1">{item.label}</span>
+                    {item.comingSoon && (
+                      <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
+                        Em breve
+                      </span>
+                    )}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
