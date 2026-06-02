@@ -32,9 +32,11 @@ import {
   fetchProprietarios,
   fetchRepassesMensais,
   fetchImoveis,
+  fetchDespesasByImoveis,
   type ProprietarioRow,
   type RepasseRow,
   type ImoveiRow,
+  type DespesaOwnerRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -115,6 +117,7 @@ export default function ProprietarioFinanceiroPage() {
   const [proprietarios, setProprietarios] = useState<ProprietarioRow[]>([]);
   const [repasses, setRepasses] = useState<RepasseRow[]>([]);
   const [imoveis, setImoveis] = useState<ImoveiRow[]>([]);
+  const [despesas, setDespesas] = useState<DespesaOwnerRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -135,6 +138,18 @@ export default function ProprietarioFinanceiroPage() {
       : currentOwner),
     [proprietarios, currentOwner]
   );
+
+  // Fetch despesas whenever owner imoveis or selected month changes
+  const ownerImovelIds = useMemo(
+    () => imoveis.filter((im) => owner?.imoveisIds?.includes(im.id)).map((im) => im.id),
+    [imoveis, owner]
+  );
+  useEffect(() => {
+    if (ownerImovelIds.length === 0) return;
+    fetchDespesasByImoveis(ownerImovelIds, selectedMes)
+      .then(setDespesas)
+      .catch(() => {});
+  }, [ownerImovelIds.join(","), selectedMes]);
 
   const mesOptions = getMesOptions();
   const currentMesLabel = mesOptions.find((m) => m.value === selectedMes)?.label ?? mesLabel(selectedMes);
@@ -332,6 +347,61 @@ export default function ProprietarioFinanceiroPage() {
               <p className="text-sm text-muted-foreground text-center py-8">
                 Sem dados financeiros para {currentMesLabel}
               </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Despesas itemizadas */}
+        <Card className="border-border shadow-none">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold">Despesas — {currentMesLabel}</CardTitle>
+            <CardDescription className="text-xs">Lançamentos detalhados do imóvel no período</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0 px-0">
+            {despesas.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                Nenhuma despesa registada para {currentMesLabel}
+              </p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="px-5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
+                      Data / Descrição
+                    </th>
+                    <th className="px-5 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
+                      Valor
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {despesas.map((d) => (
+                    <tr key={d.id}>
+                      <td className="px-5 py-3">
+                        <p className="text-[11px] text-muted-foreground mb-0.5">
+                          {new Date(d.data + "T12:00:00").toLocaleDateString("pt-BR", {
+                            day: "2-digit", month: "short", year: "2-digit",
+                          })}
+                        </p>
+                        <p className="text-[13px] text-foreground">{d.descricao}</p>
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <span className="text-[13px] font-semibold text-foreground">
+                          {fmt(d.valor)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border bg-muted/30">
+                    <td className="px-5 py-2.5 text-[12px] font-semibold text-foreground">Total</td>
+                    <td className="px-5 py-2.5 text-right text-[13px] font-bold text-foreground">
+                      {fmt(despesas.reduce((s, d) => s + d.valor, 0))}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
             )}
           </CardContent>
         </Card>

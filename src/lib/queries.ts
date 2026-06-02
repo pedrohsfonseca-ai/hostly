@@ -281,6 +281,30 @@ export async function fetchDespesas() {
 
 export type DespesaRow = Awaited<ReturnType<typeof fetchDespesas>>[number]
 
+/** Despesas dos imóveis de um proprietário, opcionalmente filtradas por mês (YYYY-MM). */
+export async function fetchDespesasByImoveis(imovelIds: string[], mes?: string) {
+  let q = supabase
+    .from('despesas')
+    .select('id, imovel_id, categoria, descricao, valor, data')
+    .in('imovel_id', imovelIds)
+    .order('data', { ascending: false })
+  if (mes) {
+    q = q.gte('data', `${mes}-01`).lte('data', `${mes}-31`)
+  }
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []).map((d) => ({
+    id: d.id as string,
+    imovelId: d.imovel_id as string,
+    categoria: d.categoria as string,
+    descricao: d.descricao as string,
+    valor: d.valor as number,
+    data: d.data as string,
+  }))
+}
+
+export type DespesaOwnerRow = Awaited<ReturnType<typeof fetchDespesasByImoveis>>[number]
+
 export async function fetchTarefas() {
   const { data, error } = await supabase
     .from('tarefas')
