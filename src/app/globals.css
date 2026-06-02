@@ -126,38 +126,38 @@
 }
 
 .dark {
-  /* Valora — Dark (marrom profundo / executivo) */
-  --background: #2B1D15;
+  /* Valora — Dark (marrom escuro / executivo) — base #251E18 */
+  --background: #251E18;
   --foreground: #F5F5F5;
 
-  --card: #35251B;
+  --card: #2F261E;
   --card-foreground: #F5F5F5;
 
-  --popover: #3D2B20;
+  --popover: #372C23;
   --popover-foreground: #F5F5F5;
 
   /* Primary vira bege no dark (botão bege + texto marrom) */
   --primary: #DBAB87;
   --primary-foreground: #453021;
 
-  --secondary: #3D2B20;
+  --secondary: #372C23;
   --secondary-foreground: #F5F5F5;
 
-  --muted: #3D2B20;
+  --muted: #372C23;
   --muted-foreground: #C7B7AA;
 
-  --accent: #3D2B20;
+  --accent: #372C23;
   --accent-foreground: #F5F5F5;
 
   --destructive: #D58C7A;
 
-  --border: #5E4534;
-  --input: #5E4534;
+  --border: #584637;
+  --input: #584637;
   --ring: #DBAB87;
 
   --highlight: #DBAB87;
   --highlight-foreground: #453021;
-  --highlight-soft: #4A3528;
+  --highlight-soft: #44362B;
   --success: #A8C08F;
   --success-soft: #3D4A32;
   --warning: #E0B56F;
@@ -174,13 +174,13 @@
   --chart-4: #C7B7AA;
   --chart-5: #D58C7A;
 
-  --sidebar: #2B1D15;
+  --sidebar: #251E18;
   --sidebar-foreground: #C7B7AA;
   --sidebar-primary: #DBAB87;
   --sidebar-primary-foreground: #453021;
-  --sidebar-accent: #4A3528;
+  --sidebar-accent: #44362B;
   --sidebar-accent-foreground: #DBAB87;
-  --sidebar-border: #5E4534;
+  --sidebar-border: #584637;
   --sidebar-ring: #DBAB87;
 }
 
