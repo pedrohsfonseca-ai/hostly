@@ -1,6 +1,24 @@
 import { supabase } from './supabase'
 import bcrypt from 'bcryptjs'
 
+/* ─── Client-side in-memory cache (TTL: 3 min) ─────────────── */
+const CACHE_TTL = 3 * 60 * 1000
+const _cache = new Map<string, { data: unknown; ts: number }>()
+
+/** Executa fn() uma vez e reutiliza o resultado por CACHE_TTL. Preserva tipos. */
+async function withCache<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const e = _cache.get(key)
+  if (e && Date.now() - e.ts < CACHE_TTL) return e.data as T
+  const result = await fn()
+  _cache.set(key, { data: result, ts: Date.now() })
+  return result
+}
+
+export function invalidateCache(...keys: string[]) {
+  if (keys.length === 0) _cache.clear()
+  else keys.forEach((k) => _cache.delete(k))
+}
+
 /* ─── Helpers ──────────────────────────────────────────────── */
 function diffDays(a: string, b: string) {
   return Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 86400000)
@@ -37,51 +55,55 @@ export function addDays(dateStr: string, n: number) {
 
 /* ─── Base fetches (return Supabase rows as-is, with joins) ─ */
 
-export async function fetchImoveis() {
-  const { data, error } = await supabase
-    .from('imoveis')
-    .select('*, proprietarios(id, nome, email, telefone, taxa_gestora, conta_bancaria)')
-    .order('nome')
-  if (error) throw error
-  return (data ?? []).map((im) => ({
-    id: im.id as string,
-    nome: im.nome as string,
-    cidade: im.cidade as string,
-    bairro: im.bairro as string,
-    proprietarioId: im.proprietario_id as string | null,
-    proprietario: im.proprietarios
-      ? (im.proprietarios as any).nome as string
-      : null,
-    status: im.status as string,
-    plataforma: im.plataforma as string | null,
-    plataformas: ((im as any).plataformas as string[] | null) ?? (im.plataforma ? [im.plataforma as string] : []),
-    diaria: im.diaria as number | null,
-    avaliacao: im.avaliacao as number | null,
-    foto: im.foto as string | null,
-    icalUrl:     (im as any).ical_url     as string | null,
-    valorImovel: (im as any).valor_imovel as number | null,
-    totalReservas: 0,
-  }))
+export function fetchImoveis() {
+  return withCache('imoveis', async () => {
+    const { data, error } = await supabase
+      .from('imoveis')
+      .select('*, proprietarios(id, nome, email, telefone, taxa_gestora, conta_bancaria)')
+      .order('nome')
+    if (error) throw error
+    return (data ?? []).map((im) => ({
+      id: im.id as string,
+      nome: im.nome as string,
+      cidade: im.cidade as string,
+      bairro: im.bairro as string,
+      proprietarioId: im.proprietario_id as string | null,
+      proprietario: im.proprietarios
+        ? (im.proprietarios as any).nome as string
+        : null,
+      status: im.status as string,
+      plataforma: im.plataforma as string | null,
+      plataformas: ((im as any).plataformas as string[] | null) ?? (im.plataforma ? [im.plataforma as string] : []),
+      diaria: im.diaria as number | null,
+      avaliacao: im.avaliacao as number | null,
+      foto: im.foto as string | null,
+      icalUrl:     (im as any).ical_url     as string | null,
+      valorImovel: (im as any).valor_imovel as number | null,
+      totalReservas: 0,
+    }))
+  })
 }
 
 export type ImoveiRow = Awaited<ReturnType<typeof fetchImoveis>>[number]
 
-export async function fetchProprietarios() {
-  const { data, error } = await supabase
-    .from('proprietarios')
-    .select('*, imoveis(id)')
-    .order('nome')
-  if (error) throw error
-  return (data ?? []).map((p) => ({
-    id: p.id as string,
-    nome: p.nome as string,
-    email: p.email as string,
-    telefone: (p.telefone ?? '') as string,
-    taxaGestora: p.taxa_gestora as number,
-    contaBancaria: (p.conta_bancaria ?? '') as string,
-    avatar: getAvatar(p.nome as string),
-    imoveisIds: ((p.imoveis as any[]) ?? []).map((im: any) => im.id as string),
-  }))
+export function fetchProprietarios() {
+  return withCache('proprietarios', async () => {
+    const { data, error } = await supabase
+      .from('proprietarios')
+      .select('*, imoveis(id)')
+      .order('nome')
+    if (error) throw error
+    return (data ?? []).map((p) => ({
+      id: p.id as string,
+      nome: p.nome as string,
+      email: p.email as string,
+      telefone: (p.telefone ?? '') as string,
+      taxaGestora: p.taxa_gestora as number,
+      contaBancaria: (p.conta_bancaria ?? '') as string,
+      avatar: getAvatar(p.nome as string),
+      imoveisIds: ((p.imoveis as any[]) ?? []).map((im: any) => im.id as string),
+    }))
+  })
 }
 
 export type ProprietarioRow = Awaited<ReturnType<typeof fetchProprietarios>>[number]
@@ -127,34 +149,36 @@ export async function fetchProprietarioByCredentials(email: string, senha: strin
   }
 }
 
-export async function fetchReservas() {
-  const { data, error } = await supabase
-    .from('reservas')
-    .select('*, imoveis(id, nome, bairro, cidade, foto, plataforma)')
-    .order('checkin')
-  if (error) throw error
-  return (data ?? []).map((r) => ({
-    id: r.id as string,
-    imovelId: r.imovel_id as string,
-    imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
-    imovelData: r.imoveis as any,
-    hospede: r.hospede as string,
-    checkin: r.checkin as string,
-    checkout: r.checkout as string,
-    valor: (r.valor ?? 0) as number,
-    plataforma: (r.plataforma ?? 'Direto') as string,
-    status: r.status as string,
-    pagamento: (r.pagamento ?? 'pendente') as string,
-    avaliacao: r.avaliacao as number | null,
-    tipo: (r.tipo ?? 'reserva') as string,
-    stayCode: (r.stay_code ?? null) as string | null,
-    codigoConfirmacao: (r.codigo_confirmacao ?? null) as string | null,
-    numAdultos: (r.num_adultos ?? null) as number | null,
-    numCriancas: (r.num_criancas ?? 0) as number,
-    comissao: (r.comissao ?? null) as number | null,
-    hospedeTelefone: (r.hospede_telefone ?? null) as string | null,
-    hospedeEmail: (r.hospede_email ?? null) as string | null,
-  }))
+export function fetchReservas() {
+  return withCache('reservas', async () => {
+    const { data, error } = await supabase
+      .from('reservas')
+      .select('*, imoveis(id, nome, bairro, cidade, foto, plataforma)')
+      .order('checkin')
+    if (error) throw error
+    return (data ?? []).map((r) => ({
+      id: r.id as string,
+      imovelId: r.imovel_id as string,
+      imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
+      imovelData: r.imoveis as any,
+      hospede: r.hospede as string,
+      checkin: r.checkin as string,
+      checkout: r.checkout as string,
+      valor: (r.valor ?? 0) as number,
+      plataforma: (r.plataforma ?? 'Direto') as string,
+      status: r.status as string,
+      pagamento: (r.pagamento ?? 'pendente') as string,
+      avaliacao: r.avaliacao as number | null,
+      tipo: (r.tipo ?? 'reserva') as string,
+      stayCode: (r.stay_code ?? null) as string | null,
+      codigoConfirmacao: (r.codigo_confirmacao ?? null) as string | null,
+      numAdultos: (r.num_adultos ?? null) as number | null,
+      numCriancas: (r.num_criancas ?? 0) as number,
+      comissao: (r.comissao ?? null) as number | null,
+      hospedeTelefone: (r.hospede_telefone ?? null) as string | null,
+      hospedeEmail: (r.hospede_email ?? null) as string | null,
+    }))
+  })
 }
 
 export type ReservaRow = Awaited<ReturnType<typeof fetchReservas>>[number]
@@ -178,6 +202,7 @@ export async function insertReserva(payload: {
 }): Promise<void> {
   const { error } = await supabase.from('reservas').insert([payload])
   if (error) throw error
+  invalidateCache('reservas')
 }
 
 export async function insertImovel(payload: {
@@ -193,6 +218,7 @@ export async function insertImovel(payload: {
 }): Promise<void> {
   const { error } = await supabase.from('imoveis').insert([payload])
   if (error) throw error
+  invalidateCache('imoveis')
 }
 
 export async function updateImovel(id: string, payload: {
@@ -211,6 +237,7 @@ export async function updateImovel(id: string, payload: {
 }): Promise<void> {
   const { error } = await supabase.from('imoveis').update(payload).eq('id', id)
   if (error) throw error
+  invalidateCache('imoveis')
 }
 
 export async function fetchDocumentos(proprietarioId: string) {
@@ -270,6 +297,7 @@ export async function insertBloqueio(payload: {
     tipo: 'bloqueio',
   }])
   if (error) throw error
+  invalidateCache('reservas')
 }
 
 export async function deleteBloqueio(id: string): Promise<void> {
@@ -279,6 +307,7 @@ export async function deleteBloqueio(id: string): Promise<void> {
     .eq('id', id)
     .eq('tipo', 'bloqueio') // só apaga bloqueios, nunca reservas reais
   if (error) throw error
+  invalidateCache('reservas')
 }
 
 export async function insertDespesa(payload: {
@@ -290,23 +319,26 @@ export async function insertDespesa(payload: {
 }): Promise<void> {
   const { error } = await supabase.from('despesas').insert([payload])
   if (error) throw error
+  invalidateCache('despesas')
 }
 
-export async function fetchDespesas() {
-  const { data, error } = await supabase
-    .from('despesas')
-    .select('*, imoveis(id, nome)')
-    .order('data', { ascending: false })
-  if (error) throw error
-  return (data ?? []).map((d) => ({
-    id: d.id as string,
-    imovelId: d.imovel_id as string,
-    imovel: d.imoveis ? (d.imoveis as any).nome as string : '',
-    categoria: d.categoria as string,
-    descricao: d.descricao as string,
-    valor: d.valor as number,
-    data: d.data as string,
-  }))
+export function fetchDespesas() {
+  return withCache('despesas', async () => {
+    const { data, error } = await supabase
+      .from('despesas')
+      .select('*, imoveis(id, nome)')
+      .order('data', { ascending: false })
+    if (error) throw error
+    return (data ?? []).map((d) => ({
+      id: d.id as string,
+      imovelId: d.imovel_id as string,
+      imovel: d.imoveis ? (d.imoveis as any).nome as string : '',
+      categoria: d.categoria as string,
+      descricao: d.descricao as string,
+      valor: d.valor as number,
+      data: d.data as string,
+    }))
+  })
 }
 
 export type DespesaRow = Awaited<ReturnType<typeof fetchDespesas>>[number]
@@ -335,72 +367,78 @@ export async function fetchDespesasByImoveis(imovelIds: string[], mes?: string) 
 
 export type DespesaOwnerRow = Awaited<ReturnType<typeof fetchDespesasByImoveis>>[number]
 
-export async function fetchTarefas() {
-  const { data, error } = await supabase
-    .from('tarefas')
-    .select('*, imoveis(id, nome), reservas(id, hospede)')
-    .order('data')
-  if (error) throw error
-  return (data ?? []).map((t) => ({
-    id: t.id as string,
-    reservaId: t.reserva_id as string | null,
-    imovelId: t.imovel_id as string,
-    imovel: t.imoveis ? (t.imoveis as any).nome as string : '',
-    hospede: t.reservas ? (t.reservas as any).hospede as string : null,
-    nome: t.nome as string,
-    categoria: (t.categoria ?? 'gestao') as 'gestao' | 'limpeza' | 'manutencao',
-    responsavel: t.responsavel as string,
-    data: t.data as string,
-    status: t.status as 'pendente' | 'feita',
-  }))
+export function fetchTarefas() {
+  return withCache('tarefas', async () => {
+    const { data, error } = await supabase
+      .from('tarefas')
+      .select('*, imoveis(id, nome), reservas(id, hospede)')
+      .order('data')
+    if (error) throw error
+    return (data ?? []).map((t) => ({
+      id: t.id as string,
+      reservaId: t.reserva_id as string | null,
+      imovelId: t.imovel_id as string,
+      imovel: t.imoveis ? (t.imoveis as any).nome as string : '',
+      hospede: t.reservas ? (t.reservas as any).hospede as string : null,
+      nome: t.nome as string,
+      categoria: (t.categoria ?? 'gestao') as 'gestao' | 'limpeza' | 'manutencao',
+      responsavel: t.responsavel as string,
+      data: t.data as string,
+      status: t.status as 'pendente' | 'feita',
+    }))
+  })
 }
 
 export type TarefaRow = Awaited<ReturnType<typeof fetchTarefas>>[number]
 
-export async function fetchManutencoes() {
-  const { data, error } = await supabase
-    .from('manutencoes')
-    .select('*, imoveis(id, nome)')
-    .order('data_abertura', { ascending: false })
-  if (error) throw error
-  return (data ?? []).map((m) => ({
-    id: m.id as string,
-    imovelId: m.imovel_id as string,
-    imovel: m.imoveis ? (m.imoveis as any).nome as string : '',
-    titulo: m.titulo as string,
-    descricao: (m.descricao ?? '') as string,
-    criticidade: m.criticidade as 'urgente' | 'programada' | 'baixa',
-    status: m.status as 'aberta' | 'em_andamento' | 'concluida',
-    responsavel: m.responsavel as string,
-    dataAbertura: m.data_abertura as string,
-    dataPrevista: m.data_prevista as string | null,
-  }))
+export function fetchManutencoes() {
+  return withCache('manutencoes', async () => {
+    const { data, error } = await supabase
+      .from('manutencoes')
+      .select('*, imoveis(id, nome)')
+      .order('data_abertura', { ascending: false })
+    if (error) throw error
+    return (data ?? []).map((m) => ({
+      id: m.id as string,
+      imovelId: m.imovel_id as string,
+      imovel: m.imoveis ? (m.imoveis as any).nome as string : '',
+      titulo: m.titulo as string,
+      descricao: (m.descricao ?? '') as string,
+      criticidade: m.criticidade as 'urgente' | 'programada' | 'baixa',
+      status: m.status as 'aberta' | 'em_andamento' | 'concluida',
+      responsavel: m.responsavel as string,
+      dataAbertura: m.data_abertura as string,
+      dataPrevista: m.data_prevista as string | null,
+    }))
+  })
 }
 
 export type ManutencaoRow = Awaited<ReturnType<typeof fetchManutencoes>>[number]
 
-export async function fetchRepassesMensais() {
-  const { data, error } = await supabase
-    .from('repasses_mensais')
-    .select('*, imoveis(id, nome, foto, bairro, cidade)')
-    .order('mes', { ascending: false })
-  if (error) throw error
-  return (data ?? []).map((r) => ({
-    id: r.id as string,
-    mes: r.mes as string,
-    imovelId: r.imovel_id as string,
-    imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
-    imovelData: r.imoveis as any,
-    receitaBruta: (r.receita_bruta ?? 0) as number,
-    despesasImovel: (r.despesas_imovel ?? 0) as number,
-    despesasFixas: (r.despesas_fixas ?? 0) as number,
-    taxaGestora: (r.taxa_gestora_valor ?? 0) as number,
-    repasse: (r.repasse ?? 0) as number,
-    noitesOcupadas: (r.noites_ocupadas ?? 0) as number,
-    adr: (r.adr ?? 0) as number,
-    ocupacao: (r.ocupacao ?? 0) as number,
-    repasseStatus: (r.repasse_status ?? 'pendente') as 'pago' | 'pendente' | 'atrasado',
-  }))
+export function fetchRepassesMensais() {
+  return withCache('repasses', async () => {
+    const { data, error } = await supabase
+      .from('repasses_mensais')
+      .select('*, imoveis(id, nome, foto, bairro, cidade)')
+      .order('mes', { ascending: false })
+    if (error) throw error
+    return (data ?? []).map((r) => ({
+      id: r.id as string,
+      mes: r.mes as string,
+      imovelId: r.imovel_id as string,
+      imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
+      imovelData: r.imoveis as any,
+      receitaBruta: (r.receita_bruta ?? 0) as number,
+      despesasImovel: (r.despesas_imovel ?? 0) as number,
+      despesasFixas: (r.despesas_fixas ?? 0) as number,
+      taxaGestora: (r.taxa_gestora_valor ?? 0) as number,
+      repasse: (r.repasse ?? 0) as number,
+      noitesOcupadas: (r.noites_ocupadas ?? 0) as number,
+      adr: (r.adr ?? 0) as number,
+      ocupacao: (r.ocupacao ?? 0) as number,
+      repasseStatus: (r.repasse_status ?? 'pendente') as 'pago' | 'pendente' | 'atrasado',
+    }))
+  })
 }
 
 export type RepasseRow = Awaited<ReturnType<typeof fetchRepassesMensais>>[number]
@@ -550,6 +588,7 @@ export async function createProprietario(data: {
 }) {
   const { error } = await supabase.from('proprietarios').insert(data)
   if (error) throw error
+  invalidateCache('proprietarios', 'imoveis')
 }
 
 export async function updateProprietario(id: string, data: {
@@ -561,11 +600,13 @@ export async function updateProprietario(id: string, data: {
 }) {
   const { error } = await supabase.from('proprietarios').update(data).eq('id', id)
   if (error) throw error
+  invalidateCache('proprietarios')
 }
 
 export async function updateTarefaStatus(id: string, status: 'pendente' | 'feita') {
   const { error } = await supabase.from('tarefas').update({ status }).eq('id', id)
   if (error) throw error
+  invalidateCache('tarefas')
 }
 
 export async function updateReservaStatus(
@@ -574,6 +615,7 @@ export async function updateReservaStatus(
 ): Promise<void> {
   const { error } = await supabase.from('reservas').update({ status }).eq('id', id)
   if (error) throw error
+  invalidateCache('reservas')
 }
 
 /* ─── Modo Watch ────────────────────────────────────────────── */
