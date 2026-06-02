@@ -10,13 +10,10 @@ import {
   Wrench,
   ChartBar,
   Settings,
-  HelpCircle,
-  Bell,
   LogOut,
   ChevronRight,
   Settings2,
   MessageSquare,
-  Plug,
 } from "lucide-react";
 import {
   Sidebar,
@@ -58,10 +55,7 @@ const navGestao = [
 ];
 
 const navSystem = [
-  { label: "Integrações", href: "/admin/integracoes", icon: Plug, comingSoon: true },
   { label: "Configurações", href: "/admin/configuracoes", icon: Settings },
-  { label: "Ajuda", href: "/admin/ajuda", icon: HelpCircle },
-  { label: "Novidades", href: "/admin/novidades", icon: Bell },
 ];
 
 function NavItem({
