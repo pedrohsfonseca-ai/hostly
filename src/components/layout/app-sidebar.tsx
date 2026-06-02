@@ -170,21 +170,23 @@ export function AppSidebar() {
       {/* User footer */}
       <SidebarFooter className="px-3 py-3 border-t border-sidebar-border">
         <DropdownMenu>
-          <DropdownMenuTrigger>
-            <div role="button" tabIndex={0} className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent outline-none cursor-pointer">
-              <Avatar className="h-7 w-7 shrink-0">
-                <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
-                  {getInitials(adminName)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex flex-1 flex-col items-start min-w-0">
-                <span className="truncate text-[13px] font-medium text-foreground">
-                  {adminName}
-                </span>
-                <span className="truncate text-[11px] text-muted-foreground">{adminEmail}</span>
-              </div>
-              <Settings2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <DropdownMenuTrigger
+            render={
+              <button className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent outline-none cursor-pointer" />
+            }
+          >
+            <Avatar className="h-7 w-7 shrink-0">
+              <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
+                {getInitials(adminName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex flex-1 flex-col items-start min-w-0">
+              <span className="truncate text-[13px] font-medium text-foreground">
+                {adminName}
+              </span>
+              <span className="truncate text-[11px] text-muted-foreground">{adminEmail}</span>
             </div>
+            <Settings2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
             <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60">
