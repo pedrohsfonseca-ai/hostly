@@ -127,6 +127,44 @@ export async function fetchAdminByCredentials(email: string, senha: string) {
 
 export type AdminRow = NonNullable<Awaited<ReturnType<typeof fetchAdminByCredentials>>>
 
+export async function fetchAdmins() {
+  const { data, error } = await supabase
+    .from('admins')
+    .select('id, nome, email, created_at')
+    .order('created_at')
+  if (error) throw error
+  return (data ?? []).map((a) => ({
+    id: a.id as string,
+    nome: a.nome as string,
+    email: a.email as string,
+    createdAt: a.created_at as string,
+  }))
+}
+
+export async function createAdmin(nome: string, email: string, senha: string): Promise<void> {
+  const hash = await bcrypt.hash(senha.trim(), 12)
+  const { error } = await supabase.from('admins').insert([{ nome: nome.trim(), email: email.trim().toLowerCase(), senha: hash }])
+  if (error) throw error
+}
+
+export async function updateAdminSenha(id: string, senhaAtual: string, novaSenha: string): Promise<void> {
+  const { data, error } = await supabase.from('admins').select('senha').eq('id', id).single()
+  if (error || !data) throw new Error('Admin não encontrado')
+  const ok = await bcrypt.compare(senhaAtual, (data.senha ?? '') as string)
+  if (!ok) throw new Error('Senha atual incorrecta')
+  const hash = await bcrypt.hash(novaSenha.trim(), 12)
+  const { error: updErr } = await supabase.from('admins').update({ senha: hash }).eq('id', id)
+  if (updErr) throw updErr
+}
+
+export async function deleteAdmin(id: string): Promise<void> {
+  // garante que fica pelo menos 1 admin
+  const { count } = await supabase.from('admins').select('id', { count: 'exact', head: true })
+  if ((count ?? 0) <= 1) throw new Error('Não é possível remover o único admin')
+  const { error } = await supabase.from('admins').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function fetchProprietarioByCredentials(email: string, senha: string): Promise<ProprietarioRow | null> {
   const { data, error } = await supabase
     .from('proprietarios')

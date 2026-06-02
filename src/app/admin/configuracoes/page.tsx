@@ -1,20 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  ListChecks,
-  Plus,
-  GripVertical,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-  ToggleLeft,
-  ToggleRight,
+  ListChecks, Plus, GripVertical, Pencil, Trash2, Check, X,
+  ToggleLeft, ToggleRight, ShieldCheck, KeyRound, UserPlus, Eye, EyeOff,
 } from "lucide-react";
+import { fetchAdmins, createAdmin, updateAdminSenha, deleteAdmin } from "@/lib/queries";
+import { useAdminAuth } from "@/contexts/admin-auth-context";
 import {
   tarefaTemplates as templateInicial,
   gatilhoLabels,
@@ -24,6 +19,252 @@ import {
   type TarefaCategoria,
 } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+
+/* ─── Gestão de Admins ────────────────────────────────── */
+type AdminListItem = { id: string; nome: string; email: string; createdAt: string }
+
+function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
+  const [admins, setAdmins]       = useState<AdminListItem[]>([])
+  const [loading, setLoading]     = useState(true)
+  const [view, setView]           = useState<"list" | "newAdmin" | "changePass">("list")
+
+  // Novo admin
+  const [novoNome,  setNovoNome]  = useState("")
+  const [novoEmail, setNovoEmail] = useState("")
+  const [novaSenha, setNovaSenha] = useState("")
+  const [showNova,  setShowNova]  = useState(false)
+
+  // Trocar senha
+  const [senhaAtual,     setSenhaAtual]     = useState("")
+  const [senhaNova,      setSenhaNova]      = useState("")
+  const [senhaConfirm,   setSenhaConfirm]   = useState("")
+  const [showAtual,      setShowAtual]      = useState(false)
+  const [showNova2,      setShowNova2]      = useState(false)
+
+  const [saving, setSaving] = useState(false)
+  const [msg,    setMsg]    = useState<{ type: "ok" | "err"; text: string } | null>(null)
+
+  function reset() {
+    setNovoNome(""); setNovoEmail(""); setNovaSenha("")
+    setSenhaAtual(""); setSenhaNova(""); setSenhaConfirm("")
+    setMsg(null); setView("list")
+  }
+
+  async function load() {
+    try { setAdmins(await fetchAdmins()) } catch { /* ignore */ }
+    finally { setLoading(false) }
+  }
+
+  useEffect(() => { load() }, [])
+
+  async function handleCreateAdmin() {
+    if (!novoNome.trim() || !novoEmail.trim() || !novaSenha.trim()) {
+      setMsg({ type: "err", text: "Preenche todos os campos." }); return
+    }
+    if (novaSenha.length < 8) {
+      setMsg({ type: "err", text: "Senha deve ter pelo menos 8 caracteres." }); return
+    }
+    setSaving(true); setMsg(null)
+    try {
+      await createAdmin(novoNome, novoEmail, novaSenha)
+      await load(); reset()
+      setMsg({ type: "ok", text: "Admin criado com sucesso." })
+    } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao criar admin." }) }
+    finally { setSaving(false) }
+  }
+
+  async function handleChangePass() {
+    if (!senhaAtual || !senhaNova || !senhaConfirm) {
+      setMsg({ type: "err", text: "Preenche todos os campos." }); return
+    }
+    if (senhaNova.length < 8) {
+      setMsg({ type: "err", text: "Nova senha deve ter pelo menos 8 caracteres." }); return
+    }
+    if (senhaNova !== senhaConfirm) {
+      setMsg({ type: "err", text: "Nova senha e confirmação não coincidem." }); return
+    }
+    setSaving(true); setMsg(null)
+    try {
+      await updateAdminSenha(currentAdminId, senhaAtual, senhaNova)
+      reset(); setMsg({ type: "ok", text: "Senha alterada com sucesso." })
+    } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao alterar senha." }) }
+    finally { setSaving(false) }
+  }
+
+  async function handleDelete(id: string, nome: string) {
+    if (!confirm(`Remover admin "${nome}"? Esta acção não pode ser desfeita.`)) return
+    try {
+      await deleteAdmin(id); await load()
+    } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao remover admin." }) }
+  }
+
+  return (
+    <Card className="border-border shadow-none">
+      <CardHeader className="px-5 pt-5 pb-4 border-b border-border">
+        <div className="flex items-start justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted mt-0.5">
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div>
+              <CardTitle className="text-[14px] font-semibold text-foreground">Gestão de Admins</CardTitle>
+              <CardDescription className="text-[12px] mt-0.5">
+                Cria novos admins e gere senhas de acesso
+              </CardDescription>
+            </div>
+          </div>
+          {view === "list" && (
+            <div className="flex gap-2">
+              <button onClick={() => { setView("changePass"); setMsg(null) }}
+                className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+                <KeyRound className="h-3.5 w-3.5" /> Trocar senha
+              </button>
+              <button onClick={() => { setView("newAdmin"); setMsg(null) }}
+                className="flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12px] font-medium text-background hover:opacity-80 transition-opacity">
+                <UserPlus className="h-3.5 w-3.5" /> Novo admin
+              </button>
+            </div>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="px-5 py-4 space-y-4">
+        {/* Mensagem de feedback */}
+        {msg && (
+          <div className={cn("rounded-lg px-4 py-2.5 text-[13px] font-medium",
+            msg.type === "ok" ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
+            {msg.text}
+          </div>
+        )}
+
+        {/* Lista de admins */}
+        {view === "list" && (
+          <div className="rounded-lg border border-border overflow-hidden">
+            {loading ? (
+              <div className="py-8 text-center text-[13px] text-muted-foreground">A carregar…</div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30">
+                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">Nome</th>
+                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">Email</th>
+                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">Criado em</th>
+                    <th className="px-4 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {admins.map((a) => (
+                    <tr key={a.id} className="group">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px] font-medium text-foreground">{a.nome}</span>
+                          {a.id === currentAdminId && (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">Você</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-[13px] text-muted-foreground">{a.email}</td>
+                      <td className="px-4 py-3 text-[12px] text-muted-foreground">
+                        {new Date(a.createdAt).toLocaleDateString("pt-BR")}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {a.id !== currentAdminId && (
+                          <button onClick={() => handleDelete(a.id, a.nome)}
+                            className="opacity-0 group-hover:opacity-100 p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* Formulário — Novo admin */}
+        {view === "newAdmin" && (
+          <div className="space-y-3">
+            <p className="text-[13px] font-semibold text-foreground">Novo administrador</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60">Nome</label>
+                <input value={novoNome} onChange={e => setNovoNome(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-primary/30"
+                  placeholder="Pedro Fonseca" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60">Email</label>
+                <input value={novoEmail} onChange={e => setNovoEmail(e.target.value)}
+                  type="email"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-primary/30"
+                  placeholder="admin@valora.com" />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60">Senha (mín. 8 caracteres)</label>
+              <div className="relative">
+                <input value={novaSenha} onChange={e => setNovaSenha(e.target.value)}
+                  type={showNova ? "text" : "password"}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 pr-10 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-primary/30"
+                  placeholder="••••••••" />
+                <button type="button" onClick={() => setShowNova(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  {showNova ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button onClick={reset} className="rounded-full border border-border px-4 py-2 text-[13px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+                Cancelar
+              </button>
+              <button onClick={handleCreateAdmin} disabled={saving}
+                className="rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background hover:opacity-80 disabled:opacity-50 transition-opacity">
+                {saving ? "A criar…" : "Criar admin"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Formulário — Trocar senha */}
+        {view === "changePass" && (
+          <div className="space-y-3">
+            <p className="text-[13px] font-semibold text-foreground">Alterar a minha senha</p>
+            {[
+              { label: "Senha actual", val: senhaAtual, set: setSenhaAtual, show: showAtual, setShow: setShowAtual },
+              { label: "Nova senha (mín. 8 caracteres)", val: senhaNova, set: setSenhaNova, show: showNova2, setShow: setShowNova2 },
+              { label: "Confirmar nova senha", val: senhaConfirm, set: setSenhaConfirm, show: showNova2, setShow: setShowNova2 },
+            ].map((f, i) => (
+              <div key={i} className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60">{f.label}</label>
+                <div className="relative">
+                  <input value={f.val} onChange={e => f.set(e.target.value)}
+                    type={f.show ? "text" : "password"}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 pr-10 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-primary/30"
+                    placeholder="••••••••" />
+                  <button type="button" onClick={() => f.setShow((v: boolean) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                    {f.show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            ))}
+            <div className="flex justify-end gap-2 pt-1">
+              <button onClick={reset} className="rounded-full border border-border px-4 py-2 text-[13px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+                Cancelar
+              </button>
+              <button onClick={handleChangePass} disabled={saving}
+                className="rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background hover:opacity-80 disabled:opacity-50 transition-opacity">
+                {saving ? "A alterar…" : "Alterar senha"}
+              </button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
 
 /* ─── Cores por categoria ─────────────────────────────── */
 const categoriaCores: Record<TarefaCategoria, string> = {
@@ -194,6 +435,7 @@ function TarefaRow({
 
 /* ─── Page ─────────────────────────────────────────────── */
 export default function ConfiguracoesPage() {
+  const { currentAdmin } = useAdminAuth();
   const [templates, setTemplates] = useState<TarefaTemplate[]>(templateInicial);
   const [adicionando, setAdicionando] = useState(false);
   const [nova, setNova] = useState<Partial<TarefaTemplate>>({
@@ -253,6 +495,9 @@ export default function ConfiguracoesPage() {
       />
 
       <main className="flex-1 overflow-auto p-6 space-y-5 max-w-3xl">
+
+        {/* Gestão de Admins */}
+        {currentAdmin && <AdminsCard currentAdminId={currentAdmin.id} />}
 
         {/* Checklist Template */}
         <Card className="border-border shadow-none">
