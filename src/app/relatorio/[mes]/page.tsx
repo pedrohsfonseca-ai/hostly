@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   Building2,
   ArrowUpRight,
@@ -43,11 +44,25 @@ import {
   fetchRepassesMensais,
   fetchReservas,
   fetchImoveis,
+  fetchDespesasByImoveis,
   type ProprietarioRow,
   type RepasseRow,
   type ReservaRow,
   type ImoveiRow,
+  type DespesaOwnerRow,
 } from "@/lib/queries";
+
+const RelatorioDownloadButton = dynamic(
+  () => import("@/components/relatorio/relatorio-download-button"),
+  {
+    ssr: false,
+    loading: () => (
+      <span className="inline-flex items-center gap-2 rounded-full bg-primary/50 px-4 py-2 text-sm font-medium text-primary-foreground cursor-not-allowed">
+        A preparar…
+      </span>
+    ),
+  }
+);
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
@@ -92,6 +107,7 @@ export default function RelatorioPage() {
   const [repasses, setRepasses] = useState<RepasseRow[]>([]);
   const [reservas, setReservas] = useState<ReservaRow[]>([]);
   const [imoveis, setImoveis] = useState<ImoveiRow[]>([]);
+  const [despesas, setDespesas] = useState<DespesaOwnerRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -123,6 +139,14 @@ export default function RelatorioPage() {
     [proprietarios, currentOwner]
   );
 
+  useEffect(() => {
+    if (!owner) return;
+    fetchDespesasByImoveis(owner.imoveisIds, mes)
+      .then(setDespesas)
+      .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner?.id, mes]);
+
   const mesOptions = getMesOptions();
   const currentMesLabel = mesOptions.find((m) => m.value === mes)?.label ?? mesLabel(mes);
   const [mesNome, mesAno] = currentMesLabel.split(" de ");
@@ -152,7 +176,7 @@ export default function RelatorioPage() {
     [repasses, owner, mes]
   );
   const upcomingReservations = useMemo(
-    () => owner ? computeOwnerUpcomingReservations(reservas, imoveis, owner, 6) : [],
+    () => owner ? computeOwnerUpcomingReservations(reservas, imoveis, owner, 8) : [],
     [reservas, imoveis, owner]
   );
   const rentabilidade = (owner && repasses.length > 0 && imoveis.length > 0)
@@ -242,12 +266,26 @@ export default function RelatorioPage() {
           <span className="text-sm text-muted-foreground">
             Relatório de <span className="font-medium text-foreground capitalize">{currentMesLabel}</span> — {owner.nome}
           </span>
+          <RelatorioDownloadButton
+            filename={`relatorio-${owner?.nome?.toLowerCase().replace(/\s+/g, "-") ?? "proprietario"}-${mes}.pdf`}
+            ownerNome={owner?.nome ?? ""}
+            mes={mes}
+            mesLabel={currentMesLabel}
+            kpis={kpis}
+            delta={delta}
+            properties={properties}
+            dre={dre}
+            history={history}
+            nextRepasse={nextRepasse}
+            upcoming={upcomingReservations}
+            despesas={despesas}
+            reservas={reservas}
+          />
           <button
             onClick={() => window.print()}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
           >
             <Printer className="h-4 w-4" />
-            Exportar PDF
           </button>
         </div>
       </div>
