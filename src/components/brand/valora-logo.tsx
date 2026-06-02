@@ -1,31 +1,45 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * Wordmark "VALORA" — Montserrat, letras espaçadas, "V" em bege da marca.
- * Herda a cor via currentColor (marrom no light, branco quente no dark).
+ * Logo Valora — usa PNG por modo:
+ *   light → /public/valora-logo-light.png (versão marrom)
+ *   dark  → /public/valora-logo-dark.png  (versão bege)
  *
- * NOTA: quando o SVG oficial chegar a /public/valora-logo.svg, basta
- * substituir o interior deste componente por uma <img>/SVG inline — é o
- * único ponto de uso do logo em toda a app.
+ * O height é controlado pela prop `size` (default 22px).
+ * A largura é automática (aspect ratio preservado).
  */
 export function ValoraLogo({
   className,
-  size = 18,
+  size = 22,
 }: {
   className?: string;
   size?: number;
 }) {
   return (
-    <span
-      className={cn(
-        "font-heading font-medium leading-none select-none",
-        className
-      )}
-      style={{ fontSize: size, letterSpacing: "0.22em" }}
-      aria-label="Valora"
-    >
-      <span className="text-highlight">V</span>
-      <span>ALORA</span>
+    <span className={cn("select-none inline-flex items-center", className)} aria-label="Valora">
+      {/* Light mode */}
+      <Image
+        src="/valora-logo-light.png"
+        alt="Valora"
+        height={size}
+        width={0}
+        sizes="200px"
+        className="dark:hidden h-auto"
+        style={{ height: size, width: "auto" }}
+        priority
+      />
+      {/* Dark mode */}
+      <Image
+        src="/valora-logo-dark.png"
+        alt="Valora"
+        height={size}
+        width={0}
+        sizes="200px"
+        className="hidden dark:inline"
+        style={{ height: size, width: "auto" }}
+        priority
+      />
     </span>
   );
 }
