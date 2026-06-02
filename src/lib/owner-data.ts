@@ -119,7 +119,6 @@ export function computeOwnerHistory(
         adr,
       }
     })
-    .reverse()
 }
 
 /* ─── computeOwnerDRE ────────────────────────────────────────── */
