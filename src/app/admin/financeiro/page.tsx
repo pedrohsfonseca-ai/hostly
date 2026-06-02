@@ -518,7 +518,7 @@ export default function FinanceiroPage() {
                       {sortedImoveis.map((im, idx) => {
                         const m = metricsMap[im.id];
                         const barPct = m && maxReceita > 0 ? (m.receitaBruta / maxReceita) * 100 : 0;
-                        const occColor = m && m.occupancy > 75 ? "bg-[oklch(0.62_0.17_160)]" : m && m.occupancy >= 50 ? "bg-warning" : "bg-destructive";
+                        const occColor = m && m.occupancy > 75 ? "bg-success" : m && m.occupancy >= 50 ? "bg-warning" : "bg-destructive";
                         return (
                           <div key={im.id}>
                             <div className="flex items-center gap-3 px-4 py-3">

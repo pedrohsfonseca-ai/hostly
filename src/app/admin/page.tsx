@@ -72,7 +72,7 @@ function KpiCard({ title, value, context, trend, variacao, icon: Icon, sparkData
           <p className="text-[26px] font-semibold tracking-tight text-foreground leading-none">{value}</p>
           {variacao !== undefined && (
             <span className={cn("mb-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold",
-              variacao > 0 && "bg-[var(--color-chart-1)]/10 text-[oklch(0.40_0.16_160)]",
+              variacao > 0 && "bg-success-soft text-success",
               variacao < 0 && "bg-destructive/10 text-destructive",
               variacao === 0 && "bg-muted text-muted-foreground",
             )}>
@@ -109,15 +109,15 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 /* ─── Status configs ─────────────────────────────────────── */
 const reservaStatusConfig: Record<string, string> = {
-  confirmada:   "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
-  em_andamento: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
-  pendente:     "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+  confirmada:   "bg-success-soft text-success border-success/20",
+  em_andamento: "bg-info-soft text-info border-info/20",
+  pendente:     "bg-warning-soft text-warning border-warning/20",
 };
 
 const categoriaCores: Record<string, string> = {
-  gestao:     "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
-  limpeza:    "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
-  manutencao: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+  gestao:     "bg-info-soft text-info border-info/20",
+  limpeza:    "bg-success-soft text-success border-success/20",
+  manutencao: "bg-warning-soft text-warning border-warning/20",
 };
 const categoriaLabels: Record<string, string> = {
   gestao: "Gestão", limpeza: "Limpeza", manutencao: "Manutenção",
@@ -154,7 +154,7 @@ function BookingPaceWidget({ reservas, imoveis }: { reservas: ReservaRow[]; imov
         <div className="flex items-end gap-2.5 mb-3">
           <p className="text-[28px] font-semibold tracking-tight text-foreground leading-none">{pace}%</p>
           {diff !== 0 && (
-            <span className={cn("mb-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold", diff >= 0 ? "bg-[var(--color-chart-1)]/10 text-[oklch(0.40_0.16_160)]" : "bg-destructive/10 text-destructive")}>
+            <span className={cn("mb-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold", diff >= 0 ? "bg-success-soft text-success" : "bg-destructive/10 text-destructive")}>
               {diff >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
               {diff >= 0 ? "+" : ""}{diff}pp
             </span>

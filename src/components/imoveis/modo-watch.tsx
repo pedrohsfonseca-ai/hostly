@@ -54,7 +54,7 @@ function MetricCell({ label, value, sub, subPositive }: {
       {sub && (
         <p className={cn(
           "text-[10.5px] mt-0.5 leading-tight",
-          subPositive === true  ? "text-[oklch(0.40_0.16_160)]" :
+          subPositive === true  ? "text-success" :
           subPositive === false ? "text-destructive" :
           "text-muted-foreground"
         )}>{sub}</p>
