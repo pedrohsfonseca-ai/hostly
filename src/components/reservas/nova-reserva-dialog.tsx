@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus } from "lucide-react";
+import { Plus, ChevronDown } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { insertReserva, type ImoveiRow } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 interface Props {
   imoveis: ImoveiRow[];
@@ -27,6 +28,13 @@ const EMPTY = {
   plataforma: "Direto",
   status: "confirmada",
   pagamento: "pendente",
+  stay_code: "",
+  codigo_confirmacao: "",
+  num_adultos: "",
+  num_criancas: "0",
+  comissao: "",
+  hospede_telefone: "",
+  hospede_email: "",
 };
 
 export function NovaReservaDialog({ imoveis, onSuccess }: Props) {
@@ -34,6 +42,7 @@ export function NovaReservaDialog({ imoveis, onSuccess }: Props) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   function set(k: keyof typeof EMPTY, v: string | null) {
     setForm((f) => ({ ...f, [k]: v ?? "" }));
@@ -63,9 +72,17 @@ export function NovaReservaDialog({ imoveis, onSuccess }: Props) {
         plataforma: form.plataforma,
         status: form.status,
         pagamento: form.pagamento,
+        ...(form.stay_code ? { stay_code: form.stay_code.trim() } : {}),
+        ...(form.codigo_confirmacao ? { codigo_confirmacao: form.codigo_confirmacao.trim() } : {}),
+        ...(form.num_adultos !== "" ? { num_adultos: parseInt(form.num_adultos, 10) } : {}),
+        ...(form.num_criancas !== "" ? { num_criancas: parseInt(form.num_criancas, 10) } : {}),
+        ...(form.comissao !== "" ? { comissao: parseFloat(form.comissao) } : {}),
+        ...(form.hospede_telefone ? { hospede_telefone: form.hospede_telefone.trim() } : {}),
+        ...(form.hospede_email ? { hospede_email: form.hospede_email.trim() } : {}),
       });
       setOpen(false);
       setForm(EMPTY);
+      setDetailsOpen(false);
       onSuccess?.();
     } catch (err: any) {
       setError(err?.message ?? "Erro ao guardar reserva.");
@@ -85,7 +102,7 @@ export function NovaReservaDialog({ imoveis, onSuccess }: Props) {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-[15px]">Nova Reserva</DialogTitle>
           </DialogHeader>
@@ -196,6 +213,107 @@ export function NovaReservaDialog({ imoveis, onSuccess }: Props) {
                   <SelectItem value="atrasado">Atrasado</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* Detalhes opcionais — collapsible */}
+            <div className="rounded-lg border border-border overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setDetailsOpen((o) => !o)}
+                className="flex w-full items-center justify-between px-4 py-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-muted/50 transition-colors"
+              >
+                Detalhes opcionais
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", detailsOpen && "rotate-180")} />
+              </button>
+
+              {detailsOpen && (
+                <div className="border-t border-border px-4 py-4 space-y-4">
+                  {/* Stay Code */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Stay Code</Label>
+                    <Input
+                      className="h-9 text-sm font-mono"
+                      placeholder="ex: 0-HMC49AP4HB-icso0j275r"
+                      value={form.stay_code}
+                      onChange={(e) => set("stay_code", e.target.value)}
+                    />
+                  </div>
+
+                  {/* Código de Confirmação */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Código de Confirmação</Label>
+                    <Input
+                      className="h-9 text-sm font-mono"
+                      placeholder="ex: HMC49AP4HB"
+                      value={form.codigo_confirmacao}
+                      onChange={(e) => set("codigo_confirmacao", e.target.value)}
+                    />
+                  </div>
+
+                  {/* Adultos + Crianças */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Adultos</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        className="h-9 text-sm"
+                        placeholder="0"
+                        value={form.num_adultos}
+                        onChange={(e) => set("num_adultos", e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Crianças</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        className="h-9 text-sm"
+                        placeholder="0"
+                        value={form.num_criancas}
+                        onChange={(e) => set("num_criancas", e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Comissão */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Comissão R$</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="h-9 text-sm"
+                      placeholder="0,00"
+                      value={form.comissao}
+                      onChange={(e) => set("comissao", e.target.value)}
+                    />
+                  </div>
+
+                  {/* Telefone + Email */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Telefone do hóspede</Label>
+                      <Input
+                        className="h-9 text-sm"
+                        placeholder="+55 11 9..."
+                        value={form.hospede_telefone}
+                        onChange={(e) => set("hospede_telefone", e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Email do hóspede</Label>
+                      <Input
+                        type="email"
+                        className="h-9 text-sm"
+                        placeholder="email@ex.com"
+                        value={form.hospede_email}
+                        onChange={(e) => set("hospede_email", e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {error && <p className="text-xs text-destructive font-medium">{error}</p>}

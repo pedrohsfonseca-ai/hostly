@@ -146,6 +146,13 @@ export async function fetchReservas() {
     status: r.status as string,
     pagamento: (r.pagamento ?? 'pendente') as string,
     avaliacao: r.avaliacao as number | null,
+    stayCode: (r.stay_code ?? null) as string | null,
+    codigoConfirmacao: (r.codigo_confirmacao ?? null) as string | null,
+    numAdultos: (r.num_adultos ?? null) as number | null,
+    numCriancas: (r.num_criancas ?? 0) as number,
+    comissao: (r.comissao ?? null) as number | null,
+    hospedeTelefone: (r.hospede_telefone ?? null) as string | null,
+    hospedeEmail: (r.hospede_email ?? null) as string | null,
   }))
 }
 
@@ -160,6 +167,13 @@ export async function insertReserva(payload: {
   plataforma: string
   status: string
   pagamento: string
+  stay_code?: string
+  codigo_confirmacao?: string
+  num_adultos?: number
+  num_criancas?: number
+  comissao?: number
+  hospede_telefone?: string
+  hospede_email?: string
 }): Promise<void> {
   const { error } = await supabase.from('reservas').insert([payload])
   if (error) throw error

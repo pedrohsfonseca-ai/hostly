@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   List, CalendarDays, Plus, ChevronLeft, ChevronRight, ChevronDown,
-  CheckCircle2, Circle, Building2, MapPin, X, Star, Columns3,
+  CheckCircle2, Circle, Building2, MapPin, X, Star, Columns3, Phone, Mail,
 } from "lucide-react";
 import {
   fetchReservas, fetchImoveis, fetchTarefas, today,
@@ -38,11 +38,11 @@ function initials(nome: string) {
 
 /* ─── Status config ────────────────────────────────────── */
 const statusCfg: Record<string, { label: string; className: string; dot: string }> = {
-  confirmada:   { label: "Confirmada",   dot: "bg-[var(--color-chart-1)]", className: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20" },
-  em_andamento: { label: "Em andamento", dot: "bg-[var(--color-chart-3)]", className: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20" },
-  pendente:     { label: "Pendente",     dot: "bg-[var(--color-chart-2)]", className: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20" },
-  concluida:    { label: "Concluída",    dot: "bg-muted-foreground",       className: "bg-muted text-muted-foreground border-border" },
-  cancelada:    { label: "Cancelada",    dot: "bg-destructive",            className: "bg-destructive/10 text-destructive border-destructive/20" },
+  confirmada:   { label: "Confirmada",   dot: "bg-success",          className: "bg-success-soft text-success border-success/20" },
+  em_andamento: { label: "Em andamento", dot: "bg-info",             className: "bg-info-soft text-info border-info/20" },
+  pendente:     { label: "Pendente",     dot: "bg-warning",          className: "bg-warning-soft text-warning border-warning/20" },
+  concluida:    { label: "Concluída",    dot: "bg-muted-foreground", className: "bg-muted text-muted-foreground border-border" },
+  cancelada:    { label: "Cancelada",    dot: "bg-destructive",      className: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
 const plataformaCfg: Record<string, string> = {
@@ -52,8 +52,8 @@ const plataformaCfg: Record<string, string> = {
 };
 
 const pagamentoCfg: Record<string, { label: string; className: string }> = {
-  recebido: { label: "Recebido", className: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20" },
-  pendente: { label: "Pendente", className: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20" },
+  recebido: { label: "Recebido", className: "bg-success-soft text-success border-success/20" },
+  pendente: { label: "Pendente", className: "bg-warning-soft text-warning border-warning/20" },
   atrasado: { label: "Atrasado", className: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
@@ -67,9 +67,9 @@ const GROUP_LABELS: Record<string, string> = {
 };
 
 const KANBAN_COLS = [
-  { key: "em_andamento", label: "Em Andamento", accent: "bg-[var(--color-chart-3)]" },
-  { key: "confirmada",   label: "Confirmada",   accent: "bg-[var(--color-chart-1)]" },
-  { key: "pendente",     label: "Pendente",     accent: "bg-[var(--color-chart-2)]" },
+  { key: "em_andamento", label: "Em Andamento", accent: "bg-info" },
+  { key: "confirmada",   label: "Confirmada",   accent: "bg-success" },
+  { key: "pendente",     label: "Pendente",     accent: "bg-warning" },
   { key: "concluida",    label: "Concluída",    accent: "bg-muted-foreground" },
 ];
 
@@ -103,9 +103,9 @@ function ReservaDetail({
   const noites = diffDays(reserva.checkin, reserva.checkout);
 
   const categoriaCfg: Record<string, string> = {
-    gestao:     "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
-    limpeza:    "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
-    manutencao: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+    gestao:     "bg-info-soft text-info border-info/20",
+    limpeza:    "bg-success-soft text-success border-success/20",
+    manutencao: "bg-warning-soft text-warning border-warning/20",
   };
   const categoriaLabel: Record<string, string> = {
     gestao: "Gestão", limpeza: "Limpeza", manutencao: "Manutenção",
@@ -170,6 +170,35 @@ function ReservaDetail({
             ))}
           </div>
 
+          {/* Informações da reserva */}
+          {(reserva.stayCode || reserva.codigoConfirmacao || reserva.numAdultos != null) && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Informações da reserva</p>
+              <div className="rounded-lg border border-border divide-y divide-border">
+                {reserva.stayCode && (
+                  <div className="flex justify-between items-center px-4 py-2.5">
+                    <span className="text-[12.5px] text-muted-foreground">Stay Code</span>
+                    <span className="font-mono text-[11.5px] text-foreground">{reserva.stayCode}</span>
+                  </div>
+                )}
+                {reserva.codigoConfirmacao && (
+                  <div className="flex justify-between items-center px-4 py-2.5">
+                    <span className="text-[12.5px] text-muted-foreground">Código de confirmação</span>
+                    <span className="font-mono text-[11.5px] text-foreground">{reserva.codigoConfirmacao}</span>
+                  </div>
+                )}
+                {reserva.numAdultos != null && (
+                  <div className="flex justify-between items-center px-4 py-2.5">
+                    <span className="text-[12.5px] text-muted-foreground">Hóspedes</span>
+                    <span className="text-[12.5px] font-semibold text-foreground">
+                      {reserva.numAdultos} adulto{reserva.numAdultos !== 1 ? "s" : ""}, {reserva.numCriancas} criança{reserva.numCriancas !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Checklist de tarefas */}
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -178,7 +207,7 @@ function ReservaDetail({
             </div>
             <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden mb-3">
               <div
-                className="h-full rounded-full bg-[var(--color-chart-1)] transition-all"
+                className="h-full rounded-full bg-highlight transition-all"
                 style={{ width: reserva.tarefasTotal > 0 ? `${Math.round((reserva.tarefasFeitas / reserva.tarefasTotal) * 100)}%` : "0%" }}
               />
             </div>
@@ -199,6 +228,18 @@ function ReservaDetail({
                 <span className="text-[12.5px] text-muted-foreground">Valor total</span>
                 <span className="text-[12.5px] font-semibold text-foreground">{fmt(reserva.valor)}</span>
               </div>
+              {reserva.comissao != null && (
+                <div className="flex justify-between items-center px-4 py-2.5">
+                  <span className="text-[12.5px] text-muted-foreground">Comissão</span>
+                  <span className="text-[12.5px] font-semibold text-danger">{fmt(reserva.comissao)}</span>
+                </div>
+              )}
+              {reserva.comissao != null && (
+                <div className="flex justify-between items-center px-4 py-2.5">
+                  <span className="text-[12.5px] text-muted-foreground">Valor líquido</span>
+                  <span className="text-[12.5px] font-semibold text-foreground">{fmt(reserva.valor - reserva.comissao)}</span>
+                </div>
+              )}
               <div className="flex justify-between items-center px-4 py-2.5">
                 <span className="text-[12.5px] text-muted-foreground">Status do pagamento</span>
                 {(() => {
@@ -219,7 +260,7 @@ function ReservaDetail({
                   <span className="text-[12.5px] text-muted-foreground">Avaliação do hóspede</span>
                   {reserva.avaliacao != null ? (
                     <div className="flex items-center gap-1">
-                      <Star className="h-3.5 w-3.5 fill-[var(--color-chart-2)] text-[var(--color-chart-2)]" />
+                      <Star className="h-3.5 w-3.5 fill-warning text-warning" />
                       <span className="text-[12.5px] font-semibold text-foreground">{reserva.avaliacao.toFixed(1)}</span>
                       <span className="text-[11px] text-muted-foreground">/ 5.0</span>
                     </div>
@@ -230,6 +271,32 @@ function ReservaDetail({
               )}
             </div>
           </div>
+          {/* Contato do hóspede */}
+          {(reserva.hospedeTelefone || reserva.hospedeEmail) && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Contato do hóspede</p>
+              <div className="rounded-lg border border-border divide-y divide-border">
+                {reserva.hospedeTelefone && (
+                  <div className="flex justify-between items-center px-4 py-2.5">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Phone className="h-3.5 w-3.5 shrink-0" />
+                      <span className="text-[12.5px]">Telefone</span>
+                    </div>
+                    <span className="text-[12.5px] font-medium text-foreground">{reserva.hospedeTelefone}</span>
+                  </div>
+                )}
+                {reserva.hospedeEmail && (
+                  <div className="flex justify-between items-center px-4 py-2.5">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Mail className="h-3.5 w-3.5 shrink-0" />
+                      <span className="text-[12.5px]">Email</span>
+                    </div>
+                    <span className="text-[12.5px] font-medium text-foreground">{reserva.hospedeEmail}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -262,7 +329,7 @@ function ListView({ items, grouped, onSelect }: { items: Reserva[]; grouped: boo
         <p className="text-[13px] font-semibold text-foreground">{fmt(r.valor)}</p>
         <div className="flex items-center gap-1.5">
           <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden max-w-[36px]">
-            <div className="h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-highlight" style={{ width: `${pct}%` }} />
           </div>
           <span className="text-[11px] text-muted-foreground shrink-0">{r.tarefasFeitas}/{r.tarefasTotal}</span>
         </div>
@@ -277,7 +344,7 @@ function ListView({ items, grouped, onSelect }: { items: Reserva[]; grouped: boo
           </Badge>
           {r.status === "concluida" && (
             r.avaliacao != null
-              ? <div className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-[var(--color-chart-2)] text-[var(--color-chart-2)]" /><span className="text-[11px] font-medium text-muted-foreground">{r.avaliacao.toFixed(1)}</span></div>
+              ? <div className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-warning text-warning" /><span className="text-[11px] font-medium text-muted-foreground">{r.avaliacao.toFixed(1)}</span></div>
               : <span className="text-[10.5px] text-muted-foreground/50">Sem avaliação</span>
           )}
         </div>
@@ -569,7 +636,7 @@ function KanbanView({ items, plataforma, onSelect }: { items: Reserva[]; platafo
                       <Badge variant="outline" className={cn("text-[9px] font-medium", pg?.className)}>{pg?.label}</Badge>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <div className="flex-1 h-[3px] rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-[var(--color-chart-1)] transition-all" style={{ width: `${pct}%` }} /></div>
+                      <div className="flex-1 h-[3px] rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-highlight transition-all" style={{ width: `${pct}%` }} /></div>
                       <span className="text-[9.5px] text-muted-foreground/60 shrink-0 tabular-nums">{r.tarefasFeitas}/{r.tarefasTotal}</span>
                     </div>
                   </div>
