@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { updateReservaStatus } from '@/lib/queries'
+import { updateReservaStatus, deleteBloqueio } from '@/lib/queries'
 
 const VALID_STATUSES = ['confirmada', 'em_andamento', 'pendente', 'concluida', 'cancelada'] as const
 type ReservaStatus = typeof VALID_STATUSES[number]
@@ -19,6 +19,20 @@ export async function PATCH(
 
   try {
     await updateReservaStatus(id, body.status as ReservaStatus)
+    return NextResponse.json({ ok: true })
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro desconhecido'
+    return NextResponse.json({ ok: false, error: msg }, { status: 500 })
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params
+  try {
+    await deleteBloqueio(id)
     return NextResponse.json({ ok: true })
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Erro desconhecido'

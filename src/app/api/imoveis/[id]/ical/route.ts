@@ -34,10 +34,10 @@ export async function GET(
     return new NextResponse("Imóvel não encontrado", { status: 404 });
   }
 
-  // Fetch active reservations
+  // Fetch active reservations and owner blocks
   const { data: reservas } = await supabase
     .from("reservas")
-    .select("id, hospede, checkin, checkout, status, plataforma")
+    .select("id, hospede, checkin, checkout, status, plataforma, tipo")
     .eq("imovel_id", imovelId)
     .not("status", "in", '("cancelada")')
     .order("checkin");
@@ -50,10 +50,13 @@ export async function GET(
     const uid      = `hostly-${r.id}@${new URL(appUrl).hostname}`;
     const dtstart  = toIcalDate(r.checkin);
     const dtend    = toIcalDate(r.checkout);
+    const isBlock  = r.tipo === 'bloqueio';
     const summary  = escapeIcal(
-      r.hospede && r.hospede !== "Hóspede Airbnb" && r.hospede !== "Indisponível (bloqueado)"
-        ? `Reservado — ${r.hospede}`
-        : "Reservado"
+      isBlock
+        ? "Indisponível (uso próprio)"
+        : r.hospede && r.hospede !== "Hóspede Airbnb" && r.hospede !== "Indisponível (bloqueado)"
+          ? `Reservado — ${r.hospede}`
+          : "Reservado"
     );
 
     return [

@@ -146,6 +146,7 @@ export async function fetchReservas() {
     status: r.status as string,
     pagamento: (r.pagamento ?? 'pendente') as string,
     avaliacao: r.avaliacao as number | null,
+    tipo: (r.tipo ?? 'reserva') as string,
     stayCode: (r.stay_code ?? null) as string | null,
     codigoConfirmacao: (r.codigo_confirmacao ?? null) as string | null,
     numAdultos: (r.num_adultos ?? null) as number | null,
@@ -248,6 +249,35 @@ export async function insertDocumento(payload: {
 
 export async function deleteDocumento(id: string): Promise<void> {
   const { error } = await supabase.from('documentos').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function insertBloqueio(payload: {
+  imovel_id: string
+  checkin: string
+  checkout: string
+  motivo?: string
+}): Promise<void> {
+  const { error } = await supabase.from('reservas').insert([{
+    imovel_id: payload.imovel_id,
+    hospede: payload.motivo?.trim() || 'Uso Próprio',
+    checkin: payload.checkin,
+    checkout: payload.checkout,
+    valor: 0,
+    plataforma: 'Direto',
+    status: 'confirmada',
+    pagamento: 'pendente',
+    tipo: 'bloqueio',
+  }])
+  if (error) throw error
+}
+
+export async function deleteBloqueio(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('reservas')
+    .delete()
+    .eq('id', id)
+    .eq('tipo', 'bloqueio') // só apaga bloqueios, nunca reservas reais
   if (error) throw error
 }
 
@@ -384,7 +414,7 @@ export function computeFaturamentoMensal(
 ) {
   return getLastNMonths(n).map(({ key, label }) => {
     const bruto = reservas
-      .filter((r) => r.checkin.startsWith(key) && r.status !== 'cancelada')
+      .filter((r) => r.checkin.startsWith(key) && r.status !== 'cancelada' && r.tipo !== 'bloqueio')
       .reduce((s, r) => s + r.valor, 0)
     const totalDesp = despesas
       .filter((d) => d.data.startsWith(key))
@@ -402,7 +432,7 @@ export function computeHistoricoFinanceiro(
 ) {
   const numImoveis = imoveis.length || 1
   return getLastNMonths(n).map(({ key, label }) => {
-    const monthRes = reservas.filter((r) => r.checkin.startsWith(key) && r.status !== 'cancelada')
+    const monthRes = reservas.filter((r) => r.checkin.startsWith(key) && r.status !== 'cancelada' && r.tipo !== 'bloqueio')
     const bruto = monthRes.reduce((s, r) => s + r.valor, 0)
     const totalDesp = despesas.filter((d) => d.data.startsWith(key)).reduce((s, d) => s + d.valor, 0)
     const liquido = Math.max(0, bruto - totalDesp)
@@ -435,7 +465,7 @@ export function computeImovelMetricas(
   const nMonths = getLastNMonths(n)
   const firstKey = nMonths[0].key
 
-  const imRes = reservas.filter((r) => r.imovelId === imovelId && r.status !== 'cancelada')
+  const imRes = reservas.filter((r) => r.imovelId === imovelId && r.status !== 'cancelada' && r.tipo !== 'bloqueio')
   const recentRes = imRes.filter((r) => r.checkin >= firstKey)
 
   const totalNightsBooked = recentRes.reduce((s, r) => {
