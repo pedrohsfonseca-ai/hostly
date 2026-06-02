@@ -33,6 +33,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -189,14 +190,16 @@ export function AppSidebar() {
             <Settings2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
-            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60">
-              Tema
-            </DropdownMenuLabel>
-            <ThemeToggleItems />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60">
+                Tema
+              </DropdownMenuLabel>
+              <ThemeToggleItems />
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="gap-2 text-destructive focus:text-destructive"
-              onSelect={adminLogout}
+              onClick={adminLogout}
             >
               <LogOut className="h-3.5 w-3.5" />
               Sair

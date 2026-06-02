@@ -13,8 +13,8 @@ const OPTIONS = [
 ] as const;
 
 /**
- * Itens de seleção de tema para usar dentro de um DropdownMenu.
- * onSelect com preventDefault mantém o menu aberto ao trocar de tema.
+ * Itens de seleção de tema para usar dentro de um DropdownMenuGroup.
+ * closeOnClick={false} mantém o menu aberto ao trocar de tema (API Base UI).
  */
 export function ThemeToggleItems() {
   const { theme, setTheme } = useTheme();
@@ -27,10 +27,8 @@ export function ThemeToggleItems() {
         <DropdownMenuItem
           key={value}
           className="gap-2 text-[13px]"
-          onSelect={(e) => {
-            e.preventDefault();
-            setTheme(value);
-          }}
+          closeOnClick={false}
+          onClick={() => setTheme(value)}
         >
           <Icon className="h-3.5 w-3.5" />
           <span className="flex-1">{label}</span>
