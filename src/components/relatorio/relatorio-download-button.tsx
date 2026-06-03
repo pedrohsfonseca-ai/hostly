@@ -8,10 +8,10 @@ interface Props extends RelatorioDocumentProps {
   filename: string
 }
 
-export default function RelatorioDownloadButton({ filename, ...docProps }: Props) {
+export default function RelatorioDownloadButton({ filename, observacoes, ...docProps }: Props) {
   return (
     <PDFDownloadLink
-      document={<RelatorioDocument {...docProps} />}
+      document={<RelatorioDocument {...docProps} observacoes={observacoes} />}
       fileName={filename}
       style={{ textDecoration: "none" }}
     >

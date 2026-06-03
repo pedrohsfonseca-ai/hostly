@@ -109,6 +109,7 @@ export default function RelatorioPage() {
   const [imoveis, setImoveis] = useState<ImoveiRow[]>([]);
   const [despesas, setDespesas] = useState<DespesaOwnerRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [observacoes, setObservacoes] = useState("");
 
   useEffect(() => {
     if (!authLoading && !currentOwner) {
@@ -244,6 +245,24 @@ export default function RelatorioPage() {
 
   return (
     <div className="min-h-screen bg-muted print:bg-card">
+      {/* ─── Observações bar (hidden on print) ─── */}
+      <div className="no-print bg-highlight-soft border-b border-highlight/20 px-6 py-3">
+        <div className="mx-auto max-w-[794px] flex items-start gap-3">
+          <div className="flex-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-foreground/60 mb-1.5">
+              Observações do mês <span className="font-normal normal-case tracking-normal">(opcional — aparece como página final no PDF)</span>
+            </label>
+            <textarea
+              value={observacoes}
+              onChange={(e) => setObservacoes(e.target.value)}
+              placeholder="Ex: Junho foi um mês de boa ocupação, com destaque para o Apto Vista Mar. Para julho, estamos a monitorar a entrada de novas reservas e otimizando a precificação..."
+              rows={3}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/50 resize-none focus:outline-none focus:ring-1 focus:ring-primary/30"
+            />
+          </div>
+        </div>
+      </div>
+
       {/* ─── Controls bar (hidden on print) ─── */}
       <div className="no-print sticky top-0 z-50 flex items-center justify-between bg-card border-b border-border px-6 py-3 shadow-sm">
         <div className="flex items-center gap-3">
@@ -255,11 +274,9 @@ export default function RelatorioPage() {
             Voltar ao painel
           </Link>
           <span className="text-text-tertiary">|</span>
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary">
-              <Building2 className="h-3.5 w-3.5 text-primary-foreground" />
-            </div>
-            <span className="text-sm font-semibold text-foreground">Hostly</span>
+          <div className="flex items-center gap-1 font-heading tracking-[0.18em]">
+            <span className="text-sm font-semibold text-highlight">V</span>
+            <span className="text-sm font-semibold text-foreground">ALORA</span>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -280,6 +297,7 @@ export default function RelatorioPage() {
             upcoming={upcomingReservations}
             despesas={despesas}
             reservas={reservas}
+            observacoes={observacoes}
           />
           <button
             onClick={() => window.print()}

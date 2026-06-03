@@ -28,19 +28,20 @@ type HistoryEntry = ReturnType<typeof computeOwnerHistory>[number]
 
 /* ─── Fonts ─────────────────────────────────────────────────── */
 
+// react-pdf suporta TTF/OTF/WOFF — NÃO suporta WOFF2
 Font.register({
   family: "Montserrat",
   fonts: [
     {
-      src: "https://fonts.gstatic.com/s/montserrat/v26/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCtr6Hw5aXo.woff2",
+      src: "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/static/Montserrat-Regular.ttf",
       fontWeight: 400,
     },
     {
-      src: "https://fonts.gstatic.com/s/montserrat/v26/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCu170w5aXo.woff2",
+      src: "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/static/Montserrat-SemiBold.ttf",
       fontWeight: 600,
     },
     {
-      src: "https://fonts.gstatic.com/s/montserrat/v26/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCuM70w5aXo.woff2",
+      src: "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/static/Montserrat-Bold.ttf",
       fontWeight: 700,
     },
   ],
@@ -197,6 +198,7 @@ export interface RelatorioDocumentProps {
   upcoming: UpcomingReservation[]
   despesas: DespesaOwnerRow[]
   reservas: ReservaRow[]
+  observacoes?: string
 }
 
 /* ─── Main Document ──────────────────────────────────────────── */
@@ -214,6 +216,7 @@ export function RelatorioDocument({
   upcoming,
   despesas,
   reservas,
+  observacoes,
 }: RelatorioDocumentProps) {
   /* Platform analysis */
   const mesReservas = reservas.filter(
@@ -296,10 +299,11 @@ export function RelatorioDocument({
             paddingBottom: 60,
           }}
         >
-          <Image
-            src="/valora-logo-dark.png"
-            style={{ height: 28, width: "auto", marginBottom: 30 }}
-          />
+          {/* Wordmark tipográfico — evita dependência de imagem externa */}
+          <View style={{ marginBottom: 30, flexDirection: "row", alignItems: "baseline" }}>
+            <Text style={{ fontSize: 22, fontWeight: 700, color: C.bege, letterSpacing: 3 }}>V</Text>
+            <Text style={{ fontSize: 22, fontWeight: 700, color: C.branco, letterSpacing: 3 }}>ALORA</Text>
+          </View>
           <Text
             style={{
               fontSize: 28,
@@ -1053,6 +1057,64 @@ export function RelatorioDocument({
           ))}
         </View>
       </Page>
+
+      {/* ═══════════════════════════════════════════════════════
+          PAGE FINAL — OBSERVAÇÕES (só renderiza se preenchido)
+      ═══════════════════════════════════════════════════════ */}
+      {observacoes && observacoes.trim().length > 0 && (
+        <Page style={styles.page}>
+          {footer}
+          <SectionHeader title="Observações e Análise do Período" />
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: C.cinzaClaro,
+              borderRadius: 6,
+              padding: 24,
+              marginBottom: 20,
+              backgroundColor: C.creme,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 10,
+                color: C.texto,
+                lineHeight: 1.8,
+              }}
+            >
+              {observacoes}
+            </Text>
+          </View>
+          {/* Assinatura */}
+          <View
+            style={{
+              marginTop: 32,
+              paddingTop: 20,
+              borderTopWidth: 1,
+              borderTopColor: C.cinzaClaro,
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+            }}
+          >
+            <View>
+              <Text style={{ fontSize: 9, color: C.cinza, marginBottom: 4 }}>
+                Elaborado por
+              </Text>
+              <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+                <Text style={{ fontSize: 13, fontWeight: 700, color: C.bege }}>V</Text>
+                <Text style={{ fontSize: 13, fontWeight: 700, color: C.marrom }}>ALORA</Text>
+              </View>
+              <Text style={{ fontSize: 8, color: C.cinza, marginTop: 2 }}>
+                Gestão de Patrimônio Imobiliário
+              </Text>
+            </View>
+            <Text style={{ fontSize: 9, color: C.cinza }}>
+              {mesLabel}
+            </Text>
+          </View>
+        </Page>
+      )}
     </Document>
   )
 }
