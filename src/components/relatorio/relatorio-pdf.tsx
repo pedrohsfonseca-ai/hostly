@@ -7,7 +7,6 @@ import {
   Text,
   Image,
   StyleSheet,
-  Font,
 } from "@react-pdf/renderer"
 import type {
   computeOwnerKPIs,
@@ -27,20 +26,8 @@ type UpcomingReservation = ReturnType<typeof computeOwnerUpcomingReservations>[n
 type HistoryEntry = ReturnType<typeof computeOwnerHistory>[number]
 
 /* ─── Fonts ─────────────────────────────────────────────────── */
-
-// Fontes servidas do próprio domínio — sem dependências externas
-// Ficheiros em /public/fonts/*.ttf (copiados durante o setup)
-function registerFonts() {
-  const base = typeof window !== "undefined" ? window.location.origin : ""
-  Font.register({
-    family: "Montserrat",
-    fonts: [
-      { src: `${base}/fonts/Montserrat-Regular.ttf`,  fontWeight: 400 },
-      { src: `${base}/fonts/Montserrat-SemiBold.ttf`, fontWeight: 600 },
-      { src: `${base}/fonts/Montserrat-Bold.ttf`,     fontWeight: 700 },
-    ],
-  })
-}
+// Usa Helvetica — fonte nativa do PDF spec, sem downloads nem CDN.
+// fontWeight: 700 mapeia automaticamente para Helvetica-Bold em react-pdf.
 
 /* ─── Palette ────────────────────────────────────────────────── */
 
@@ -71,7 +58,7 @@ function fmt(v: number): string {
 
 const styles = StyleSheet.create({
   page: {
-    fontFamily: "Montserrat",
+    fontFamily: "Helvetica",
     fontSize: 10,
     color: C.texto,
     backgroundColor: C.branco,
@@ -213,9 +200,6 @@ export function RelatorioDocument({
   reservas,
   observacoes,
 }: RelatorioDocumentProps) {
-  /* Registar fontes com URL absoluta do domínio actual */
-  registerFonts()
-
   /* Platform analysis */
   const mesReservas = reservas.filter(
     (r) =>
@@ -288,7 +272,7 @@ export function RelatorioDocument({
       {/* ═══════════════════════════════════════════════════════
           PAGE 1 — CAPA
       ═══════════════════════════════════════════════════════ */}
-      <Page style={{ fontFamily: "Montserrat", padding: 0 }}>
+      <Page style={{ fontFamily: "Helvetica", padding: 0 }}>
         {/* Top band */}
         <View
           style={{
