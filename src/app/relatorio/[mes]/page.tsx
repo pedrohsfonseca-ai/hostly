@@ -265,28 +265,6 @@ export default function RelatorioPage() {
           <span className="text-sm text-muted-foreground">
             Relatório de <span className="font-medium text-foreground capitalize">{currentMesLabel}</span> — {owner.nome}
           </span>
-          <RelatorioDownloadButton
-            filename={`relatorio-${owner?.nome?.toLowerCase().replace(/\s+/g, "-") ?? "proprietario"}-${mes}.pdf`}
-            ownerNome={owner?.nome ?? ""}
-            mes={mes}
-            mesLabel={currentMesLabel}
-            kpis={kpis}
-            delta={delta}
-            properties={properties}
-            dre={dre}
-            history={history}
-            nextRepasse={nextRepasse}
-            upcoming={upcomingReservations}
-            despesas={despesas}
-            reservas={reservas}
-            observacoes={observacoes}
-          />
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
-          >
-            <Printer className="h-4 w-4" />
-          </button>
         </div>
       </div>
 

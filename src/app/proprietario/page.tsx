@@ -366,15 +366,6 @@ export default function ProprietarioDashboard() {
         actions={
           <div className="flex items-center gap-3">
             <Dropdown options={mesOptions} value={selectedMes} onChange={setSelectedMes} />
-            <Link
-              href={`/relatorio/${selectedMes}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors"
-            >
-              <FileDown className="h-3.5 w-3.5" />
-              Relatório PDF
-            </Link>
             <div className="flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[10px] font-medium text-success">
               <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
               Atualizado

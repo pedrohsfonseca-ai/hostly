@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -14,11 +15,26 @@ import {
 } from "lucide-react";
 import {
   fetchProprietarios, fetchImoveis, fetchRepassesMensais, fetchReservas,
-  fetchDocumentos, insertDocumento, deleteDocumento,
+  fetchDocumentos, fetchDespesasByImoveis, insertDocumento, deleteDocumento,
   createProprietario, updateProprietario,
   getLastNMonths, today,
-  type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow, type DocumentoRow,
+  type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow,
+  type DocumentoRow, type DespesaOwnerRow,
 } from "@/lib/queries";
+import {
+  computeOwnerKPIs, computeOwnerDRE, computeOwnerPropertyBreakdown,
+  computeOwnerNextRepasse, computeOwnerUpcomingReservations,
+  computeOwnerHistory, computeMonthDelta, mesLabel as ownerMesLabel,
+} from "@/lib/owner-data";
+
+const RelatorioDownloadButton = dynamic(
+  () => import("@/components/relatorio/relatorio-download-button"),
+  { ssr: false, loading: () => (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/50 px-3 py-1.5 text-[12px] font-medium text-primary-foreground cursor-not-allowed">
+      A preparar…
+    </span>
+  )}
+);
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -357,6 +373,9 @@ export default function ProprietariosPage() {
   const [reservas, setReservas] = useState<ReservaRow[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Despesas (para PDF)
+  const [despesas, setDespesas] = useState<DespesaOwnerRow[]>([]);
+
   // Documentos
   const [docs, setDocs]                     = useState<DocumentoRow[]>([]);
   const [uploadOpen, setUploadOpen]         = useState(false);
@@ -395,6 +414,13 @@ export default function ProprietariosPage() {
     if (!selectedPropId) return;
     fetchDocumentos(selectedPropId).then(setDocs).catch(() => {});
   }, [selectedPropId]);
+
+  // Carregar despesas para o PDF quando muda proprietário ou mês
+  useEffect(() => {
+    const p = proprietarios.find((x) => x.id === selectedPropId);
+    if (!p || p.imoveisIds.length === 0) return;
+    fetchDespesasByImoveis(p.imoveisIds, selectedMes).then(setDespesas).catch(() => {});
+  }, [selectedPropId, selectedMes, proprietarios]);
 
   async function handleUpload() {
     if (!uploadFile || !uploadNome.trim() || !selectedPropId) return;
@@ -475,6 +501,15 @@ export default function ProprietariosPage() {
     if (!prop) return [];
     return prop.imoveisIds.map((id) => imoveis.find((im) => im.id === id)).filter(Boolean) as ImoveiRow[];
   }, [prop, imoveis]);
+
+  /* PDF data */
+  const pdfKpis       = useMemo(() => prop ? computeOwnerKPIs(repasses, prop, selectedMes) : null, [repasses, prop, selectedMes]);
+  const pdfDelta      = useMemo(() => prop ? computeMonthDelta(repasses, prop, selectedMes) : null, [repasses, prop, selectedMes]);
+  const pdfDre        = useMemo(() => prop ? computeOwnerDRE(repasses, prop, selectedMes) : [], [repasses, prop, selectedMes]);
+  const pdfProperties = useMemo(() => prop ? computeOwnerPropertyBreakdown(repasses, imoveis, prop, selectedMes) : [], [repasses, imoveis, prop, selectedMes]);
+  const pdfHistory    = useMemo(() => prop ? computeOwnerHistory(repasses, prop) : [], [repasses, prop]);
+  const pdfNextRepasse = useMemo(() => prop ? computeOwnerNextRepasse(repasses, prop, selectedMes) : null, [repasses, prop, selectedMes]);
+  const pdfUpcoming   = useMemo(() => prop ? computeOwnerUpcomingReservations(reservas, imoveis, prop, 8) : [], [reservas, imoveis, prop]);
 
   /* Calendar */
   const [year, monthIdx] = selectedMes ? selectedMes.split("-").map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
@@ -578,6 +613,23 @@ export default function ProprietariosPage() {
                 }}
               />
               <Dropdown options={MES_OPTIONS} value={selectedMes} onChange={setSelectedMes} />
+              {prop && pdfKpis && (
+                <RelatorioDownloadButton
+                  filename={`relatorio-${prop.nome.toLowerCase().replace(/\s+/g, "-")}-${selectedMes}.pdf`}
+                  ownerNome={prop.nome}
+                  mes={selectedMes}
+                  mesLabel={ownerMesLabel(selectedMes)}
+                  kpis={pdfKpis}
+                  delta={pdfDelta}
+                  properties={pdfProperties}
+                  dre={pdfDre}
+                  history={pdfHistory}
+                  nextRepasse={pdfNextRepasse}
+                  upcoming={pdfUpcoming}
+                  despesas={despesas}
+                  reservas={reservas}
+                />
+              )}
               {prop && (
                 <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground hidden sm:flex">
                   <span>Taxa: <span className="font-semibold text-foreground">{prop.taxaGestora}%</span></span>
