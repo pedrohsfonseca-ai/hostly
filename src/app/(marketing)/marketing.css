@@ -16,7 +16,6 @@
   --v-muted:      #7A6A5D;
 }
 
-/* ─── Font helpers ─── */
 .v-serif {
   font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
 }
@@ -24,19 +23,12 @@
   font-family: 'Satoshi', 'Montserrat', sans-serif;
 }
 
-/* ─── Marquee ─── */
-@keyframes v-marquee {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.v-marquee-track {
-  animation: v-marquee 36s linear infinite;
-  display: flex;
-  width: max-content;
-  gap: 0;
-}
-.v-marquee-track:hover {
-  animation-play-state: paused;
+/* ─── Premium card (print spec) ─── */
+.v-card {
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(69, 48, 33, 0.04);
 }
 
 /* ─── Image treatment ─── */
@@ -47,32 +39,29 @@
   height: 100%;
 }
 
-/* ─── Sparkline ─── */
-.v-sparkline path {
-  stroke: var(--v-beige-text);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
+/* ─── Marquee ─── */
+@keyframes v-marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
-
-/* ─── Nav scroll transition ─── */
-.v-nav-solid {
-  background: rgba(250, 246, 241, 0.97) !important;
-  box-shadow: 0 1px 0 var(--v-border);
-  backdrop-filter: blur(12px);
+.v-marquee-track {
+  animation: v-marquee 40s linear infinite;
+  display: flex;
+  width: max-content;
 }
+.v-marquee-track:hover { animation-play-state: paused; }
 
 /* ─── Circuit flow ─── */
 .v-circuit {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0;
-  padding: 20px 28px;
+  padding: 22px 30px;
   background: var(--v-surface);
   border: 1px solid var(--v-border);
+  border-radius: 18px;
   row-gap: 8px;
+  box-shadow: 0 12px 32px rgba(69, 48, 33, 0.04);
 }
 .v-circuit-step {
   font-size: 11px;
@@ -111,9 +100,9 @@
 }
 .v-bar {
   width: 100%;
-  background: var(--v-border);
   position: relative;
-  transition: height 0.4s ease;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
 }
 .v-bar-fill {
   position: absolute;
@@ -121,7 +110,7 @@
   left: 0;
   width: 100%;
   background: var(--v-beige);
-  opacity: 0.5;
+  opacity: 0.45;
 }
 .v-bar-fill.active {
   background: var(--v-beige-text);
@@ -133,13 +122,16 @@
   background: var(--v-cream-2);
   border: 1px solid var(--v-border);
   border-top: 2px solid var(--v-border);
+  border-radius: 16px 16px 0 0;
   padding: 28px;
 }
 .v-comp-after {
   background: var(--v-surface);
   border: 1px solid var(--v-border);
   border-top: 2px solid var(--v-beige-text);
+  border-radius: 0 0 16px 16px;
   padding: 28px;
+  box-shadow: 0 12px 32px rgba(69, 48, 33, 0.05);
 }
 
 /* ─── Uplift badge ─── */
@@ -150,7 +142,8 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  padding: 4px 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
   margin-top: 8px;
 }
 
@@ -159,26 +152,28 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: var(--v-brown);
+  min-height: 620px;
 }
 .v-dark-content {
   background: var(--v-brown);
   color: var(--v-white);
   padding: 80px 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .v-dark-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid rgba(219, 171, 135, 0.25);
+  border-top: 1px solid rgba(219, 171, 135, 0.28);
 }
 .v-dark-item {
-  padding: 28px 24px;
-  border-right: 1px solid rgba(219, 171, 135, 0.2);
-  border-bottom: 1px solid rgba(219, 171, 135, 0.2);
+  padding: 32px 28px;
+  border-right: 1px solid rgba(219, 171, 135, 0.22);
+  border-bottom: 1px solid rgba(219, 171, 135, 0.22);
 }
-.v-dark-item:nth-child(3),
-.v-dark-item:nth-child(6) {
-  border-right: none;
-}
+.v-dark-item:nth-child(3n) { border-right: none; }
+.v-dark-item:nth-child(n+4) { border-bottom: none; }
 
 /* ─── FAQ ─── */
 .v-faq-item {
@@ -189,37 +184,20 @@
   transition: background 0.2s ease;
 }
 .v-faq-item:hover,
-.v-faq-item[data-open="true"] {
-  background: var(--v-cream);
-}
-.v-faq-item + .v-faq-item {
-  border-top: none;
-}
+.v-faq-item[data-open="true"] { background: var(--v-cream); }
+.v-faq-item + .v-faq-item { border-top: none; }
 
 /* ─── Responsive ─── */
 @media (max-width: 1024px) {
-  .v-dark-section {
-    grid-template-columns: 1fr;
-  }
-  .v-dark-content {
-    padding: 64px 48px;
-  }
-  .v-dark-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .v-dark-section { grid-template-columns: 1fr; }
+  .v-dark-content { padding: 64px 48px; }
 }
-
 @media (max-width: 768px) {
-  .v-dark-section {
-    grid-template-columns: 1fr;
-  }
-  .v-dark-content {
-    padding: 48px 28px;
-  }
-  .v-dark-grid {
-    grid-template-columns: 1fr;
-  }
+  .v-dark-content { padding: 48px 28px; }
+  .v-dark-grid { grid-template-columns: 1fr; }
   .v-dark-item {
     border-right: none;
+    border-bottom: 1px solid rgba(219, 171, 135, 0.22);
   }
+  .v-dark-item:last-child { border-bottom: none; }
 }

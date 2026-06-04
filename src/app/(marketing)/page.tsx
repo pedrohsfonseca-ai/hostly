@@ -20,6 +20,9 @@ import {
   Building2,
   Star,
   PieChart,
+  Instagram,
+  Linkedin,
+  MessageCircle,
 } from "lucide-react";
 
 /* ─── Shared helpers ─── */
@@ -27,9 +30,9 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
     <span
       style={{
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: 700,
-        letterSpacing: "0.2em",
+        letterSpacing: "0.16em",
         textTransform: "uppercase" as const,
         color: "#B8794E",
       }}
@@ -40,7 +43,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 function GoldLine() {
-  return <div style={{ width: 44, height: 1, background: "#B8794E", margin: "18px 0 26px" }} />;
+  return <div style={{ width: 44, height: 1, background: "#B8794E", margin: "18px 0 28px" }} />;
 }
 
 function SectionHeading({
@@ -56,10 +59,10 @@ function SectionHeading({
     <h2
       className="v-serif"
       style={{
-        fontSize: "clamp(38px, 4vw, 62px)",
-        fontWeight: 400,
-        lineHeight: 1.04,
-        letterSpacing: "-0.02em",
+        fontSize: "clamp(40px, 4.2vw, 56px)",
+        fontWeight: 500,
+        lineHeight: 1.05,
+        letterSpacing: "-0.03em",
         color: light ? "#F5F5F5" : "#2B1D15",
         maxWidth: maxWidth || 680,
       }}
@@ -76,7 +79,7 @@ const container: React.CSSProperties = {
 };
 
 const sectionPad: React.CSSProperties = {
-  padding: "120px 0",
+  padding: "104px 0",
 };
 
 /* ─── WhatsApp icon ─── */
@@ -148,10 +151,10 @@ function Hero() {
           <h1
             className="v-serif"
             style={{
-              fontSize: "clamp(54px, 6.4vw, 94px)",
-              fontWeight: 400,
-              lineHeight: 0.94,
-              letterSpacing: "-0.035em",
+              fontSize: "clamp(60px, 6.6vw, 94px)",
+              fontWeight: 500,
+              lineHeight: 0.95,
+              letterSpacing: "-0.04em",
               color: "#2B1D15",
             }}
           >
@@ -668,18 +671,17 @@ function Transformation() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
-            gap: 2,
-            marginBottom: 2,
+            gap: 20,
+            marginBottom: 20,
           }}
           className="kits-grid-responsive"
         >
           {kits.map((kit) => (
             <div
               key={kit.num}
+              className="v-card"
               style={{
-                background: "#FFFDF9",
-                border: "1px solid #E8D8CB",
-                padding: "36px 32px",
+                padding: "40px 36px",
                 position: "relative",
                 overflow: "hidden",
               }}
@@ -716,15 +718,15 @@ function Transformation() {
               <h3
                 className="v-serif"
                 style={{
-                  fontSize: "1.35rem",
-                  fontWeight: 400,
+                  fontSize: "1.6rem",
+                  fontWeight: 500,
                   color: "#2B1D15",
                   marginBottom: 10,
                 }}
               >
                 {kit.name}
               </h3>
-              <p style={{ fontSize: 13, color: "#5F4B3D", lineHeight: 1.7 }}>
+              <p style={{ fontSize: 14, color: "#5F4B3D", lineHeight: 1.7 }}>
                 {kit.desc}
               </p>
             </div>
@@ -823,21 +825,19 @@ function HowItWorks() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
-            gap: 2,
-            marginTop: 72,
+            gap: 18,
+            marginTop: 64,
           }}
           className="steps-grid-responsive"
         >
           {steps.map((step) => (
             <div
               key={step.num}
+              className="v-card"
               style={{
-                background: "#FFFDF9",
-                border: "1px solid #E8D8CB",
                 padding: "44px 36px",
                 position: "relative",
                 overflow: "hidden",
-                borderRadius: 2,
               }}
             >
               <span
@@ -888,8 +888,8 @@ function HowItWorks() {
               <h3
                 className="v-serif"
                 style={{
-                  fontSize: "1.5rem",
-                  fontWeight: 400,
+                  fontSize: "1.7rem",
+                  fontWeight: 500,
                   color: "#2B1D15",
                   marginBottom: 4,
                 }}
@@ -1220,11 +1220,12 @@ function DarkSection() {
         <h2
           className="v-serif"
           style={{
-            fontSize: "clamp(32px, 3vw, 48px)",
-            fontWeight: 300,
-            lineHeight: 1.1,
+            fontSize: "clamp(36px, 3.4vw, 50px)",
+            fontWeight: 500,
+            lineHeight: 1.05,
+            letterSpacing: "-0.03em",
             color: "#F5F5F5",
-            marginBottom: 40,
+            marginBottom: 44,
           }}
         >
           Mais que gestão.
@@ -1345,7 +1346,7 @@ function Neighborhoods() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(5, 1fr)",
-            gap: 2,
+            gap: 14,
           }}
           className="nb-grid-responsive"
         >
@@ -1358,7 +1359,9 @@ function Neighborhoods() {
                 borderTop: nb.featured
                   ? "2px solid #B8794E"
                   : "2px solid #E8D8CB",
-                padding: "24px 20px",
+                borderRadius: 14,
+                boxShadow: nb.featured ? "0 12px 32px rgba(69,48,33,0.05)" : "none",
+                padding: "28px 22px",
                 transition: "border-top-color 0.2s, background 0.2s",
               }}
             >
@@ -1444,7 +1447,7 @@ function ForWhom() {
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
-            gap: 2,
+            gap: 20,
             marginTop: 64,
           }}
           className="forwhom-grid-responsive"
@@ -1455,7 +1458,9 @@ function ForWhom() {
               background: "#FFFDF9",
               border: "1px solid #E8D8CB",
               borderTop: "2px solid #B8794E",
-              padding: "44px 40px",
+              borderRadius: 18,
+              boxShadow: "0 12px 32px rgba(69,48,33,0.04)",
+              padding: "48px 44px",
             }}
           >
             <h3
@@ -1501,7 +1506,8 @@ function ForWhom() {
               background: "#F5EEE7",
               border: "1px solid #E8D8CB",
               borderTop: "2px solid #D8C6B7",
-              padding: "44px 40px",
+              borderRadius: 18,
+              padding: "48px 44px",
             }}
           >
             <h3
@@ -1581,7 +1587,7 @@ function Testimonials() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
-            gap: 2,
+            gap: 20,
             marginTop: 64,
           }}
           className="test-grid-responsive"
@@ -1589,10 +1595,9 @@ function Testimonials() {
           {testimonials.map((t, i) => (
             <div
               key={i}
+              className="v-card"
               style={{
-                background: "#FFFDF9",
-                border: "1px solid #E8D8CB",
-                padding: "36px 32px",
+                padding: "40px 36px",
               }}
             >
               <div
@@ -1643,7 +1648,8 @@ function Testimonials() {
           <div
             style={{
               border: "1px dashed #D8C6B7",
-              padding: "36px 32px",
+              borderRadius: 18,
+              padding: "40px 36px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -1701,11 +1707,12 @@ function FinalCTA() {
           <h2
             className="v-serif"
             style={{
-              fontSize: "clamp(32px, 3.5vw, 54px)",
-              fontWeight: 300,
-              lineHeight: 1.1,
+              fontSize: "clamp(36px, 3.8vw, 56px)",
+              fontWeight: 500,
+              lineHeight: 1.05,
+              letterSpacing: "-0.03em",
               color: "#2B1D15",
-              maxWidth: 560,
+              maxWidth: 600,
             }}
           >
             Descubra o{" "}
@@ -1769,27 +1776,64 @@ function FinalCTA() {
 }
 
 /* ─── FOOTER ─── */
-function Footer() {
-  const navLinks = ["Como funciona", "Resultados", "Bairros", "Depoimentos", "FAQ"];
-  const contactLinks = ["WhatsApp", "Instagram", "contato@valorastay.com.br"];
-  const legalLinks = ["Política de Privacidade", "Termos de Serviço", "Contrato de Gestão"];
+const footerCols = [
+  {
+    title: "Navegação",
+    links: ["Sobre", "Serviços", "Para Proprietários", "Resultados", "Contato"],
+  },
+  {
+    title: "Serviços",
+    links: [
+      "Gestão de Reservas",
+      "Precificação Dinâmica",
+      "Operação e Limpeza",
+      "Marketing e Posicionamento",
+      "Relatórios e Performance",
+    ],
+  },
+];
 
+function Footer() {
   return (
     <footer
       style={{
-        background: "#453021",
-        borderTop: "1px solid rgba(219,171,135,0.15)",
-        padding: "72px 48px 32px",
+        position: "relative",
+        background: "#FAF6F1",
+        borderTop: "1px solid #E8D8CB",
+        padding: "80px 48px 32px",
+        overflow: "hidden",
       }}
     >
+      {/* V watermark */}
+      <span
+        aria-hidden
+        className="v-serif"
+        style={{
+          position: "absolute",
+          right: 64,
+          bottom: 24,
+          fontSize: 320,
+          fontWeight: 500,
+          lineHeight: 1,
+          color: "#453021",
+          opacity: 0.06,
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        V
+      </span>
+
       <div
         style={{
           maxWidth: 1280,
           margin: "0 auto",
           display: "grid",
-          gridTemplateColumns: "1.4fr 1fr 1fr 1.1fr",
-          gap: 56,
+          gridTemplateColumns: "1.4fr 1fr 1fr 1.2fr",
+          gap: 64,
           alignItems: "start",
+          position: "relative",
+          zIndex: 1,
         }}
         className="footer-grid-responsive"
       >
@@ -1798,148 +1842,109 @@ function Footer() {
           <div
             className="v-serif"
             style={{
-              fontSize: "1.3rem",
+              fontSize: "1.5rem",
               fontWeight: 500,
               letterSpacing: "0.22em",
               textTransform: "uppercase",
-              color: "#DBAB87",
+              color: "#2B1D15",
             }}
           >
             VALORA
           </div>
-          <div
+          <p
             style={{
-              fontSize: 7,
-              letterSpacing: "0.3em",
-              textTransform: "uppercase",
-              color: "rgba(245,245,245,0.35)",
-              marginTop: 2,
-              marginBottom: 16,
+              fontSize: 14,
+              color: "#5F4B3D",
+              lineHeight: 1.7,
+              marginTop: 16,
+              marginBottom: 24,
+              maxWidth: 300,
             }}
           >
-            Short Stay Management
+            Gestão de temporada completa para proprietários que valorizam
+            resultado, tranquilidade e excelência.
+          </p>
+          <div style={{ display: "flex", gap: 12 }}>
+            {[
+              { icon: <Instagram size={16} strokeWidth={1.5} />, label: "Instagram" },
+              { icon: <Linkedin size={16} strokeWidth={1.5} />, label: "LinkedIn" },
+              { icon: <MessageCircle size={16} strokeWidth={1.5} />, label: "WhatsApp" },
+            ].map((s) => (
+              <a
+                key={s.label}
+                href="#"
+                aria-label={s.label}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  border: "1px solid #E8D8CB",
+                  background: "#FFFDF9",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#7A6A5D",
+                  transition: "color 0.2s, border-color 0.2s",
+                }}
+              >
+                {s.icon}
+              </a>
+            ))}
           </div>
-          <p
-            className="v-serif"
-            style={{
-              fontSize: 13,
-              fontStyle: "italic",
-              color: "rgba(245,245,245,0.45)",
-              lineHeight: 1.6,
-              marginBottom: 16,
-            }}
-          >
-            "Mais rentabilidade para você.
-            <br />
-            Mais experiência para o seu hóspede."
-          </p>
-          <p
-            style={{
-              fontSize: 10,
-              color: "rgba(245,245,245,0.25)",
-              lineHeight: 1.8,
-            }}
-          >
-            Valora Gestão Imobiliária LTDA
-            <br />
-            João Pessoa, PB — Brasil
-          </p>
         </div>
 
-        {/* Navigation */}
-        <div>
-          <p
-            style={{
-              fontSize: 9,
-              letterSpacing: "0.2em",
-              textTransform: "uppercase",
-              color: "#DBAB87",
-              marginBottom: 16,
-              fontWeight: 700,
-            }}
-          >
-            Navegação
-          </p>
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-            {navLinks.map((link) => (
-              <li key={link}>
-                <a
-                  href="#"
-                  style={{
-                    fontSize: 13,
-                    color: "rgba(245,245,245,0.55)",
-                    textDecoration: "none",
-                    transition: "color 0.2s",
-                  }}
-                >
-                  {link}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Link columns */}
+        {footerCols.map((col) => (
+          <div key={col.title}>
+            <p
+              style={{
+                fontSize: 11,
+                letterSpacing: "0.16em",
+                textTransform: "uppercase",
+                color: "#B8794E",
+                marginBottom: 18,
+                fontWeight: 700,
+              }}
+            >
+              {col.title}
+            </p>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 11 }}>
+              {col.links.map((link) => (
+                <li key={link}>
+                  <a
+                    href="#"
+                    style={{
+                      fontSize: 14,
+                      color: "#5F4B3D",
+                      textDecoration: "none",
+                    }}
+                  >
+                    {link}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
 
         {/* Contact */}
         <div>
           <p
             style={{
-              fontSize: 9,
-              letterSpacing: "0.2em",
+              fontSize: 11,
+              letterSpacing: "0.16em",
               textTransform: "uppercase",
-              color: "#DBAB87",
-              marginBottom: 16,
+              color: "#B8794E",
+              marginBottom: 18,
               fontWeight: 700,
             }}
           >
             Contato
           </p>
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-            {contactLinks.map((link) => (
-              <li key={link}>
-                <a
-                  href="#"
-                  style={{
-                    fontSize: 13,
-                    color: "rgba(245,245,245,0.55)",
-                    textDecoration: "none",
-                  }}
-                >
-                  {link}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Legal */}
-        <div>
-          <p
-            style={{
-              fontSize: 9,
-              letterSpacing: "0.2em",
-              textTransform: "uppercase",
-              color: "#DBAB87",
-              marginBottom: 16,
-              fontWeight: 700,
-            }}
-          >
-            Legal
-          </p>
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-            {legalLinks.map((link) => (
-              <li key={link}>
-                <a
-                  href="#"
-                  style={{
-                    fontSize: 13,
-                    color: "rgba(245,245,245,0.55)",
-                    textDecoration: "none",
-                  }}
-                >
-                  {link}
-                </a>
-              </li>
-            ))}
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 11 }}>
+            <li style={{ fontSize: 14, color: "#5F4B3D" }}>contato@valoragestao.com.br</li>
+            <li style={{ fontSize: 14, color: "#5F4B3D" }}>+55 83 99999-9999</li>
+            <li style={{ fontSize: 14, color: "#5F4B3D" }}>João Pessoa, PB</li>
           </ul>
         </div>
       </div>
@@ -1948,30 +1953,29 @@ function Footer() {
       <div
         style={{
           maxWidth: 1280,
-          margin: "40px auto 0",
+          margin: "56px auto 0",
           paddingTop: 24,
-          borderTop: "1px solid rgba(219,171,135,0.12)",
+          borderTop: "1px solid #E8D8CB",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap" as const,
           gap: 12,
+          position: "relative",
+          zIndex: 1,
         }}
       >
-        <span
-          className="v-serif"
-          style={{
-            fontSize: "1rem",
-            letterSpacing: "0.2em",
-            textTransform: "uppercase",
-            color: "#DBAB87",
-          }}
-        >
-          VALORA
+        <span style={{ fontSize: 11, color: "#7A6A5D" }}>
+          © 2026 Valora Gestão de Temporada. Todos os direitos reservados.
         </span>
-        <span style={{ fontSize: 10, color: "rgba(245,245,245,0.25)" }}>
-          © 2026 Valora Gestão Imobiliária · Todos os direitos reservados
-        </span>
+        <div style={{ display: "flex", gap: 28 }}>
+          <a href="#" style={{ fontSize: 11, color: "#7A6A5D", textDecoration: "none" }}>
+            Política de Privacidade
+          </a>
+          <a href="#" style={{ fontSize: 11, color: "#7A6A5D", textDecoration: "none" }}>
+            Termos de Uso
+          </a>
+        </div>
       </div>
 
       <style>{`

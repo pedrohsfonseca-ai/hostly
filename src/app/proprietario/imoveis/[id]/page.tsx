@@ -177,7 +177,7 @@ export default function ImovelDetailPage() {
   const chartData = useMemo(() => {
     return getLastNMonths(6).map(({ key, label }) => {
       const imRes  = reservas.filter(
-        (r) => r.imovelId === imovelId && r.checkin.startsWith(key) && r.status !== "cancelada"
+        (r) => r.imovelId === imovelId && r.checkin.startsWith(key) && r.status !== "cancelada" && r.tipo !== "bloqueio"
       );
       const receita = imRes.reduce((s, r) => s + r.valor, 0);
       const nights  = imRes.reduce((s, r) => s + nightsBetween(r.checkin, r.checkout), 0);

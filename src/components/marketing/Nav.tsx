@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 
 const links = [
-  { label: "Como funciona", href: "#how" },
-  { label: "Resultados", href: "#results" },
-  { label: "Bairros", href: "#neighborhoods" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Sobre", href: "#sobre" },
+  { label: "Serviços", href: "#processo" },
+  { label: "Proprietários", href: "#processo" },
+  { label: "Resultados", href: "#porque" },
+  { label: "Contato", href: "#cta" },
 ];
 
 export default function Nav() {
@@ -15,7 +16,7 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 32);
+    const handler = () => setScrolled(window.scrollY > 24);
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
   }, []);
@@ -27,23 +28,19 @@ export default function Nav() {
         background: scrolled ? "rgba(250,246,241,0.97)" : "transparent",
         boxShadow: scrolled ? "0 1px 0 #E8D8CB" : "none",
         backdropFilter: scrolled ? "blur(12px)" : "none",
-        height: 72,
+        height: 88,
       }}
     >
       <div
         className="flex items-center justify-between h-full"
-        style={{ maxWidth: 1280, margin: "0 auto", padding: "0 48px" }}
+        style={{ maxWidth: 1320, margin: "0 auto", padding: "0 48px" }}
       >
         {/* Logo */}
-        <a
-          href="/"
-          className="v-serif flex flex-col leading-none"
-          style={{ textDecoration: "none" }}
-        >
+        <a href="/" style={{ textDecoration: "none" }}>
           <span
+            className="v-serif"
             style={{
-              fontFamily: "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif",
-              fontSize: "1.35rem",
+              fontSize: "1.7rem",
               fontWeight: 500,
               letterSpacing: "0.22em",
               textTransform: "uppercase",
@@ -52,56 +49,47 @@ export default function Nav() {
           >
             VALORA
           </span>
-          <span
-            style={{
-              fontSize: "7px",
-              letterSpacing: "0.28em",
-              textTransform: "uppercase",
-              color: "#7A6A5D",
-              marginTop: 1,
-            }}
-          >
-            Short Stay Management
-          </span>
         </a>
 
-        {/* Desktop links */}
-        <nav className="hidden md:flex items-center" style={{ gap: 36 }}>
-          {links.map((l) => (
+        {/* Desktop links — centered */}
+        <nav
+          className="hidden lg:flex items-center absolute left-1/2"
+          style={{ gap: 40, transform: "translateX(-50%)" }}
+        >
+          {links.map((l, i) => (
             <a
-              key={l.href}
+              key={i}
               href={l.href}
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.1em",
                 textTransform: "uppercase",
-                color: "#7A6A5D",
+                color: "#2B1D15",
                 textDecoration: "none",
                 transition: "color 0.2s",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#2B1D15")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#7A6A5D")}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "#B8794E")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "#2B1D15")}
             >
               {l.label}
             </a>
           ))}
         </nav>
 
-        {/* CTA */}
+        {/* Right — CTA + circular menu */}
         <div className="flex items-center gap-3">
           <a
-            href="#final-cta"
-            className="hidden md:inline-flex items-center gap-2"
+            href="#cta"
+            className="hidden md:inline-flex items-center"
             style={{
-              height: 44,
-              padding: "0 24px",
+              height: 48,
+              padding: "0 28px",
               borderRadius: 999,
               background: "#453021",
               color: "#F5F5F5",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 700,
-              letterSpacing: "0.04em",
               textDecoration: "none",
               transition: "background 0.2s, transform 0.15s",
             }}
@@ -114,16 +102,16 @@ export default function Nav() {
               e.currentTarget.style.transform = "translateY(0)";
             }}
           >
-            Falar com a Valora
+            Fale com um especialista
           </a>
 
-          {/* Mobile menu toggle */}
           <button
-            className="md:hidden flex items-center justify-center"
+            aria-label="Menu"
             onClick={() => setOpen(!open)}
+            className="flex items-center justify-center"
             style={{
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               borderRadius: 999,
               border: "1px solid #E8D8CB",
               background: "#FFFDF9",
@@ -136,29 +124,29 @@ export default function Nav() {
         </div>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Drawer */}
       {open && (
         <div
           style={{
             background: "#FAF6F1",
             borderTop: "1px solid #E8D8CB",
-            padding: "24px 28px 32px",
+            padding: "24px 48px 32px",
           }}
         >
-          {links.map((l) => (
+          {links.map((l, i) => (
             <a
-              key={l.href}
+              key={i}
               href={l.href}
               onClick={() => setOpen(false)}
               style={{
                 display: "block",
                 padding: "14px 0",
                 borderBottom: "1px solid #E8D8CB",
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 700,
                 letterSpacing: "0.1em",
                 textTransform: "uppercase",
-                color: "#5F4B3D",
+                color: "#2B1D15",
                 textDecoration: "none",
               }}
             >
@@ -166,24 +154,23 @@ export default function Nav() {
             </a>
           ))}
           <a
-            href="#final-cta"
+            href="#cta"
             onClick={() => setOpen(false)}
             style={{
               display: "inline-flex",
               marginTop: 24,
-              height: 44,
-              padding: "0 24px",
+              height: 48,
+              padding: "0 28px",
               borderRadius: 999,
               background: "#453021",
               color: "#F5F5F5",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 700,
-              letterSpacing: "0.04em",
               textDecoration: "none",
               alignItems: "center",
             }}
           >
-            Falar com a Valora
+            Fale com um especialista
           </a>
         </div>
       )}
