@@ -21,6 +21,7 @@ import {
   type ImoveiRow, type ReservaRow, type TarefaRow, type DespesaRow, type ProprietarioRow,
 } from "@/lib/queries";
 import { AdicionarImovelDialog } from "@/components/imoveis/adicionar-imovel-dialog";
+import { NovaDespesaDialog } from "@/components/despesas/nova-despesa-dialog";
 import { ModoWatch } from "@/components/imoveis/modo-watch";
 import { cn } from "@/lib/utils";
 
@@ -304,6 +305,7 @@ function ImovelDetail({
   metricsMap,
   reservas,
   tarefas,
+  despesas,
   proprietarios,
   onClose,
   onUpdate,
@@ -312,6 +314,7 @@ function ImovelDetail({
   metricsMap: MetricsMap;
   reservas: ReservaRow[];
   tarefas: TarefaRow[];
+  despesas: DespesaRow[];
   proprietarios: ProprietarioRow[];
   onClose: () => void;
   onUpdate?: () => void;
@@ -473,6 +476,44 @@ function ImovelDetail({
     </div>
   );
 
+  const imovelDespesas = despesas
+    .filter((d) => d.imovelId === imovel.id)
+    .sort((a, b) => b.data.localeCompare(a.data))
+    .slice(0, 5);
+
+  const DespesasBlock = (
+    <div>
+      <div className="flex items-center justify-between mb-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
+          Despesas Recentes
+        </p>
+        <NovaDespesaDialog
+          imoveis={[imovel]}
+          defaultImovelId={imovel.id}
+          onSuccess={() => onUpdate?.()}
+        />
+      </div>
+      {imovelDespesas.length === 0 ? (
+        <p className="text-[12.5px] text-muted-foreground px-1">Nenhuma despesa registada</p>
+      ) : (
+        <div className="rounded-lg border border-border divide-y divide-border">
+          {imovelDespesas.map((d) => (
+            <div key={d.id} className="flex items-center justify-between px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-[12.5px] font-medium text-foreground truncate">{d.descricao}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  {new Date(d.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "2-digit" })}
+                  {" · "}{d.categoria}
+                </p>
+              </div>
+              <span className="text-[12.5px] font-semibold text-danger ml-3 shrink-0">{fmt(d.valor)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   const InfoBlock = (
     <div>
       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">Informações</p>
@@ -595,6 +636,7 @@ function ImovelDetail({
                   {EventoBlock}
                   {PerformanceBlock}
                   {InfoBlock}
+                  {DespesasBlock}
                   {TarefasBlock}
                   {ICalBlock}
                   {WatchBlock}
@@ -618,6 +660,7 @@ function ImovelDetail({
               {ReservasBlock}
               {CalendarBlock}
               {TarefasBlock}
+              {DespesasBlock}
               {InfoBlock}
             </div>
           )}
@@ -871,6 +914,7 @@ export default function ImoveisPage() {
   const [imoveis,       setImoveis]       = useState<ImoveiRow[]>([]);
   const [reservas,      setReservas]      = useState<ReservaRow[]>([]);
   const [tarefas,       setTarefas]       = useState<TarefaRow[]>([]);
+  const [despesas,      setDespesas]      = useState<DespesaRow[]>([]);
   const [proprietarios, setProprietarios] = useState<ProprietarioRow[]>([]);
   const [metricsMap,    setMetricsMap]    = useState<MetricsMap>({});
 
@@ -885,6 +929,7 @@ export default function ImoveisPage() {
       setImoveis(imoveisData);
       setReservas(reservasData);
       setTarefas(tarefasData);
+      setDespesas(despesasData);
       const map: MetricsMap = {};
       for (const im of imoveisData) {
         map[im.id] = computeImovelMetricas(im.id, reservasData, despesasData);
@@ -1052,6 +1097,7 @@ export default function ImoveisPage() {
           metricsMap={metricsMap}
           reservas={reservas}
           tarefas={tarefas}
+          despesas={despesas}
           proprietarios={proprietarios}
           onClose={() => setSelected(null)}
           onUpdate={load}
