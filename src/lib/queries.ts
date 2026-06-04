@@ -412,15 +412,16 @@ export function fetchTarefas() {
   return withCache('tarefas', async () => {
     const { data, error } = await supabase
       .from('tarefas')
-      .select('*, imoveis(id, nome), reservas(id, hospede)')
+      .select('*, imoveis(id, nome), reservas(id, hospede), proprietarios(id, nome)')
       .order('data')
     if (error) throw error
     return (data ?? []).map((t) => ({
       id: t.id as string,
       reservaId: t.reserva_id as string | null,
-      imovelId: t.imovel_id as string,
+      imovelId: (t.imovel_id ?? null) as string | null,
       imovel: t.imoveis ? (t.imoveis as any).nome as string : '',
       hospede: t.reservas ? (t.reservas as any).hospede as string : null,
+      proprietarioId: (t.proprietario_id ?? null) as string | null,
       nome: t.nome as string,
       categoria: (t.categoria ?? 'gestao') as 'gestao' | 'limpeza' | 'manutencao',
       responsavel: t.responsavel as string,
@@ -626,10 +627,11 @@ export async function createProprietario(data: {
   telefone?: string
   taxa_gestora: number
   conta_bancaria?: string
-}) {
-  const { error } = await supabase.from('proprietarios').insert(data)
+}): Promise<string> {
+  const { data: result, error } = await supabase.from('proprietarios').insert(data).select('id').single()
   if (error) throw error
   invalidateCache('proprietarios', 'imoveis')
+  return result.id as string
 }
 
 export async function updateProprietario(id: string, data: {
@@ -648,6 +650,58 @@ export async function updateTarefaStatus(id: string, status: 'pendente' | 'feita
   const { error } = await supabase.from('tarefas').update({ status }).eq('id', id)
   if (error) throw error
   invalidateCache('tarefas')
+}
+
+export async function insertTarefa(payload: {
+  nome: string
+  responsavel: string
+  data: string
+  categoria: string
+  imovel_id?: string | null
+  reserva_id?: string | null
+  proprietario_id?: string | null
+}): Promise<void> {
+  const { error } = await supabase.from('tarefas').insert([payload])
+  if (error) throw error
+  invalidateCache('tarefas')
+}
+
+export async function deleteTarefa(id: string): Promise<void> {
+  const { error } = await supabase.from('tarefas').delete().eq('id', id)
+  if (error) throw error
+  invalidateCache('tarefas')
+}
+
+export async function fetchProprietarioTarefaTemplates() {
+  const { data, error } = await supabase
+    .from('proprietario_tarefa_templates')
+    .select('*')
+    .order('ordem')
+  if (error) throw error
+  return (data ?? []).map((t) => ({
+    id: t.id as string,
+    nome: t.nome as string,
+    responsavel: (t.responsavel ?? '') as string,
+    ativo: t.ativo as boolean,
+    ordem: t.ordem as number,
+  }))
+}
+
+export type ProprietarioTarefaTemplate = Awaited<ReturnType<typeof fetchProprietarioTarefaTemplates>>[number]
+
+export async function insertProprietarioTarefaTemplate(payload: { nome: string; responsavel: string; ordem?: number }): Promise<void> {
+  const { error } = await supabase.from('proprietario_tarefa_templates').insert([{ ...payload, ativo: true }])
+  if (error) throw error
+}
+
+export async function updateProprietarioTarefaTemplate(id: string, payload: Partial<{ nome: string; responsavel: string; ativo: boolean }>): Promise<void> {
+  const { error } = await supabase.from('proprietario_tarefa_templates').update(payload).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteProprietarioTarefaTemplate(id: string): Promise<void> {
+  const { error } = await supabase.from('proprietario_tarefa_templates').delete().eq('id', id)
+  if (error) throw error
 }
 
 export async function updateReservaStatus(

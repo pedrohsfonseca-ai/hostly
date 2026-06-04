@@ -17,6 +17,7 @@ import {
   fetchProprietarios, fetchImoveis, fetchRepassesMensais, fetchReservas,
   fetchDocumentos, fetchDespesasByImoveis, insertDocumento, deleteDocumento,
   createProprietario, updateProprietario,
+  fetchProprietarioTarefaTemplates, insertTarefa,
   getLastNMonths, today,
   type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow,
   type DocumentoRow, type DespesaOwnerRow,
@@ -239,7 +240,20 @@ function ProprietarioModal({
       if (editing) {
         await updateProprietario(editing.id, payload);
       } else {
-        await createProprietario(payload);
+        const newId = await createProprietario(payload);
+        // Apply onboarding templates for new owner
+        const templates = await fetchProprietarioTarefaTemplates();
+        const activeTemplates = templates.filter((t) => t.ativo);
+        await Promise.all(activeTemplates.map((t) =>
+          insertTarefa({
+            nome: t.nome,
+            responsavel: t.responsavel || "",
+            data: new Date().toISOString().split("T")[0],
+            categoria: "gestao",
+            proprietario_id: newId,
+            imovel_id: null,
+          })
+        ));
       }
       onSaved();
       onClose();

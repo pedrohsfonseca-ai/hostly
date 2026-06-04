@@ -8,7 +8,12 @@ import {
   ListChecks, Plus, GripVertical, Pencil, Trash2, Check, X,
   ToggleLeft, ToggleRight, ShieldCheck, KeyRound, UserPlus, Eye, EyeOff,
 } from "lucide-react";
-import { fetchAdmins, createAdmin, updateAdminSenha, deleteAdmin } from "@/lib/queries";
+import {
+  fetchAdmins, createAdmin, updateAdminSenha, deleteAdmin,
+  fetchProprietarioTarefaTemplates, insertProprietarioTarefaTemplate,
+  updateProprietarioTarefaTemplate, deleteProprietarioTarefaTemplate,
+  type ProprietarioTarefaTemplate,
+} from "@/lib/queries";
 import { useAdminAuth } from "@/contexts/admin-auth-context";
 import {
   tarefaTemplates as templateInicial,
@@ -433,11 +438,103 @@ function TarefaRow({
   );
 }
 
+/* ─── Proprietário Template Row ───────────────────────── */
+function PropTemplateRow({
+  template,
+  onToggle,
+  onUpdate,
+  onDelete,
+}: {
+  template: ProprietarioTarefaTemplate;
+  onToggle: (id: string) => void;
+  onUpdate: (id: string, payload: Partial<{ nome: string; responsavel: string; ativo: boolean }>) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ nome: template.nome, responsavel: template.responsavel });
+
+  function save() {
+    onUpdate(template.id, draft);
+    setEditing(false);
+  }
+  function cancel() {
+    setDraft({ nome: template.nome, responsavel: template.responsavel });
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <div className="rounded-lg border border-foreground/20 bg-muted/30 p-3 space-y-2.5">
+        <input
+          className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-[13px] text-foreground outline-none focus:border-foreground/30 transition-colors"
+          value={draft.nome}
+          onChange={(e) => setDraft({ ...draft, nome: e.target.value })}
+          placeholder="Nome da tarefa"
+        />
+        <div>
+          <label className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1 block">Responsável</label>
+          <input
+            className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground outline-none focus:border-foreground/30 transition-colors"
+            value={draft.responsavel}
+            onChange={(e) => setDraft({ ...draft, responsavel: e.target.value })}
+            placeholder="Nome do responsável"
+          />
+        </div>
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <button onClick={cancel} className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+            <X className="h-3 w-3" /> Cancelar
+          </button>
+          <button onClick={save} className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-[12px] font-medium text-background hover:opacity-80 transition-opacity">
+            <Check className="h-3 w-3" /> Salvar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-muted/40 group", !template.ativo && "opacity-50")}>
+      <GripVertical className="h-4 w-4 text-muted-foreground/30 shrink-0 cursor-grab" />
+      <div className="flex-1 min-w-0">
+        <p className={cn("text-[13px] font-medium text-foreground", !template.ativo && "line-through")}>
+          {template.nome}
+        </p>
+        {template.responsavel && (
+          <p className="text-[11px] text-muted-foreground mt-0.5">{template.responsavel}</p>
+        )}
+      </div>
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+        <button onClick={() => onToggle(template.id)} className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors" title={template.ativo ? "Desativar" : "Ativar"}>
+          {template.ativo
+            ? <ToggleRight className="h-4 w-4 text-[var(--color-chart-1)]" />
+            : <ToggleLeft className="h-4 w-4" />
+          }
+        </button>
+        <button onClick={() => setEditing(true)} className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors" title="Editar">
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+        <button onClick={() => onDelete(template.id)} className="p-1 rounded text-muted-foreground hover:text-destructive transition-colors" title="Remover">
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Page ─────────────────────────────────────────────── */
 export default function ConfiguracoesPage() {
   const { currentAdmin } = useAdminAuth();
   const [templates, setTemplates] = useState<TarefaTemplate[]>(templateInicial);
   const [adicionando, setAdicionando] = useState(false);
+
+  // Proprietário templates
+  const [propTemplates, setPropTemplates] = useState<ProprietarioTarefaTemplate[]>([]);
+  const [propAdicionando, setPropAdicionando] = useState(false);
+  const [propNova, setPropNova] = useState({ nome: "", responsavel: "" });
+
+  useEffect(() => {
+    fetchProprietarioTarefaTemplates().then(setPropTemplates).catch(() => {});
+  }, []);
   const [nova, setNova] = useState<Partial<TarefaTemplate>>({
     nome: "",
     gatilho: "confirmacao",
@@ -468,6 +565,31 @@ export default function ConfiguracoesPage() {
     setTemplates((ts) => [...ts, newT]);
     setNova({ nome: "", gatilho: "confirmacao", categoria: "gestao", responsavel: "", ativo: true });
     setAdicionando(false);
+  }
+
+  // ── Proprietário template handlers ──
+  async function togglePropAtivo(id: string) {
+    const t = propTemplates.find((x) => x.id === id);
+    if (!t) return;
+    await updateProprietarioTarefaTemplate(id, { ativo: !t.ativo });
+    setPropTemplates((ts) => ts.map((x) => x.id === id ? { ...x, ativo: !x.ativo } : x));
+  }
+  async function updatePropTemplate(id: string, payload: Partial<{ nome: string; responsavel: string; ativo: boolean }>) {
+    await updateProprietarioTarefaTemplate(id, payload);
+    setPropTemplates((ts) => ts.map((x) => x.id === id ? { ...x, ...payload } : x));
+  }
+  async function deletePropTemplate(id: string) {
+    await deleteProprietarioTarefaTemplate(id);
+    setPropTemplates((ts) => ts.filter((x) => x.id !== id));
+  }
+  async function adicionarPropTemplate() {
+    if (!propNova.nome.trim()) return;
+    const ordem = propTemplates.length + 1;
+    await insertProprietarioTarefaTemplate({ nome: propNova.nome.trim(), responsavel: propNova.responsavel.trim(), ordem });
+    const updated = await fetchProprietarioTarefaTemplates();
+    setPropTemplates(updated);
+    setPropNova({ nome: "", responsavel: "" });
+    setPropAdicionando(false);
   }
 
   // Group by gatilho order
@@ -620,6 +742,89 @@ export default function ConfiguracoesPage() {
                 <p className="text-[11.5px] text-muted-foreground/60 mt-0.5">
                   Clique em "Nova Tarefa" para começar
                 </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Proprietário Onboarding Template */}
+        <Card className="border-border shadow-none">
+          <CardHeader className="px-5 pt-5 pb-4 border-b border-border">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted mt-0.5">
+                  <ListChecks className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <div>
+                  <CardTitle className="text-[14px] font-semibold text-foreground">
+                    Template de Onboarding de Proprietários
+                  </CardTitle>
+                  <CardDescription className="text-[12px] mt-0.5">
+                    Tarefas criadas automaticamente ao adicionar um novo proprietário ·{" "}
+                    <span className="font-medium text-foreground">{propTemplates.filter((t) => t.ativo).length} ativas</span> de {propTemplates.length}
+                  </CardDescription>
+                </div>
+              </div>
+              <button
+                onClick={() => setPropAdicionando(true)}
+                className="flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12px] font-medium text-background hover:opacity-80 transition-opacity shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Nova Tarefa
+              </button>
+            </div>
+          </CardHeader>
+
+          <CardContent className="px-3 py-4 space-y-3">
+            {/* Adicionar nova */}
+            {propAdicionando && (
+              <div className="rounded-lg border border-foreground/20 bg-muted/30 p-3 space-y-2.5">
+                <p className="text-[12px] font-semibold text-foreground px-1">Nova tarefa de onboarding</p>
+                <input
+                  autoFocus
+                  className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-[13px] text-foreground outline-none focus:border-foreground/30 transition-colors"
+                  value={propNova.nome}
+                  onChange={(e) => setPropNova({ ...propNova, nome: e.target.value })}
+                  placeholder="Nome da tarefa"
+                  onKeyDown={(e) => e.key === "Enter" && adicionarPropTemplate()}
+                />
+                <div>
+                  <label className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1 block">Responsável</label>
+                  <input
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground outline-none focus:border-foreground/30"
+                    value={propNova.responsavel}
+                    onChange={(e) => setPropNova({ ...propNova, responsavel: e.target.value })}
+                    placeholder="Nome (opcional)"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <button onClick={() => setPropAdicionando(false)} className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+                    <X className="h-3 w-3" /> Cancelar
+                  </button>
+                  <button onClick={adicionarPropTemplate} className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-[12px] font-medium text-background hover:opacity-80 transition-opacity">
+                    <Check className="h-3 w-3" /> Adicionar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {propTemplates.length === 0 && !propAdicionando ? (
+              <div className="flex flex-col items-center py-10 text-center">
+                <ListChecks className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                <p className="text-[13px] text-muted-foreground">Nenhuma tarefa no template</p>
+                <p className="text-[11.5px] text-muted-foreground/60 mt-0.5">Clique em "Nova Tarefa" para começar</p>
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                {propTemplates.map((t) => (
+                  <PropTemplateRow
+                    key={t.id}
+                    template={t}
+                    onToggle={togglePropAtivo}
+                    onUpdate={updatePropTemplate}
+                    onDelete={deletePropTemplate}
+                  />
+                ))}
               </div>
             )}
           </CardContent>
