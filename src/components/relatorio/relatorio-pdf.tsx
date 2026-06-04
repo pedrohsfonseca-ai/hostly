@@ -29,19 +29,20 @@ type HistoryEntry = ReturnType<typeof computeOwnerHistory>[number]
 /* ─── Fonts ─────────────────────────────────────────────────── */
 
 // react-pdf suporta TTF/OTF/WOFF — NÃO suporta WOFF2
+// jsDelivr serve GitHub content com CORS aberto (Access-Control-Allow-Origin: *)
 Font.register({
   family: "Montserrat",
   fonts: [
     {
-      src: "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/static/Montserrat-Regular.ttf",
+      src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/montserrat/static/Montserrat-Regular.ttf",
       fontWeight: 400,
     },
     {
-      src: "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/static/Montserrat-SemiBold.ttf",
+      src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/montserrat/static/Montserrat-SemiBold.ttf",
       fontWeight: 600,
     },
     {
-      src: "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/static/Montserrat-Bold.ttf",
+      src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/montserrat/static/Montserrat-Bold.ttf",
       fontWeight: 700,
     },
   ],

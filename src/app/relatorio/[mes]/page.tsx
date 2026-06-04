@@ -245,24 +245,6 @@ export default function RelatorioPage() {
 
   return (
     <div className="min-h-screen bg-muted print:bg-card">
-      {/* ─── Observações bar (hidden on print) ─── */}
-      <div className="no-print bg-highlight-soft border-b border-highlight/20 px-6 py-3">
-        <div className="mx-auto max-w-[794px] flex items-start gap-3">
-          <div className="flex-1">
-            <label className="block text-[11px] font-semibold uppercase tracking-wide text-foreground/60 mb-1.5">
-              Observações do mês <span className="font-normal normal-case tracking-normal">(opcional — aparece como página final no PDF)</span>
-            </label>
-            <textarea
-              value={observacoes}
-              onChange={(e) => setObservacoes(e.target.value)}
-              placeholder="Ex: Junho foi um mês de boa ocupação, com destaque para o Apto Vista Mar. Para julho, estamos a monitorar a entrada de novas reservas e otimizando a precificação..."
-              rows={3}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/50 resize-none focus:outline-none focus:ring-1 focus:ring-primary/30"
-            />
-          </div>
-        </div>
-      </div>
-
       {/* ─── Controls bar (hidden on print) ─── */}
       <div className="no-print sticky top-0 z-50 flex items-center justify-between bg-card border-b border-border px-6 py-3 shadow-sm">
         <div className="flex items-center gap-3">
@@ -733,6 +715,44 @@ export default function RelatorioPage() {
               <p className="text-[11px] text-muted-foreground">Relatório gerado para <span className="font-medium">{owner.nome}</span></p>
               <p className="text-[10px] text-text-tertiary capitalize">{currentMesLabel} · Confidencial</p>
             </div>
+          </div>
+        </div>
+
+        {/* ─── Observações (última secção — entra no PDF) ─── */}
+        <div className="bg-card mt-3 px-12 py-10 print:min-h-screen">
+          <div className="flex items-center gap-2 border-l-[3px] border-highlight pl-3 mb-6">
+            <p className="text-[13px] font-semibold text-foreground">Observações e Análise do Período</p>
+            <span className="no-print text-[11px] text-muted-foreground">(opcional)</span>
+          </div>
+          <textarea
+            value={observacoes}
+            onChange={(e) => setObservacoes(e.target.value)}
+            placeholder={`Escreva aqui a sua análise de ${mesNome}:\n\n— Como correu o mês\n— Pontos de destaque por imóvel\n— Próximos passos e acções previstas`}
+            rows={10}
+            className="no-print w-full rounded-lg border border-border bg-background px-4 py-3 text-[13px] text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:ring-1 focus:ring-primary/30 leading-relaxed"
+          />
+          {/* Preview do texto (visível em print, oculto quando textarea está vazio) */}
+          {observacoes.trim() && (
+            <p className="hidden print:block text-[12px] text-foreground leading-relaxed whitespace-pre-wrap">
+              {observacoes}
+            </p>
+          )}
+          {!observacoes.trim() && (
+            <p className="no-print text-[11px] text-muted-foreground/60 mt-2">
+              Este texto será incluído como página final no PDF ao clicar em Download.
+            </p>
+          )}
+          {/* Assinatura no final */}
+          <div className="mt-10 pt-6 border-t border-border flex justify-between items-end">
+            <div>
+              <p className="text-[10px] text-muted-foreground mb-1">Elaborado por</p>
+              <p className="font-heading text-[15px] tracking-[0.18em] font-semibold">
+                <span className="text-highlight">V</span>
+                <span className="text-foreground">ALORA</span>
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">Gestão de Patrimônio Imobiliário</p>
+            </div>
+            <p className="text-[11px] text-muted-foreground capitalize">{currentMesLabel}</p>
           </div>
         </div>
 
