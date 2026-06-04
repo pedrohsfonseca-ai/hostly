@@ -199,6 +199,21 @@
   }
 }
 
+/* ── Print: só o overlay de relatório aparece ─────────────── */
+@media print {
+  body * { visibility: hidden; }
+  #relatorio-print-overlay,
+  #relatorio-print-overlay * { visibility: visible; }
+  #relatorio-print-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  .no-print { display: none !important; }
+  @page { margin: 12mm; size: A4; }
+}
+
 /* Valora — sombras suaves */
 .shadow-card {
   box-shadow: 0 8px 24px rgba(69, 48, 33, 0.04);

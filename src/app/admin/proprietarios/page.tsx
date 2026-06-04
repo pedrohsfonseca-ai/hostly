@@ -26,6 +26,7 @@ import {
   computeOwnerNextRepasse, computeOwnerUpcomingReservations,
   computeOwnerHistory, computeMonthDelta, mesLabel as ownerMesLabel,
 } from "@/lib/owner-data";
+import { RelatorioPrintView } from "@/components/relatorio/relatorio-print-view";
 
 const RelatorioDownloadButton = dynamic(
   () => import("@/components/relatorio/relatorio-download-button"),
@@ -365,6 +366,7 @@ export default function ProprietariosPage() {
   const [selectedMes, setSelectedMes] = useState(currMes);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ProprietarioRow | null>(null);
+  const [showRelatorio, setShowRelatorio] = useState(false);
 
   // Data
   const [proprietarios, setProprietarios] = useState<ProprietarioRow[]>([]);
@@ -613,6 +615,14 @@ export default function ProprietariosPage() {
                 }}
               />
               <Dropdown options={MES_OPTIONS} value={selectedMes} onChange={setSelectedMes} />
+              {prop && pdfKpis && (
+                <button
+                  onClick={() => setShowRelatorio(true)}
+                  className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-[12px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  Ver Relatório
+                </button>
+              )}
               {prop && pdfKpis && (
                 <RelatorioDownloadButton
                   filename={`relatorio-${prop.nome.toLowerCase().replace(/\s+/g, "-")}-${selectedMes}.pdf`}
@@ -1016,6 +1026,25 @@ export default function ProprietariosPage() {
           </>
         )}
       </main>
+
+      {/* ── Overlay de relatório ── */}
+      {showRelatorio && prop && pdfKpis && (
+        <RelatorioPrintView
+          ownerNome={prop.nome}
+          mes={selectedMes}
+          mesLabel={ownerMesLabel(selectedMes)}
+          kpis={pdfKpis}
+          delta={pdfDelta}
+          properties={pdfProperties}
+          dre={pdfDre}
+          history={pdfHistory}
+          nextRepasse={pdfNextRepasse}
+          upcoming={pdfUpcoming}
+          despesas={despesas}
+          reservas={reservas}
+          onClose={() => setShowRelatorio(false)}
+        />
+      )}
     </div>
   );
 }
