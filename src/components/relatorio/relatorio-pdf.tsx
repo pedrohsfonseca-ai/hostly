@@ -28,25 +28,19 @@ type HistoryEntry = ReturnType<typeof computeOwnerHistory>[number]
 
 /* ─── Fonts ─────────────────────────────────────────────────── */
 
-// react-pdf suporta TTF/OTF/WOFF — NÃO suporta WOFF2
-// jsDelivr serve GitHub content com CORS aberto (Access-Control-Allow-Origin: *)
-Font.register({
-  family: "Montserrat",
-  fonts: [
-    {
-      src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/montserrat/static/Montserrat-Regular.ttf",
-      fontWeight: 400,
-    },
-    {
-      src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/montserrat/static/Montserrat-SemiBold.ttf",
-      fontWeight: 600,
-    },
-    {
-      src: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/montserrat/static/Montserrat-Bold.ttf",
-      fontWeight: 700,
-    },
-  ],
-})
+// Fontes servidas do próprio domínio — sem dependências externas
+// Ficheiros em /public/fonts/*.ttf (copiados durante o setup)
+function registerFonts() {
+  const base = typeof window !== "undefined" ? window.location.origin : ""
+  Font.register({
+    family: "Montserrat",
+    fonts: [
+      { src: `${base}/fonts/Montserrat-Regular.ttf`,  fontWeight: 400 },
+      { src: `${base}/fonts/Montserrat-SemiBold.ttf`, fontWeight: 600 },
+      { src: `${base}/fonts/Montserrat-Bold.ttf`,     fontWeight: 700 },
+    ],
+  })
+}
 
 /* ─── Palette ────────────────────────────────────────────────── */
 
@@ -219,6 +213,9 @@ export function RelatorioDocument({
   reservas,
   observacoes,
 }: RelatorioDocumentProps) {
+  /* Registar fontes com URL absoluta do domínio actual */
+  registerFonts()
+
   /* Platform analysis */
   const mesReservas = reservas.filter(
     (r) =>
