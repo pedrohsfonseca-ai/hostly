@@ -457,33 +457,125 @@ export function fetchManutencoes() {
 
 export type ManutencaoRow = Awaited<ReturnType<typeof fetchManutencoes>>[number]
 
-export function fetchRepassesMensais() {
-  return withCache('repasses', async () => {
-    const { data, error } = await supabase
-      .from('repasses_mensais')
-      .select('*, imoveis(id, nome, foto, bairro, cidade)')
-      .order('mes', { ascending: false })
-    if (error) throw error
-    return (data ?? []).map((r) => ({
-      id: r.id as string,
-      mes: r.mes as string,
-      imovelId: r.imovel_id as string,
-      imovel: r.imoveis ? (r.imoveis as any).nome as string : '',
-      imovelData: r.imoveis as any,
-      receitaBruta: (r.receita_bruta ?? 0) as number,
-      despesasImovel: (r.despesas_imovel ?? 0) as number,
-      despesasFixas: (r.despesas_fixas ?? 0) as number,
-      taxaGestora: (r.taxa_gestora_valor ?? 0) as number,
-      repasse: (r.repasse ?? 0) as number,
-      noitesOcupadas: (r.noites_ocupadas ?? 0) as number,
-      adr: (r.adr ?? 0) as number,
-      ocupacao: (r.ocupacao ?? 0) as number,
-      repasseStatus: (r.repasse_status ?? 'pendente') as 'pago' | 'pendente' | 'atrasado',
-    }))
-  })
+/**
+ * Repasse mensal computado AO VIVO a partir de reservas + despesas.
+ *
+ * Fonte única de verdade: nada é lido de `repasses_mensais` (tabela legada
+ * só com seed). Qualquer reserva ou despesa nova reflecte-se imediatamente
+ * em todo o painel do proprietário e nos relatórios — sem fechar mês à mão.
+ *
+ * Fórmula (confirmada com o seed original):
+ *   taxaGestora = receitaBruta × (taxa% do proprietário)   [sobre o BRUTO]
+ *   repasse     = receitaBruta − despesasImovel − despesasFixas − taxaGestora
+ *
+ * Buckets de despesa (soma = total, nada é perdido):
+ *   despesasFixas  = condominio + internet
+ *   despesasImovel = limpeza + manutencao + taxa_plataforma + outros
+ */
+const DESPESAS_FIXAS = new Set(['condominio', 'internet'])
+
+export function computeRepassesMensais(
+  reservas: ReservaRow[],
+  despesas: DespesaRow[],
+  imoveis: ImoveiRow[],
+  proprietarios: ProprietarioRow[],
+) {
+  // Conjunto de meses (YYYY-MM) com qualquer actividade
+  const meses = new Set<string>()
+  for (const r of reservas) if (r.checkin) meses.add(r.checkin.slice(0, 7))
+  for (const d of despesas)  if (d.data)    meses.add(d.data.slice(0, 7))
+
+  const todayMonth = today().slice(0, 7)
+  const rows: RepasseRow[] = []
+
+  for (const im of imoveis) {
+    const owner = proprietarios.find((p) => p.id === im.proprietarioId)
+    const taxaPct = owner?.taxaGestora ?? 0
+
+    for (const mes of meses) {
+      const imRes = reservas.filter(
+        (r) =>
+          r.imovelId === im.id &&
+          r.status !== 'cancelada' &&
+          r.tipo !== 'bloqueio' &&
+          r.checkin.startsWith(mes),
+      )
+      const imDesp = despesas.filter((d) => d.imovelId === im.id && d.data.startsWith(mes))
+
+      const receitaBruta = imRes.reduce((s, r) => s + r.valor, 0)
+
+      // Salta (imóvel, mês) sem qualquer movimento
+      if (receitaBruta === 0 && imDesp.length === 0) continue
+
+      const noitesOcupadas = imRes.reduce((s, r) => s + Math.max(0, diffDays(r.checkin, r.checkout)), 0)
+      const despesasFixas  = imDesp.filter((d) => DESPESAS_FIXAS.has(d.categoria)).reduce((s, d) => s + d.valor, 0)
+      const despesasImovel = imDesp.filter((d) => !DESPESAS_FIXAS.has(d.categoria)).reduce((s, d) => s + d.valor, 0)
+
+      const taxaGestora = Math.round(receitaBruta * (taxaPct / 100) * 100) / 100
+      const repasse = Math.round((receitaBruta - despesasImovel - despesasFixas - taxaGestora) * 100) / 100
+
+      const [yr, mo] = mes.split('-').map(Number)
+      const daysInMonth = new Date(yr, mo, 0).getDate()
+      const ocupacao = daysInMonth > 0 ? Math.min(100, Math.round((noitesOcupadas / daysInMonth) * 100)) : 0
+      const adr = noitesOcupadas > 0 ? Math.round(receitaBruta / noitesOcupadas) : 0
+
+      rows.push({
+        id: `${im.id}-${mes}`,
+        mes,
+        imovelId: im.id,
+        imovel: im.nome,
+        imovelData: im,
+        receitaBruta,
+        despesasImovel,
+        despesasFixas,
+        taxaGestora,
+        repasse,
+        noitesOcupadas,
+        adr,
+        ocupacao,
+        // Repasse pago no dia 10 do mês seguinte → meses passados = pago
+        repasseStatus: (mes < todayMonth ? 'pago' : 'pendente') as 'pago' | 'pendente' | 'atrasado',
+      })
+    }
+  }
+
+  // Ordenar por mês desc (compatível com o comportamento anterior)
+  return rows.sort((a, b) => b.mes.localeCompare(a.mes))
 }
 
-export type RepasseRow = Awaited<ReturnType<typeof fetchRepassesMensais>>[number]
+export interface RepasseRow {
+  id: string
+  mes: string
+  imovelId: string
+  imovel: string
+  imovelData: ImoveiRow
+  receitaBruta: number
+  despesasImovel: number
+  despesasFixas: number
+  taxaGestora: number
+  repasse: number
+  noitesOcupadas: number
+  adr: number
+  ocupacao: number
+  repasseStatus: 'pago' | 'pendente' | 'atrasado'
+}
+
+/**
+ * Mantém a assinatura `() => Promise<RepasseRow[]>` que todos os consumidores
+ * já usam — mas agora computa ao vivo. SEM cache próprio: as 4 fontes
+ * (reservas, despesas, imóveis, proprietários) já têm cache individual e
+ * são invalidadas nas mutações, portanto o repasse reflecte sempre o estado
+ * actual sem risco de ficar preso a dados antigos.
+ */
+export async function fetchRepassesMensais(): Promise<RepasseRow[]> {
+  const [reservas, despesas, imoveis, proprietarios] = await Promise.all([
+    fetchReservas(),
+    fetchDespesas(),
+    fetchImoveis(),
+    fetchProprietarios(),
+  ])
+  return computeRepassesMensais(reservas, despesas, imoveis, proprietarios)
+}
 
 /* ─── Computed metrics ──────────────────────────────────────── */
 
