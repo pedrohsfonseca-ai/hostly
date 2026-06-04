@@ -201,16 +201,35 @@
 
 /* ── Print: só o overlay de relatório aparece ─────────────── */
 @media print {
+  /* Esconde tudo via visibility (preserva layout mas torna invisível) */
   body * { visibility: hidden; }
+
+  /* Mostra só o overlay e os seus descendentes */
   #relatorio-print-overlay,
-  #relatorio-print-overlay * { visibility: visible; }
+  #relatorio-print-overlay * {
+    visibility: visible;
+  }
+
+  /* Reset de posicionamento: fixed → static para imprimir corretamente */
   #relatorio-print-overlay {
-    position: fixed !important;
-    inset: 0 !important;
+    position: static !important;
+    inset: auto !important;
     overflow: visible !important;
     background: white !important;
+    z-index: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    width: 100% !important;
   }
+
+  /* Imagens sempre impressas com cores reais */
+  #relatorio-print-overlay img {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   .no-print { display: none !important; }
+
   @page { margin: 12mm; size: A4; }
 }
 

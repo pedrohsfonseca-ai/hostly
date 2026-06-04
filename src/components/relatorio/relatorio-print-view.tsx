@@ -105,7 +105,7 @@ export function RelatorioPrintView({
   }).filter(p => p.count > 0);
 
   return (
-    <div id="relatorio-print-overlay" className="fixed inset-0 z-[9999] bg-white overflow-auto">
+    <div id="relatorio-print-overlay" className="fixed inset-0 z-[9999] bg-white overflow-auto [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
 
       {/* ── Controls (hidden on print) ── */}
       <div className="no-print sticky top-0 z-10 flex items-center justify-between bg-[#453021] px-6 py-3 shadow-md">
@@ -116,10 +116,9 @@ export function RelatorioPrintView({
           <X className="h-4 w-4" />
           Fechar
         </button>
-        <div className="flex items-center gap-1 font-heading tracking-[0.2em]">
-          <span className="text-[#DBAB87] font-bold text-base">V</span>
-          <span className="text-white font-bold text-base">ALORA</span>
-          <span className="text-white/40 mx-3">|</span>
+        <div className="flex items-center gap-3">
+          <img src="/valora-logo-dark.png" alt="Valora" className="h-5 w-auto object-contain" />
+          <span className="text-white/40">|</span>
           <span className="text-white/70 text-sm capitalize">{mesLabel} — {ownerNome}</span>
         </div>
         <button
@@ -151,10 +150,13 @@ export function RelatorioPrintView({
         {/* CAPA */}
         <div className="rounded-xl overflow-hidden mb-8 shadow-sm border border-[#E9DDD2]">
           <div className="bg-[#453021] px-8 py-8">
-            <div className="flex items-baseline gap-1 mb-5">
-              <span className="font-heading font-bold text-2xl text-[#DBAB87] tracking-[0.18em]">V</span>
-              <span className="font-heading font-bold text-2xl text-white tracking-[0.18em]">ALORA</span>
-            </div>
+            {/* Logo PNG bege (para fundo escuro) */}
+            <img
+              src="/valora-logo-dark.png"
+              alt="Valora"
+              className="h-7 w-auto mb-5 object-contain"
+              style={{ maxWidth: 160 }}
+            />
             <h1 className="font-heading text-2xl font-bold text-white mb-1">Relatório de Gestão</h1>
             <p className="text-[#DBAB87] text-sm capitalize">{mesLabel} · Confidencial</p>
           </div>
@@ -365,10 +367,7 @@ export function RelatorioPrintView({
         {/* RODAPÉ */}
         <div className="mt-10 pt-6 border-t border-[#E9DDD2] flex justify-between items-end">
           <div>
-            <div className="flex items-baseline gap-0.5 font-heading mb-1">
-              <span className="text-base font-bold text-[#DBAB87]">V</span>
-              <span className="text-base font-bold text-[#453021]">ALORA</span>
-            </div>
+            <img src="/valora-logo-light.png" alt="Valora" className="h-5 w-auto object-contain mb-1" />
             <p className="text-[10px] text-[#7A6A5D]">Gestão de Patrimônio Imobiliário</p>
           </div>
           <p className="text-[11px] text-[#7A6A5D] capitalize">{mesLabel} · Confidencial</p>
