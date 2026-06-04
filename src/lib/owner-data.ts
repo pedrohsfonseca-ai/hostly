@@ -26,6 +26,12 @@ export function proximoMesLabel(key: string) {
   return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 }
 
+/** Número real de dias do mês referente à chave "YYYY-MM". */
+function daysInMonthOf(key: string) {
+  const [y, m] = key.split('-').map(Number)
+  return new Date(y, m, 0).getDate()
+}
+
 /* ─── Rentabilidade anual ────────────────────────────────────── */
 // Calcula: (repasse dos últimos 12 meses) ÷ (valor total dos imóveis) × 100
 // Retorna null se nenhum imóvel tem valor cadastrado
@@ -66,7 +72,7 @@ export function computeOwnerKPIs(
 
   // Ocupação: média ponderada — só considera imóveis com dados no mês
   const repasesComDados = ownerRepasses.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
-  const totalDiasDisponiveis = repasesComDados.length * 30 // ~30 dias por imóvel
+  const totalDiasDisponiveis = repasesComDados.length * daysInMonthOf(month)
   const avgOccupancy =
     totalDiasDisponiveis > 0
       ? Math.min(100, Math.round((noitesOcupadas / totalDiasDisponiveis) * 100))
@@ -107,7 +113,7 @@ export function computeOwnerHistory(
       const rep = reps.reduce((s, r) => s + r.repasse, 0)
       const noites = reps.reduce((s, r) => s + r.noitesOcupadas, 0)
       const repsComDados = reps.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
-      const totalDias = repsComDados.length * 30
+      const totalDias = repsComDados.length * daysInMonthOf(m.key)
       const ocupacao = totalDias > 0 ? Math.min(100, Math.round((noites / totalDias) * 100)) : 0
       const adr = noites > 0 ? Math.round(bruto / noites) : 0
       return {
@@ -186,15 +192,16 @@ export function computeOwnerForecast(
 
   const prevNoites = prevRepasses.reduce((s, r) => s + r.noitesOcupadas, 0)
   const prevRepsComDados = prevRepasses.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
-  const prevTotalDias = prevRepsComDados.length * 30
+  const prevTotalDias = prevRepsComDados.length * daysInMonthOf(prevKey)
   const prevOccupancy = prevTotalDias > 0
     ? Math.min(100, Math.round((prevNoites / prevTotalDias) * 100))
     : 0
 
   return {
     previstoTotal,
-    confirmadas: valorConfirmado || (previstoTotal > 0 ? Math.round(previstoTotal * 0.7) : 0),
-    pendentes: valorPendente || (previstoTotal > 0 ? Math.round(previstoTotal * 0.3) : 0),
+    // Valores reais das reservas do mês — sem estimativas sintéticas.
+    confirmadas: valorConfirmado,
+    pendentes: valorPendente,
     ocupacaoEstimada: Math.max(0, Math.min(100, prevOccupancy + 5)),
   }
 }

@@ -15,9 +15,9 @@ import {
 } from "recharts";
 import { useAuth } from "@/contexts/auth-context";
 import {
-  fetchProprietarios, fetchImoveis, fetchReservas, fetchDespesas,
+  fetchProprietarios, fetchImoveis, fetchReservas,
   getLastNMonths, today, insertBloqueio,
-  type ProprietarioRow, type ImoveiRow, type ReservaRow, type DespesaRow,
+  type ProprietarioRow, type ImoveiRow, type ReservaRow,
 } from "@/lib/queries";
 import { getMesOptions, mesLabel } from "@/lib/owner-data";
 import { cn } from "@/lib/utils";
@@ -103,7 +103,6 @@ export default function ImovelDetailPage() {
   const [proprietarios, setProprietarios] = useState<ProprietarioRow[]>([]);
   const [imoveis, setImoveis]           = useState<ImoveiRow[]>([]);
   const [reservas, setReservas]         = useState<ReservaRow[]>([]);
-  const [, setDespesas]                 = useState<DespesaRow[]>([]);
 
   /* ─── Tab + Calendar state ────────────────────────────────── */
   const [tab, setTab] = useState<"overview" | "calendar">("overview");
@@ -116,12 +115,11 @@ export default function ImovelDetailPage() {
   const [calError, setCalError] = useState("");
 
   useEffect(() => {
-    Promise.all([fetchProprietarios(), fetchImoveis(), fetchReservas(), fetchDespesas()])
-      .then(([props, ims, res, desp]) => {
+    Promise.all([fetchProprietarios(), fetchImoveis(), fetchReservas()])
+      .then(([props, ims, res]) => {
         setProprietarios(props);
         setImoveis(ims);
         setReservas(res);
-        setDespesas(desp);
       })
       .catch(() => setError("Erro ao carregar dados"))
       .finally(() => setLoading(false));

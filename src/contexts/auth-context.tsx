@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { fetchProprietarioByCredentials, type ProprietarioRow } from "@/lib/queries";
+import { type ProprietarioRow } from "@/lib/queries";
 
 interface AuthContextType {
   currentOwner: ProprietarioRow | null;
@@ -43,7 +43,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string): Promise<boolean> => {
-    const owner = await fetchProprietarioByCredentials(email, password);
+    // Credenciais verificadas no servidor — o hash nunca chega ao browser.
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) return false;
+    const { owner } = (await res.json()) as { owner: ProprietarioRow };
     if (!owner) return false;
     setCurrentOwner(owner);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(owner));

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +11,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  AreaChart,
   Area,
   XAxis,
   YAxis,
@@ -41,7 +39,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Users,
-  FileDown,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -305,7 +302,7 @@ export default function ProprietarioDashboard() {
   const rentabilidade = owner ? computeOwnerRentabilidade(repasses, imoveis, owner) : null;
   const [yr, mo] = selectedMes.split("-").map(Number);
   const diasNoMes = new Date(yr, mo, 0).getDate();
-  const perDay = kpis && kpis.receitaBruta > 0 ? Math.round(kpis.receitaBruta / diasNoMes) : 0;
+  const perDay = kpis && kpis.repasse > 0 ? Math.round(kpis.repasse / diasNoMes) : 0;
   const firstName = owner?.nome.split(" ")[0] ?? "";
 
   if (loading) {
@@ -383,10 +380,10 @@ export default function ProprietarioDashboard() {
               Olá, {firstName}
             </p>
 
-            {/* Hero number */}
+            {/* Hero number — repasse líquido (o que realmente entra na conta) */}
             <div>
               <p className="text-5xl font-bold tracking-tight text-foreground">
-                {fmt(kpis.receitaBruta)}
+                {fmt(kpis.repasse)}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 entraram na sua conta de forma passiva em{" "}
@@ -397,17 +394,17 @@ export default function ProprietarioDashboard() {
             </div>
 
             {/* Delta badge */}
-            {delta?.receitaDelta != null && (
+            {delta?.repasseDelta != null && (
               <div className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-                delta.receitaDelta >= 0
+                delta.repasseDelta >= 0
                   ? "bg-success-soft text-success"
                   : "bg-danger-soft text-danger"
               )}>
-                {delta.receitaDelta >= 0
+                {delta.repasseDelta >= 0
                   ? <ArrowUpRight className="h-3.5 w-3.5" />
                   : <ArrowDownRight className="h-3.5 w-3.5" />}
-                {delta.receitaDelta >= 0 ? "+" : ""}{delta.receitaDelta}% vs mês anterior
+                {delta.repasseDelta >= 0 ? "+" : ""}{delta.repasseDelta}% vs mês anterior
               </div>
             )}
 

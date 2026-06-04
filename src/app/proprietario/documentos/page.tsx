@@ -226,11 +226,11 @@ function TabExtratos({
 
   const statementsWithData = statements.filter((s) => s.hasData);
 
+  // null = ainda não interagiu (abre o 1º extrato por padrão); "" = recolhido pelo usuário
   const [expandedMes, setExpandedMes] = useState<string | null>(null);
-  useEffect(() => {
-    const first = statementsWithData[0]?.mesKey ?? null;
-    if (first && expandedMes === null) setExpandedMes(first);
-  }, [statementsWithData.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const expanded = expandedMes === null
+    ? (statementsWithData[0]?.mesKey ?? null)
+    : (expandedMes || null);
 
   if (statementsWithData.length === 0) {
     return (
@@ -251,11 +251,11 @@ function TabExtratos({
       {statementsWithData.map((stmt) => {
         const cfg = STATUS_CONFIG[stmt.status];
         const StatusIcon = cfg.Icon;
-        const isExpanded = expandedMes === stmt.mesKey;
+        const isExpanded = expanded === stmt.mesKey;
 
         return (
           <Card key={stmt.mesKey} className="border-border shadow-none overflow-hidden">
-            <button className="w-full text-left" onClick={() => setExpandedMes(isExpanded ? null : stmt.mesKey)}>
+            <button className="w-full text-left" onClick={() => setExpandedMes(isExpanded ? "" : stmt.mesKey)}>
               <CardContent className="p-4">
                 <div className="flex items-center gap-4">
                   <div className="flex-1 min-w-0">

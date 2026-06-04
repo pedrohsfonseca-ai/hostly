@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -26,11 +27,18 @@ export default function LoginPage() {
       return;
     }
 
-    const success = await login(email, password);
-    if (success) {
-      router.push("/proprietario");
-    } else {
-      setError("Email ou senha incorretos");
+    setLoading(true);
+    try {
+      const success = await login(email, password);
+      if (success) {
+        router.push("/proprietario");
+      } else {
+        setError("Email ou senha incorretos");
+        setLoading(false);
+      }
+    } catch {
+      setError("Erro ao entrar. Tente novamente.");
+      setLoading(false);
     }
   }
 
@@ -89,9 +97,18 @@ export default function LoginPage() {
                 <p className="text-xs text-destructive font-medium">{error}</p>
               )}
 
-              <Button type="submit" className="w-full gap-2">
-                <LogIn className="h-4 w-4" />
-                Entrar
+              <Button type="submit" className="w-full gap-2" disabled={loading}>
+                {loading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    Entrando…
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4" />
+                    Entrar
+                  </>
+                )}
               </Button>
             </form>
           </CardContent>

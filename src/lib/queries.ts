@@ -90,7 +90,8 @@ export function fetchProprietarios() {
   return withCache('proprietarios', async () => {
     const { data, error } = await supabase
       .from('proprietarios')
-      .select('*, imoveis(id)')
+      // Colunas explícitas — nunca traz a coluna `senha` (hash) para o cliente.
+      .select('id, nome, email, telefone, taxa_gestora, conta_bancaria, imoveis(id)')
       .order('nome')
     if (error) throw error
     return (data ?? []).map((p) => ({
@@ -389,7 +390,9 @@ export async function fetchDespesasByImoveis(imovelIds: string[], mes?: string) 
     .in('imovel_id', imovelIds)
     .order('data', { ascending: false })
   if (mes) {
-    q = q.gte('data', `${mes}-01`).lte('data', `${mes}-31`)
+    const [y, m] = mes.split('-').map(Number)
+    const lastDay = new Date(y, m, 0).getDate() // último dia real do mês (evita 02-31 inválido)
+    q = q.gte('data', `${mes}-01`).lte('data', `${mes}-${String(lastDay).padStart(2, '0')}`)
   }
   const { data, error } = await q
   if (error) throw error

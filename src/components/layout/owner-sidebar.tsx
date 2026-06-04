@@ -73,8 +73,12 @@ export function OwnerSidebar() {
           </SidebarGroupLabel>
           <SidebarMenu>
             {navOwner.map((item) => {
+              // "Visão Geral" aponta para a raiz (/proprietario) — só fica ativo
+              // com match exato, senão casaria com todas as sub-rotas.
               const isActive = !item.comingSoon &&
-                (pathname === item.href || pathname.startsWith(item.href + "/"));
+                (item.href === "/proprietario"
+                  ? pathname === item.href
+                  : pathname === item.href || pathname.startsWith(item.href + "/"));
               return (
                 <SidebarMenuItem key={item.label}>
                   <SidebarMenuButton
