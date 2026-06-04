@@ -423,7 +423,7 @@ function CalendarView({
   // Simple ADR per imovel from reservas
   const imoveisAdr: Record<string, number> = {};
   imoveis.forEach((im) => {
-    const imRes = reservas.filter((r) => r.imovelId === im.id && r.status !== "cancelada");
+    const imRes = reservas.filter((r) => r.imovelId === im.id && r.status !== "cancelada" && r.tipo !== "bloqueio");
     const nights = imRes.reduce((s, r) => s + Math.max(1, diffDays(r.checkin, r.checkout)), 0);
     const revenue = imRes.reduce((s, r) => s + r.valor, 0);
     imoveisAdr[im.id] = nights > 0 ? Math.round(revenue / nights) : (im.diaria ?? 0);

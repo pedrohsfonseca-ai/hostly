@@ -140,7 +140,7 @@ function buildPrevisao(reservas: ReservaRow[], imoveisCount: number, avgAdr: num
 
   return meses.map(({ key, label, start, end, dias, occ }) => {
     const confirmed = reservas.filter(
-      (r) => r.status !== "cancelada" && r.status !== "concluida" &&
+      (r) => r.status !== "cancelada" && r.status !== "concluida" && r.tipo !== "bloqueio" &&
              r.checkin < end && r.checkout > start
     );
     const confirmedValor = confirmed.reduce((s, r) => s + r.valor, 0);

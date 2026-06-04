@@ -293,7 +293,8 @@ export default function ProprietarioDashboard() {
       ? reservas.filter(
           (r) => owner.imoveisIds.includes(r.imovelId) &&
             r.checkin.startsWith(selectedMes) &&
-            r.status !== "cancelada"
+            r.status !== "cancelada" &&
+            r.tipo !== "bloqueio"
         ).length
       : 0,
     [reservas, owner, selectedMes]
