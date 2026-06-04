@@ -1,16 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Eye, RefreshCw, X, Plus, ExternalLink, AlertCircle } from "lucide-react";
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer,
-} from "recharts";
+import { Eye, RefreshCw, X, Plus, ExternalLink, AlertCircle, Building2 } from "lucide-react";
 import {
   fetchWatchConcorrentes, fetchWatchSnapshots, fetchWatchCalendarDays,
   type WatchConcorrenteRow, type WatchSnapshotRow, type WatchCalendarDayRow,
 } from "@/lib/queries";
 import { extractListingId, computeRevenueEstimate } from "@/lib/watch-utils";
 import { cn } from "@/lib/utils";
+
+const MAX_CONCORRENTES = 5;
 
 /* ─── helpers ─────────────────────────────────────────────── */
 function fmt(v: number) {
@@ -19,55 +18,13 @@ function fmt(v: number) {
   }).format(v);
 }
 
-function deltaBadge(delta: number | null, suffix = "") {
-  if (delta == null) return null;
-  const pos  = delta > 0;
-  const zero = delta === 0;
-  return (
-    <span className={cn(
-      "inline-flex items-center rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold leading-none",
-      pos  ? "bg-[var(--color-chart-1)]/10 text-[oklch(0.40_0.16_160)]" : "",
-      !pos && !zero ? "bg-destructive/10 text-destructive" : "",
-      zero ? "bg-muted text-muted-foreground" : "",
-    )}>
-      {pos ? "+" : ""}{delta.toFixed(0)}{suffix}
-    </span>
-  );
-}
-
 const PLAT_CFG: Record<string, string> = {
   Airbnb:  "bg-highlight-soft text-foreground border-highlight/40",
   Booking: "bg-info-soft text-foreground border-info/40",
 };
 
-/* ─── MetricCell ──────────────────────────────────────────── */
-function MetricCell({ label, value, sub, subPositive }: {
-  label: string;
-  value: string;
-  sub?: string;
-  subPositive?: boolean | null;
-}) {
-  return (
-    <div className="px-3 py-2.5">
-      <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground/50 mb-0.5">{label}</p>
-      <p className="text-[13px] font-semibold text-foreground leading-none">{value}</p>
-      {sub && (
-        <p className={cn(
-          "text-[10.5px] mt-0.5 leading-tight",
-          subPositive === true  ? "text-success" :
-          subPositive === false ? "text-destructive" :
-          "text-muted-foreground"
-        )}>{sub}</p>
-      )}
-    </div>
-  );
-}
-
 /* ─── MiniCalendar ────────────────────────────────────────── */
-function MiniCalendar({
-  concorrenteId,
-  calendarDays,
-}: {
+function MiniCalendar({ concorrenteId, calendarDays }: {
   concorrenteId: string;
   calendarDays: WatchCalendarDayRow[];
 }) {
@@ -86,179 +43,75 @@ function MiniCalendar({
     return map;
   }, [calendarDays, concorrenteId]);
 
-  const hasSomeData = days60.some((d) => byDate.has(d));
-  if (!hasSomeData) return null;
-
-  const occupied = days60.filter((d) => {
-    const day = byDate.get(d);
-    return day && !day.available;
-  }).length;
-  const occupancyPct = Math.round((occupied / 60) * 100);
+  if (!days60.some((d) => byDate.has(d))) return null;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground/50">
-          Próximos 60 dias
-        </p>
-        <span className="text-[9.5px] font-medium text-muted-foreground">
-          {occupancyPct}% ocupado
-        </span>
-      </div>
-      {/* 12 cols × 5 rows = 60 days */}
-      <div className="grid grid-cols-[repeat(12,1fr)] gap-[3px]">
+    <div className="mt-3 pt-3 border-t border-border/50">
+      <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/50 mb-1.5">
+        Próximos 60 dias
+      </p>
+      <div className="grid grid-cols-[repeat(12,1fr)] gap-[2px]">
         {days60.map((date) => {
           const day = byDate.get(date);
           return (
             <div
               key={date}
-              title={
-                day
-                  ? `${date}${day.price ? ` · ${fmt(Math.round(day.price))}` : ""} · ${day.available ? "Livre" : "Ocupado"}`
-                  : `${date} · Sem dados`
-              }
+              title={day ? `${date}${day.price ? ` · ${fmt(Math.round(day.price))}` : ""} · ${day.available ? "Livre" : "Ocupado"}` : `${date} · Sem dados`}
               className={cn(
-                "h-4 rounded-[3px]",
+                "h-3 rounded-[2px]",
                 !day                  && "bg-muted/30",
                 day?.available        && "bg-muted/60",
-                day && !day.available && "bg-[var(--color-chart-1)]/65",
+                day && !day.available && "bg-highlight/60",
               )}
             />
           );
         })}
       </div>
-      <div className="flex items-center gap-4 mt-1.5">
-        <div className="flex items-center gap-1.5">
-          <div className="h-2.5 w-2.5 rounded-sm bg-[var(--color-chart-1)]/65" />
-          <span className="text-[9.5px] text-muted-foreground/60">Ocupado</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="h-2.5 w-2.5 rounded-sm bg-muted/60" />
-          <span className="text-[9.5px] text-muted-foreground/60">Livre</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="h-2.5 w-2.5 rounded-sm bg-muted/30" />
-          <span className="text-[9.5px] text-muted-foreground/60">Sem dados</span>
-        </div>
-      </div>
     </div>
   );
 }
 
-/* ─── ComparisonBand ──────────────────────────────────────── */
-function ComparisonBand({
-  ownAdr, ownOccupancy, ownRevenue,
-  avgAdr, avgOcupacao, avgRevenue,
-}: {
-  ownAdr: number;
-  ownOccupancy: number;
-  ownRevenue: number | null;
-  avgAdr: number | null;
-  avgOcupacao: number | null;
-  avgRevenue: number | null;
+/* ─── PropertyCard ────────────────────────────────────────── */
+/* Card do próprio imóvel */
+function MyPropertyCard({ nome, revenue, adr, occupancy }: {
+  nome: string;
+  revenue: number | null;
+  adr: number;
+  occupancy: number;
 }) {
-  const adrDelta = avgAdr      != null ? Math.round(ownAdr - avgAdr)            : null;
-  const ocpDelta = avgOcupacao != null ? Math.round(ownOccupancy - avgOcupacao)  : null;
-  const revDelta = avgRevenue  != null && ownRevenue != null
-    ? Math.round(((ownRevenue - avgRevenue) / avgRevenue) * 100)
-    : null;
-
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <div className="rounded-lg border border-border px-3 py-2.5">
-        <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-1">ADR</p>
-        <p className="text-[14px] font-semibold text-foreground leading-none mb-0.5">
-          {ownAdr > 0 ? fmt(ownAdr) : "—"}
-        </p>
-        <p className="text-[10.5px] text-muted-foreground mb-1.5">
-          vs {avgAdr != null ? fmt(Math.round(avgAdr)) : "—"}
-        </p>
-        {deltaBadge(adrDelta)}
+    <div className="flex-shrink-0 w-52 rounded-xl border-2 border-primary/30 bg-primary/5 overflow-hidden flex flex-col">
+      <div className="bg-primary/10 px-4 pt-4 pb-3">
+        <div className="flex items-center gap-1.5 mb-0.5">
+          <Building2 className="h-3 w-3 text-primary/70" />
+          <span className="text-[9px] font-bold uppercase tracking-widest text-primary/70">Seu imóvel</span>
+        </div>
+        <p className="text-[12px] font-semibold text-foreground truncate">{nome}</p>
       </div>
-
-      <div className="rounded-lg border border-border px-3 py-2.5">
-        <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-1">Ocupação</p>
-        <p className="text-[14px] font-semibold text-foreground leading-none mb-0.5">
-          {ownOccupancy > 0 ? `${ownOccupancy}%` : "—"}
+      <div className="px-4 py-3 flex-1 flex flex-col">
+        <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-0.5">
+          Receita Est. / mês
         </p>
-        <p className="text-[10.5px] text-muted-foreground mb-1.5">
-          vs {avgOcupacao != null ? `${Math.round(avgOcupacao)}%` : "—"}
+        <p className="text-[22px] font-bold text-primary leading-none mb-1">
+          {revenue != null ? fmt(revenue) : "—"}
         </p>
-        {deltaBadge(ocpDelta, "pp")}
+        <div className="mt-auto pt-2 border-t border-primary/10 grid grid-cols-2 gap-2">
+          <div>
+            <p className="text-[9px] text-muted-foreground/60 uppercase tracking-widest mb-0.5">ADR</p>
+            <p className="text-[12px] font-semibold text-foreground">{adr > 0 ? fmt(adr) : "—"}</p>
+          </div>
+          <div>
+            <p className="text-[9px] text-muted-foreground/60 uppercase tracking-widest mb-0.5">Ocupação</p>
+            <p className="text-[12px] font-semibold text-foreground">{occupancy > 0 ? `${occupancy}%` : "—"}</p>
+          </div>
+        </div>
       </div>
-
-      <div className="rounded-lg border border-border px-3 py-2.5">
-        <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-1">Receita Est.</p>
-        <p className="text-[14px] font-semibold text-foreground leading-none mb-0.5">
-          {ownRevenue != null ? fmt(ownRevenue) : "—"}
-        </p>
-        <p className="text-[10.5px] text-muted-foreground mb-1.5">
-          vs {avgRevenue != null ? fmt(Math.round(avgRevenue)) : "—"}
-        </p>
-        {deltaBadge(revDelta, "%")}
-      </div>
-    </div>
-  );
-}
-
-/* ─── RevenueChart ────────────────────────────────────────── */
-function RevenueChart({ items }: {
-  items: { name: string; revenue: number; isOwn: boolean }[];
-}) {
-  if (items.every((i) => i.revenue === 0)) return null;
-  const sorted = [...items].sort((a, b) => b.revenue - a.revenue);
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (!active || !payload?.length) return null;
-    return (
-      <div className="rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-md text-xs">
-        <p className="font-medium text-foreground">{payload[0].payload.name}</p>
-        <p className="text-muted-foreground">{fmt(payload[0].value)}/mês est.</p>
-      </div>
-    );
-  };
-
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-2.5">
-        Ranking — Receita Estimada / Mês
-      </p>
-      <ResponsiveContainer width="100%" height={sorted.length * 34 + 16}>
-        <BarChart
-          layout="vertical"
-          data={sorted}
-          margin={{ top: 0, right: 8, left: 0, bottom: 0 }}
-          barCategoryGap="28%"
-        >
-          <XAxis type="number" hide />
-          <YAxis
-            type="category"
-            dataKey="name"
-            width={112}
-            tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--color-muted)", opacity: 0.3 }} />
-          <Bar dataKey="revenue" radius={[0, 3, 3, 0]} minPointSize={3}>
-            {sorted.map((entry, i) => (
-              <Cell
-                key={i}
-                fill={entry.isOwn ? "var(--color-chart-1)" : "var(--color-chart-3)"}
-                opacity={entry.isOwn ? 0.9 : 0.6}
-              />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
     </div>
   );
 }
 
 /* ─── CompetitorCard ──────────────────────────────────────── */
-function CompetitorCard({
-  c, snap, calendarDays, ownRevenue, onRemove,
-}: {
+function CompetitorCard({ c, snap, calendarDays, ownRevenue, onRemove }: {
   c: WatchConcorrenteRow;
   snap: WatchSnapshotRow | null;
   calendarDays: WatchCalendarDayRow[];
@@ -268,153 +121,104 @@ function CompetitorCard({
   const [open, setOpen] = useState(false);
   const revenue = computeRevenueEstimate(snap?.adr, snap?.ocupacao);
   const revDiff = revenue != null && ownRevenue != null ? ownRevenue - revenue : null;
+  const hasData = snap && snap.scrapeStatus !== "error";
 
   return (
-    <div className="rounded-lg border border-border overflow-hidden">
-      {/* Header — always visible, click to expand */}
-      <button
-        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/30 transition-colors text-left"
-        onClick={() => setOpen((v) => !v)}
-      >
+    <div className={cn(
+      "flex-shrink-0 w-52 rounded-xl border bg-card overflow-hidden flex flex-col transition-shadow",
+      open ? "shadow-md" : "hover:shadow-sm",
+    )}>
+      {/* Thumbnail */}
+      <div className="relative h-24 bg-muted shrink-0">
         {c.thumbnail ? (
-          <img
-            src={c.thumbnail}
-            alt={c.nome ?? c.listingId}
-            className="h-11 w-11 shrink-0 rounded-md object-cover bg-muted"
-            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-          />
+          <img src={c.thumbnail} alt={c.nome ?? ""} className="h-full w-full object-cover"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
         ) : (
-          <div className="h-11 w-11 shrink-0 rounded-md bg-muted flex items-center justify-center">
-            <Eye className="h-4 w-4 text-muted-foreground/30" />
+          <div className="h-full flex items-center justify-center">
+            <Eye className="h-6 w-6 text-muted-foreground/20" />
           </div>
         )}
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 mb-0.5">
-            <p className="text-[12.5px] font-semibold text-foreground truncate">
-              {c.nome ?? `#${c.listingId.slice(-8)}`}
-            </p>
-            <span className={cn(
-              "shrink-0 rounded-full border px-1.5 py-0.5 text-[9.5px] font-medium",
-              PLAT_CFG[c.plataforma] ?? "border-border text-muted-foreground"
-            )}>
-              {c.plataforma}
-            </span>
-          </div>
-          {snap ? (
-            snap.scrapeStatus === "error" ? (
-              <p className="text-[11px] text-destructive flex items-center gap-1">
-                <AlertCircle className="h-3 w-3 shrink-0" />
-                <span className="truncate">
-                  {snap.errorMessage
-                    ? snap.errorMessage.replace(/^\[[^\]]+\]\s*/, "").slice(0, 80)
-                    : "Erro ao obter dados"}
-                </span>
-              </p>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                {snap.adr      != null ? fmt(snap.adr)                  : "ADR —"}
-                {" · "}
-                {snap.ocupacao != null ? `${Math.round(snap.ocupacao)}%` : "— ocp"}
-                {snap.rating   != null ? ` · ★ ${snap.rating.toFixed(2)}` : ""}
-                {revenue       != null ? ` · ${fmt(revenue)}/mês`       : ""}
-              </p>
-            )
-          ) : (
-            <p className="text-[11px] text-muted-foreground/50 italic">Sem dados — clique Sincronizar</p>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-1.5 rounded hover:bg-muted transition-colors"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+        {/* Actions overlay */}
+        <div className="absolute top-1.5 right-1.5 flex gap-1">
+          <a href={c.url} target="_blank" rel="noopener noreferrer"
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-black/30 text-white hover:bg-black/50 transition-colors"
+            onClick={(e) => e.stopPropagation()}>
+            <ExternalLink className="h-3 w-3" />
           </a>
-          <button
-            className="p-1.5 rounded hover:bg-muted transition-colors"
-            onClick={(e) => { e.stopPropagation(); onRemove(); }}
-          >
-            <X className="h-3.5 w-3.5 text-muted-foreground" />
+          <button onClick={onRemove}
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-black/30 text-white hover:bg-black/50 transition-colors">
+            <X className="h-3 w-3" />
           </button>
         </div>
-      </button>
-
-      {/* Expanded detail */}
-      {open && (
-        <div className="border-t border-border">
-          {snap && snap.scrapeStatus !== "error" ? (
-            <>
-              {/* Metrics grid */}
-              <div className="grid grid-cols-4 divide-x divide-border border-b border-border">
-                <MetricCell label="ADR"       value={snap.adr      != null ? fmt(snap.adr)                     : "—"} />
-                <MetricCell label="Ocupação"  value={snap.ocupacao != null ? `${Math.round(snap.ocupacao)}%`   : "—"} />
-                <MetricCell
-                  label="Receita Est."
-                  value={revenue != null ? fmt(revenue) : "—"}
-                  sub={revDiff != null
-                    ? (revDiff > 0 ? `+${fmt(revDiff)} a meu favor` : `${fmt(Math.abs(revDiff))} abaixo do meu`)
-                    : undefined}
-                  subPositive={revDiff != null ? revDiff > 0 : undefined}
-                />
-                <MetricCell
-                  label="Avaliação"
-                  value={snap.rating != null ? `★ ${snap.rating.toFixed(2)}` : "—"}
-                  sub={snap.reviewCount != null ? `${snap.reviewCount} reviews` : undefined}
-                />
-              </div>
-
-              {/* Price range */}
-              {(snap.precoMinimo != null || snap.precoMaximo != null) && (
-                <div className="px-3 py-2 border-b border-border flex items-center gap-3">
-                  <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground/50 shrink-0">
-                    Preço / noite
-                  </p>
-                  <p className="text-[11.5px] text-muted-foreground">
-                    {snap.precoMinimo != null ? fmt(snap.precoMinimo) : "—"}
-                    {" — "}
-                    {snap.precoMaximo != null ? fmt(snap.precoMaximo) : "—"}
-                  </p>
-                  {snap.noitesOcupadas != null && (
-                    <p className="text-[11.5px] text-muted-foreground ml-auto">
-                      {snap.noitesOcupadas} noites ocupadas / 60 dias
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Calendar heatmap */}
-              <div className="px-3 py-3">
-                <MiniCalendar concorrenteId={c.id} calendarDays={calendarDays} />
-                {!calendarDays.some((d) => d.concorrenteId === c.id) && (
-                  <p className="text-[11px] text-muted-foreground/50 italic">
-                    Calendário disponível após próxima sincronização
-                  </p>
-                )}
-              </div>
-            </>
-          ) : snap?.scrapeStatus === "error" ? (
-            <div className="px-3 py-3">
-              <p className="text-[12px] text-destructive">
-                {snap.errorMessage ?? "Erro desconhecido"}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                Clique "Sincronizar" para tentar novamente.
-              </p>
-            </div>
-          ) : (
-            <div className="px-3 py-3">
-              <p className="text-[12px] text-muted-foreground/60 italic">
-                Dados ainda não disponíveis. Clique "Sincronizar".
-              </p>
-            </div>
-          )}
+        {/* Platform badge */}
+        <div className="absolute bottom-1.5 left-1.5">
+          <span className={cn("rounded-full border px-1.5 py-0.5 text-[9px] font-semibold", PLAT_CFG[c.plataforma] ?? "border-border bg-card text-muted-foreground")}>
+            {c.plataforma}
+          </span>
         </div>
-      )}
+      </div>
+
+      {/* Body */}
+      <div className="px-3 pt-2.5 pb-3 flex-1 flex flex-col">
+        <p className="text-[12px] font-semibold text-foreground leading-tight truncate mb-2">
+          {c.nome ?? `#${c.listingId.slice(-8)}`}
+        </p>
+
+        {snap?.scrapeStatus === "error" ? (
+          <p className="text-[10.5px] text-destructive flex items-start gap-1">
+            <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
+            <span>Erro ao obter dados. Sincronize novamente.</span>
+          </p>
+        ) : hasData ? (
+          <>
+            {/* Revenue — hero metric */}
+            <div className="mb-2">
+              <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-0.5">
+                Receita Est. / mês
+              </p>
+              <p className="text-[20px] font-bold text-foreground leading-none">
+                {revenue != null ? fmt(revenue) : "—"}
+              </p>
+              {revDiff != null && (
+                <p className={cn("text-[10px] font-medium mt-0.5",
+                  revDiff > 0 ? "text-success" : "text-danger")}>
+                  {revDiff > 0 ? `▲ ${fmt(revDiff)} abaixo` : `▼ ${fmt(Math.abs(revDiff))} à frente`}
+                  {" do meu"}
+                </p>
+              )}
+            </div>
+
+            {/* ADR + Occupancy */}
+            <div className="mt-auto pt-2 border-t border-border/50 grid grid-cols-2 gap-2">
+              <div>
+                <p className="text-[9px] text-muted-foreground/60 uppercase tracking-widest mb-0.5">ADR</p>
+                <p className="text-[12px] font-semibold text-foreground">
+                  {snap?.adr != null ? fmt(snap.adr) : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] text-muted-foreground/60 uppercase tracking-widest mb-0.5">Ocupação</p>
+                <p className="text-[12px] font-semibold text-foreground">
+                  {snap?.ocupacao != null ? `${Math.round(snap.ocupacao)}%` : "—"}
+                </p>
+              </div>
+            </div>
+
+            {/* Toggle calendar */}
+            <button
+              onClick={() => setOpen((v) => !v)}
+              className="mt-2 text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors text-left"
+            >
+              {open ? "▲ Ocultar calendário" : "▼ Ver disponibilidade"}
+            </button>
+            {open && <MiniCalendar concorrenteId={c.id} calendarDays={calendarDays} />}
+          </>
+        ) : (
+          <p className="text-[11px] text-muted-foreground/50 italic">
+            Sem dados — clique Sincronizar
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -422,11 +226,12 @@ function CompetitorCard({
 /* ─── ModoWatch (main) ────────────────────────────────────── */
 interface ModoWatchProps {
   imovelId: string;
+  imovelNome: string;
   ownAdr: number;
   ownOccupancy: number;
 }
 
-export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
+export function ModoWatch({ imovelId, imovelNome, ownAdr, ownOccupancy }: ModoWatchProps) {
   const [concorrentes, setConcorrentes] = useState<WatchConcorrenteRow[]>([]);
   const [snapshots,    setSnapshots]    = useState<WatchSnapshotRow[]>([]);
   const [calendarDays, setCalendarDays] = useState<WatchCalendarDayRow[]>([]);
@@ -455,7 +260,6 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
 
   useEffect(() => { load(); }, [load]);
 
-  /* Latest snapshot per competitor */
   const latestByConc = useMemo(() => {
     const map = new Map<string, WatchSnapshotRow>();
     for (const s of snapshots) {
@@ -464,24 +268,11 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
     return map;
   }, [snapshots]);
 
-  /* Aggregates — only from successful scrapes */
   const okSnaps = useMemo(() =>
     concorrentes
       .map((c) => latestByConc.get(c.id))
-      .filter((s): s is WatchSnapshotRow => !!s && s.scrapeStatus === "ok")
-  , [concorrentes, latestByConc]);
-
-  const avgAdr = useMemo(() => {
-    const v = okSnaps.filter((s) => s.adr != null);
-    return v.length ? v.reduce((a, s) => a + s.adr!, 0) / v.length : null;
-  }, [okSnaps]);
-
-  const avgOcupacao = useMemo(() => {
-    const v = okSnaps.filter((s) => s.ocupacao != null);
-    return v.length ? v.reduce((a, s) => a + s.ocupacao!, 0) / v.length : null;
-  }, [okSnaps]);
-
-  const ownRevenue  = useMemo(() => computeRevenueEstimate(ownAdr, ownOccupancy), [ownAdr, ownOccupancy]);
+      .filter((s): s is WatchSnapshotRow => !!s && s.scrapeStatus === "ok"),
+    [concorrentes, latestByConc]);
 
   const avgRevenue = useMemo(() => {
     const revs = okSnaps
@@ -490,50 +281,29 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
     return revs.length ? revs.reduce((a, r) => a + r, 0) / revs.length : null;
   }, [okSnaps]);
 
-  /* Revenue ranking data for chart */
-  const rankingData = useMemo(() => [
-    { name: "Meu imóvel", revenue: ownRevenue ?? 0, isOwn: true },
-    ...concorrentes.map((c) => {
-      const snap = latestByConc.get(c.id);
-      const raw  = c.nome ?? `#${c.listingId.slice(-6)}`;
-      const name = raw.length > 14 ? raw.slice(0, 13) + "…" : raw;
-      return {
-        name,
-        revenue: computeRevenueEstimate(snap?.adr, snap?.ocupacao) ?? 0,
-        isOwn: false,
-      };
-    }),
-  ].sort((a, b) => b.revenue - a.revenue), [concorrentes, latestByConc, ownRevenue]);
+  const ownRevenue = useMemo(() => computeRevenueEstimate(ownAdr, ownOccupancy), [ownAdr, ownOccupancy]);
 
-  /* Handlers */
   async function handleScrape() {
     setScraping(true);
     try {
       await fetch("/api/watch/scrape", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.NEXT_PUBLIC_CRON_SECRET ?? ""}`,
-        },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${process.env.NEXT_PUBLIC_CRON_SECRET ?? ""}` },
         body: JSON.stringify({ imovelId }),
       });
       await load();
-    } finally {
-      setScraping(false);
-    }
+    } finally { setScraping(false); }
   }
 
   function handleUrlChange(v: string) {
     setNewUrl(v);
     if (!v.trim()) { setUrlError(""); return; }
-    const ref = extractListingId(v);
-    setUrlError(ref ? "" : "URL não reconhecida. Use um link do Airbnb ou Booking.com");
+    setUrlError(extractListingId(v) ? "" : "URL não reconhecida. Use um link do Airbnb ou Booking.com");
   }
 
   async function handleAdd() {
     if (!newUrl.trim() || urlError) return;
-    setAdding(true);
-    setUrlError("");
+    setAdding(true); setUrlError("");
     try {
       const res = await fetch("/api/watch/concorrentes", {
         method: "POST",
@@ -542,11 +312,8 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
       });
       const json = await res.json();
       if (!res.ok) { setUrlError(json.error ?? "Erro ao adicionar"); return; }
-      setNewUrl("");
-      await load();
-    } finally {
-      setAdding(false);
-    }
+      setNewUrl(""); await load();
+    } finally { setAdding(false); }
   }
 
   async function handleRemove(id: string) {
@@ -554,23 +321,24 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
     await load();
   }
 
-  const atLimit = concorrentes.length >= 10;
+  const atLimit = concorrentes.length >= MAX_CONCORRENTES;
   const hasOkData = okSnaps.length > 0;
+
+  /* Comparison summary */
+  const revDeltaPct = ownRevenue != null && avgRevenue != null && avgRevenue > 0
+    ? Math.round(((ownRevenue - avgRevenue) / avgRevenue) * 100)
+    : null;
 
   return (
     <div className="border-t border-border/60 pt-4 mt-2">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
-        <button
-          className="flex items-center gap-1.5 group"
-          onClick={() => setExpanded((v) => !v)}
-        >
+        <button className="flex items-center gap-1.5 group" onClick={() => setExpanded((v) => !v)}>
           <Eye className="h-3.5 w-3.5 text-muted-foreground/50" />
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 group-hover:text-muted-foreground transition-colors">
-            Modo Watch · {concorrentes.length}/10
+            Modo Watch · {concorrentes.length}/{MAX_CONCORRENTES}
           </p>
         </button>
-
         <button
           onClick={handleScrape}
           disabled={scraping || concorrentes.length === 0}
@@ -584,34 +352,37 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
       {expanded && (
         <div className="space-y-4">
 
-          {/* Comparison band — own vs competitor avg */}
-          {(hasOkData || (ownAdr > 0 && concorrentes.length > 0)) && (
-            <ComparisonBand
-              ownAdr={ownAdr}
-              ownOccupancy={ownOccupancy}
-              ownRevenue={ownRevenue}
-              avgAdr={avgAdr}
-              avgOcupacao={avgOcupacao}
-              avgRevenue={avgRevenue}
-            />
+          {/* Summary banner — only when there's data */}
+          {hasOkData && revDeltaPct != null && (
+            <div className={cn(
+              "rounded-lg border px-4 py-2.5 flex items-center justify-between",
+              revDeltaPct >= 0 ? "bg-success-soft border-success/20" : "bg-danger-soft border-danger/20",
+            )}>
+              <p className="text-[12px] font-medium text-foreground">
+                Receita estimada do seu imóvel
+              </p>
+              <span className={cn("text-[13px] font-bold", revDeltaPct >= 0 ? "text-success" : "text-danger")}>
+                {revDeltaPct >= 0 ? "▲" : "▼"} {Math.abs(revDeltaPct)}% vs média dos concorrentes
+              </span>
+            </div>
           )}
 
-          {/* Revenue ranking chart */}
-          {hasOkData && <RevenueChart items={rankingData} />}
-
-          {/* Competitor list */}
+          {/* Cards — horizontal scroll */}
           {loading ? (
-            <div className="space-y-2">
-              {[1, 2].map((i) => (
-                <div key={i} className="h-14 rounded-lg bg-muted/50 animate-pulse" />
-              ))}
+            <div className="flex gap-3 overflow-hidden">
+              {[1, 2, 3].map((i) => <div key={i} className="flex-shrink-0 w-52 h-64 rounded-xl bg-muted/50 animate-pulse" />)}
             </div>
-          ) : concorrentes.length === 0 ? (
-            <p className="text-[12px] text-muted-foreground/60 italic px-0.5">
-              Adiciona até 10 imóveis concorrentes para comparar a performance.
-            </p>
           ) : (
-            <div className="space-y-2">
+            <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+              {/* My property card — always first */}
+              <MyPropertyCard
+                nome={imovelNome}
+                revenue={ownRevenue}
+                adr={ownAdr}
+                occupancy={ownOccupancy}
+              />
+
+              {/* Competitor cards */}
               {concorrentes.map((c) => (
                 <CompetitorCard
                   key={c.id}
@@ -622,44 +393,46 @@ export function ModoWatch({ imovelId, ownAdr, ownOccupancy }: ModoWatchProps) {
                   onRemove={() => handleRemove(c.id)}
                 />
               ))}
+
+              {/* Empty slot card (when < max) */}
+              {!atLimit && concorrentes.length === 0 && (
+                <div className="flex-shrink-0 w-52 rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 py-8 text-center px-4">
+                  <Plus className="h-6 w-6 text-muted-foreground/30" />
+                  <p className="text-[11px] text-muted-foreground/60 leading-snug">
+                    Adicione até {MAX_CONCORRENTES} concorrentes para comparar
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
           {/* Add form */}
           <div className="pt-1">
             <div className="flex gap-2">
-              <div className="flex-1">
-                <input
-                  type="url"
-                  placeholder="Cole o link do Airbnb ou Booking.com…"
-                  value={newUrl}
-                  onChange={(e) => handleUrlChange(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-                  disabled={atLimit}
-                  className={cn(
-                    "w-full rounded-md border bg-background px-3 py-1.5 text-[12.5px] placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
-                    urlError ? "border-destructive" : "border-border",
-                  )}
-                />
-              </div>
+              <input
+                type="url"
+                placeholder="Cole o link do Airbnb ou Booking.com…"
+                value={newUrl}
+                onChange={(e) => handleUrlChange(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+                disabled={atLimit}
+                className={cn(
+                  "flex-1 rounded-md border bg-background px-3 py-1.5 text-[12.5px] placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+                  urlError ? "border-destructive" : "border-border",
+                )}
+              />
               <button
                 onClick={handleAdd}
                 disabled={atLimit || !newUrl.trim() || !!urlError || adding}
-                title={atLimit ? "Limite de 10 concorrentes atingido" : undefined}
+                title={atLimit ? `Limite de ${MAX_CONCORRENTES} concorrentes atingido` : undefined}
                 className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {adding ? "…" : "Adicionar"}
               </button>
             </div>
-            {urlError && (
-              <p className="mt-1 text-[11px] text-destructive">{urlError}</p>
-            )}
-            {atLimit && (
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Limite de 10 concorrentes atingido.
-              </p>
-            )}
+            {urlError && <p className="mt-1 text-[11px] text-destructive">{urlError}</p>}
+            {atLimit && <p className="mt-1 text-[11px] text-muted-foreground">Limite de {MAX_CONCORRENTES} concorrentes atingido.</p>}
           </div>
         </div>
       )}

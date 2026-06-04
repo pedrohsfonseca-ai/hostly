@@ -779,7 +779,7 @@ export async function insertWatchConcorrente(payload: {
     .eq('imovel_id', payload.imovel_id)
     .eq('ativo', true)
   if (countErr) throw countErr
-  if ((count ?? 0) >= 10) throw new Error('Limite de 10 concorrentes atingido.')
+  if ((count ?? 0) >= 5) throw new Error('Limite de 5 concorrentes atingido.')
   const { error } = await supabase.from('watch_concorrentes').insert([payload])
   if (error) throw error
 }

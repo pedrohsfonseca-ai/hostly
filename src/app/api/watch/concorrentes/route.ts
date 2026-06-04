@@ -107,8 +107,8 @@ export async function POST(req: NextRequest) {
     .eq('ativo', true)
 
   if (countErr) return NextResponse.json({ error: countErr.message }, { status: 500 })
-  if ((count ?? 0) >= 10) {
-    return NextResponse.json({ error: 'Limite de 10 concorrentes atingido.' }, { status: 409 })
+  if ((count ?? 0) >= 5) {
+    return NextResponse.json({ error: 'Limite de 5 concorrentes atingido.' }, { status: 409 })
   }
 
   // Insert (unique constraint handles duplicates)

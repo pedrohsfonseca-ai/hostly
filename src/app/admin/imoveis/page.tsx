@@ -405,6 +405,7 @@ function ImovelDetail({
   const WatchBlock = (
     <ModoWatch
       imovelId={imovel.id ?? ""}
+      imovelNome={imovel.nome}
       ownAdr={m?.adr ?? 0}
       ownOccupancy={m?.occupancy ?? 0}
     />
