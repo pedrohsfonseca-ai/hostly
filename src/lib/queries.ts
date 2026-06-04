@@ -805,6 +805,28 @@ export async function updateReservaStatus(
   invalidateCache('reservas')
 }
 
+export async function updateReserva(id: string, payload: {
+  imovel_id?: string
+  hospede?: string
+  checkin?: string
+  checkout?: string
+  valor?: number
+  plataforma?: string
+  status?: string
+  pagamento?: string
+  stay_code?: string | null
+  codigo_confirmacao?: string | null
+  num_adultos?: number | null
+  num_criancas?: number
+  comissao?: number | null
+  hospede_telefone?: string | null
+  hospede_email?: string | null
+}): Promise<void> {
+  const { error } = await supabase.from('reservas').update(payload).eq('id', id)
+  if (error) throw error
+  invalidateCache('reservas')
+}
+
 /* ─── Modo Watch ────────────────────────────────────────────── */
 
 export async function fetchWatchConcorrentes(imovelId: string) {

@@ -11,9 +11,10 @@ import {
 } from "lucide-react";
 import {
   fetchReservas, fetchImoveis, fetchTarefas, today,
-  computeImovelMetricas,
+  computeImovelMetricas, updateReserva,
   type ReservaRow, type ImoveiRow, type TarefaRow,
 } from "@/lib/queries";
+import { Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ─── Extended Reserva type ────────────────────────────── */
@@ -93,12 +94,72 @@ const PLATFORM_BLOCK: Record<string, { bg: string; badge: string }> = {
 
 /* ─── Reserva Detail Panel ─────────────────────────────── */
 function ReservaDetail({
-  reserva, imovelData, onClose,
+  reserva, imovelData, imoveis, onClose, onUpdate,
 }: {
   reserva: Reserva;
   imovelData: ImoveiRow | undefined;
+  imoveis: ImoveiRow[];
   onClose: () => void;
+  onUpdate: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [saving,  setSaving]  = useState(false);
+  const [saveErr, setSaveErr] = useState("");
+  const [form, setForm] = useState({
+    hospede: reserva.hospede,
+    imovel_id: reserva.imovelId,
+    checkin: reserva.checkin,
+    checkout: reserva.checkout,
+    valor: String(reserva.valor),
+    plataforma: reserva.plataforma,
+    status: reserva.status,
+    pagamento: reserva.pagamento,
+    stay_code: reserva.stayCode ?? "",
+    codigo_confirmacao: reserva.codigoConfirmacao ?? "",
+    num_adultos: reserva.numAdultos != null ? String(reserva.numAdultos) : "",
+    num_criancas: String(reserva.numCriancas ?? 0),
+    comissao: reserva.comissao != null ? String(reserva.comissao) : "",
+    hospede_telefone: reserva.hospedeTelefone ?? "",
+    hospede_email: reserva.hospedeEmail ?? "",
+  });
+
+  function setF(k: keyof typeof form, v: string) { setForm(f => ({ ...f, [k]: v })); }
+
+  async function handleSave() {
+    if (!form.hospede.trim() || !form.checkin || !form.checkout || !form.valor) {
+      setSaveErr("Hóspede, datas e valor são obrigatórios."); return;
+    }
+    if (form.checkout <= form.checkin) {
+      setSaveErr("Check-out deve ser posterior ao check-in."); return;
+    }
+    setSaving(true); setSaveErr("");
+    try {
+      await updateReserva(reserva.id, {
+        hospede: form.hospede.trim(),
+        imovel_id: form.imovel_id,
+        checkin: form.checkin,
+        checkout: form.checkout,
+        valor: parseFloat(form.valor),
+        plataforma: form.plataforma,
+        status: form.status,
+        pagamento: form.pagamento,
+        stay_code: form.stay_code || null,
+        codigo_confirmacao: form.codigo_confirmacao || null,
+        num_adultos: form.num_adultos ? parseInt(form.num_adultos) : null,
+        num_criancas: parseInt(form.num_criancas) || 0,
+        comissao: form.comissao ? parseFloat(form.comissao) : null,
+        hospede_telefone: form.hospede_telefone || null,
+        hospede_email: form.hospede_email || null,
+      });
+      onUpdate();
+      setEditing(false);
+    } catch (err: any) {
+      setSaveErr(err?.message ?? "Erro ao guardar.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const sc     = statusCfg[reserva.status] ?? statusCfg["pendente"];
   const noites = diffDays(reserva.checkin, reserva.checkout);
 
@@ -133,12 +194,138 @@ function ReservaDetail({
               </div>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0">
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {!editing && (
+              <button onClick={() => { setEditing(true); setSaveErr(""); }}
+                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                <Pencil className="h-3.5 w-3.5" /> Editar
+              </button>
+            )}
+            <button onClick={onClose} className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        {/* ── Edit form ── */}
+        {editing && (
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+            <p className="text-[12px] font-semibold text-foreground">Editar Reserva</p>
+
+            {/* Imóvel */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Imóvel</label>
+              <select value={form.imovel_id} onChange={e => setF("imovel_id", e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30">
+                {imoveis.map(im => <option key={im.id} value={im.id}>{im.nome}</option>)}
+              </select>
+            </div>
+
+            {/* Hóspede */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Hóspede *</label>
+              <input value={form.hospede} onChange={e => setF("hospede", e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+            </div>
+
+            {/* Check-in / Check-out */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Check-in *</label>
+                <input type="date" value={form.checkin} onChange={e => setF("checkin", e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Check-out *</label>
+                <input type="date" value={form.checkout} onChange={e => setF("checkout", e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+              </div>
+            </div>
+
+            {/* Valor */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Valor (R$) *</label>
+              <input type="number" min="0" step="0.01" value={form.valor} onChange={e => setF("valor", e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+            </div>
+
+            {/* Plataforma / Status / Pagamento */}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "Plataforma", key: "plataforma" as const, opts: [["Airbnb","Airbnb"],["Booking","Booking"],["Direto","Direto"]] },
+                { label: "Status", key: "status" as const, opts: [["confirmada","Confirmada"],["pendente","Pendente"],["em_andamento","Em andamento"],["concluida","Concluída"],["cancelada","Cancelada"]] },
+                { label: "Pagamento", key: "pagamento" as const, opts: [["pendente","Pendente"],["recebido","Recebido"],["atrasado","Atrasado"]] },
+              ].map(({ label, key, opts }) => (
+                <div key={key} className="space-y-1.5">
+                  <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">{label}</label>
+                  <select value={form[key]} onChange={e => setF(key, e.target.value)}
+                    className="w-full rounded-md border border-border bg-background px-2 py-2 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30">
+                    {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            {/* Detalhes opcionais */}
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60">Detalhes adicionais</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Stay Code</label>
+                  <input value={form.stay_code} onChange={e => setF("stay_code", e.target.value)} placeholder="ex: HMC49AP4HB"
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Cód. Confirmação</label>
+                  <input value={form.codigo_confirmacao} onChange={e => setF("codigo_confirmacao", e.target.value)}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Adultos</label>
+                  <input type="number" min="0" value={form.num_adultos} onChange={e => setF("num_adultos", e.target.value)}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Crianças</label>
+                  <input type="number" min="0" value={form.num_criancas} onChange={e => setF("num_criancas", e.target.value)}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Comissão (R$)</label>
+                  <input type="number" min="0" step="0.01" value={form.comissao} onChange={e => setF("comissao", e.target.value)}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Telefone</label>
+                  <input value={form.hospede_telefone} onChange={e => setF("hospede_telefone", e.target.value)} placeholder="+55 11 9..."
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Email</label>
+                  <input type="email" value={form.hospede_email} onChange={e => setF("hospede_email", e.target.value)}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30" />
+                </div>
+              </div>
+            </div>
+
+            {saveErr && <p className="text-[12px] text-destructive font-medium">{saveErr}</p>}
+
+            <div className="flex gap-2 pt-1">
+              <button onClick={handleSave} disabled={saving}
+                className="flex-1 rounded-full bg-primary py-2 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors">
+                {saving ? "A guardar…" : "Guardar alterações"}
+              </button>
+              <button onClick={() => { setEditing(false); setSaveErr(""); }}
+                className="rounded-full border border-border px-4 py-2 text-[13px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!editing && (<div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* Imóvel */}
           <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
@@ -297,7 +484,7 @@ function ReservaDetail({
               </div>
             </div>
           )}
-        </div>
+        </div>)}
       </div>
     </div>
   );
@@ -734,7 +921,7 @@ export default function ReservasPage() {
         actions={<NovaReservaDialog imoveis={imoveis} onSuccess={loadData} />}
       />
 
-      {selected && <ReservaDetail reserva={selected} imovelData={selectedImovel} onClose={() => setSelected(null)} />}
+      {selected && <ReservaDetail reserva={selected} imovelData={selectedImovel} imoveis={imoveis} onClose={() => setSelected(null)} onUpdate={loadData} />}
 
       <main className="flex-1 overflow-auto p-6 space-y-4">
         {/* Summary bar */}
