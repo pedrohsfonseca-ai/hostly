@@ -1,0 +1,225 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700&display=swap');
+
+/* ─── Valora Tokens ─── */
+:root {
+  --v-brown:      #453021;
+  --v-brown-dark: #2B1D15;
+  --v-beige:      #DBAB87;
+  --v-beige-text: #B8794E;
+  --v-cream:      #FAF6F1;
+  --v-cream-2:    #F5EEE7;
+  --v-surface:    #FFFDF9;
+  --v-white:      #F5F5F5;
+  --v-border:     #E8D8CB;
+  --v-text:       #2B1D15;
+  --v-body:       #5F4B3D;
+  --v-muted:      #7A6A5D;
+}
+
+/* ─── Font helpers ─── */
+.v-serif {
+  font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+}
+.v-sans {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+}
+
+/* ─── Marquee ─── */
+@keyframes v-marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.v-marquee-track {
+  animation: v-marquee 36s linear infinite;
+  display: flex;
+  width: max-content;
+  gap: 0;
+}
+.v-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* ─── Image treatment ─── */
+.v-img {
+  filter: saturate(0.92) contrast(1.02) brightness(1.02);
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+/* ─── Sparkline ─── */
+.v-sparkline path {
+  stroke: var(--v-beige-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+/* ─── Nav scroll transition ─── */
+.v-nav-solid {
+  background: rgba(250, 246, 241, 0.97) !important;
+  box-shadow: 0 1px 0 var(--v-border);
+  backdrop-filter: blur(12px);
+}
+
+/* ─── Circuit flow ─── */
+.v-circuit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 20px 28px;
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  row-gap: 8px;
+}
+.v-circuit-step {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--v-muted);
+  white-space: nowrap;
+  padding: 4px 0;
+}
+.v-circuit-step.highlight {
+  color: var(--v-beige-text);
+  font-weight: 700;
+}
+.v-circuit-arrow {
+  color: var(--v-beige);
+  padding: 0 14px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* ─── Bar chart ─── */
+.v-bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  height: 160px;
+}
+.v-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.v-bar {
+  width: 100%;
+  background: var(--v-border);
+  position: relative;
+  transition: height 0.4s ease;
+}
+.v-bar-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--v-beige);
+  opacity: 0.5;
+}
+.v-bar-fill.active {
+  background: var(--v-beige-text);
+  opacity: 1;
+}
+
+/* ─── Comparison cards ─── */
+.v-comp-before {
+  background: var(--v-cream-2);
+  border: 1px solid var(--v-border);
+  border-top: 2px solid var(--v-border);
+  padding: 28px;
+}
+.v-comp-after {
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  border-top: 2px solid var(--v-beige-text);
+  padding: 28px;
+}
+
+/* ─── Uplift badge ─── */
+.v-uplift {
+  display: inline-block;
+  background: var(--v-beige-text);
+  color: var(--v-surface);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 4px 12px;
+  margin-top: 8px;
+}
+
+/* ─── Dark section (Por que Valora) ─── */
+.v-dark-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--v-brown);
+}
+.v-dark-content {
+  background: var(--v-brown);
+  color: var(--v-white);
+  padding: 80px 72px;
+}
+.v-dark-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(219, 171, 135, 0.25);
+}
+.v-dark-item {
+  padding: 28px 24px;
+  border-right: 1px solid rgba(219, 171, 135, 0.2);
+  border-bottom: 1px solid rgba(219, 171, 135, 0.2);
+}
+.v-dark-item:nth-child(3),
+.v-dark-item:nth-child(6) {
+  border-right: none;
+}
+
+/* ─── FAQ ─── */
+.v-faq-item {
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  padding: 24px 28px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.v-faq-item:hover,
+.v-faq-item[data-open="true"] {
+  background: var(--v-cream);
+}
+.v-faq-item + .v-faq-item {
+  border-top: none;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 1024px) {
+  .v-dark-section {
+    grid-template-columns: 1fr;
+  }
+  .v-dark-content {
+    padding: 64px 48px;
+  }
+  .v-dark-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .v-dark-section {
+    grid-template-columns: 1fr;
+  }
+  .v-dark-content {
+    padding: 48px 28px;
+  }
+  .v-dark-grid {
+    grid-template-columns: 1fr;
+  }
+  .v-dark-item {
+    border-right: none;
+  }
+}
