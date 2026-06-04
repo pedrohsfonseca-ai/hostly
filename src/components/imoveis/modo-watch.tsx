@@ -18,6 +18,40 @@ function fmt(v: number) {
   }).format(v);
 }
 
+/**
+ * Review velocity: delta de reviews entre o snapshot mais recente e o mais
+ * antigo disponível para um concorrente. Retorna null se dados insuficientes.
+ *
+ * Metodologia "Inside Airbnb": ~50% dos hóspedes deixam review →
+ *   estadas estimadas = deltaReviews / 0.5 = deltaReviews × 2
+ */
+function computeReviewVelocity(snaps: WatchSnapshotRow[]): {
+  deltaReviews: number;
+  days: number;
+  impliedStays: number;
+} | null {
+  const withCount = snaps
+    .filter((s) => s.reviewCount != null && s.scrapeStatus === "ok")
+    .sort((a, b) => a.scrapedAt.localeCompare(b.scrapedAt)); // oldest → newest
+
+  if (withCount.length < 2) return null;
+
+  const oldest = withCount[0];
+  const newest = withCount[withCount.length - 1];
+  const deltaReviews = (newest.reviewCount ?? 0) - (oldest.reviewCount ?? 0);
+  if (deltaReviews <= 0) return null;
+
+  const days = Math.max(
+    1,
+    Math.round(
+      (new Date(newest.scrapedAt).getTime() - new Date(oldest.scrapedAt).getTime()) /
+        86400000
+    )
+  );
+
+  return { deltaReviews, days, impliedStays: Math.round(deltaReviews / 0.5) };
+}
+
 const PLAT_CFG: Record<string, string> = {
   Airbnb:  "bg-highlight-soft text-foreground border-highlight/40",
   Booking: "bg-info-soft text-foreground border-info/40",
@@ -111,9 +145,10 @@ function MyPropertyCard({ nome, revenue, adr, occupancy }: {
 }
 
 /* ─── CompetitorCard ──────────────────────────────────────── */
-function CompetitorCard({ c, snap, calendarDays, ownRevenue, onRemove }: {
+function CompetitorCard({ c, snap, allSnaps, calendarDays, ownRevenue, onRemove }: {
   c: WatchConcorrenteRow;
   snap: WatchSnapshotRow | null;
+  allSnaps: WatchSnapshotRow[];
   calendarDays: WatchCalendarDayRow[];
   ownRevenue: number | null;
   onRemove: () => void;
@@ -122,6 +157,7 @@ function CompetitorCard({ c, snap, calendarDays, ownRevenue, onRemove }: {
   const revenue = computeRevenueEstimate(snap?.adr, snap?.ocupacao);
   const revDiff = revenue != null && ownRevenue != null ? ownRevenue - revenue : null;
   const hasData = snap && snap.scrapeStatus !== "error";
+  const velocity = computeReviewVelocity(allSnaps);
 
   return (
     <div className={cn(
@@ -203,6 +239,23 @@ function CompetitorCard({ c, snap, calendarDays, ownRevenue, onRemove }: {
                 </p>
               </div>
             </div>
+
+            {/* Review velocity */}
+            {velocity && (
+              <div className="mt-2 pt-2 border-t border-border/50">
+                <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-0.5">
+                  Review velocity
+                </p>
+                <p className="text-[11px] text-foreground">
+                  <span className="font-semibold">+{velocity.deltaReviews}</span>
+                  {" "}reviews em {velocity.days}d
+                </p>
+                <p className="text-[10px] text-muted-foreground/70">
+                  ≈ {velocity.impliedStays} estadas estimadas
+                  <span className="text-muted-foreground/40"> (50% review rate)</span>
+                </p>
+              </div>
+            )}
 
             {/* Toggle calendar */}
             <button
@@ -388,6 +441,7 @@ export function ModoWatch({ imovelId, imovelNome, ownAdr, ownOccupancy }: ModoWa
                   key={c.id}
                   c={c}
                   snap={latestByConc.get(c.id) ?? null}
+                  allSnaps={snapshots.filter((s) => s.concorrenteId === c.id)}
                   calendarDays={calendarDays}
                   ownRevenue={ownRevenue}
                   onRemove={() => handleRemove(c.id)}
