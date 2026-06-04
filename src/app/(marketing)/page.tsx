@@ -17,6 +17,9 @@ import {
   Check,
   X,
   ArrowRight,
+  Building2,
+  Star,
+  PieChart,
 } from "lucide-react";
 
 /* ─── Shared helpers ─── */
@@ -37,7 +40,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 function GoldLine() {
-  return <div style={{ width: 36, height: 1, background: "#B8794E", margin: "14px 0" }} />;
+  return <div style={{ width: 44, height: 1, background: "#B8794E", margin: "18px 0 26px" }} />;
 }
 
 function SectionHeading({
@@ -53,11 +56,12 @@ function SectionHeading({
     <h2
       className="v-serif"
       style={{
-        fontSize: "clamp(32px, 3.2vw, 52px)",
-        fontWeight: 300,
-        lineHeight: 1.1,
+        fontSize: "clamp(38px, 4vw, 62px)",
+        fontWeight: 400,
+        lineHeight: 1.04,
+        letterSpacing: "-0.02em",
         color: light ? "#F5F5F5" : "#2B1D15",
-        maxWidth: maxWidth || 640,
+        maxWidth: maxWidth || 680,
       }}
     >
       {children}
@@ -72,7 +76,7 @@ const container: React.CSSProperties = {
 };
 
 const sectionPad: React.CSSProperties = {
-  padding: "96px 0",
+  padding: "120px 0",
 };
 
 /* ─── WhatsApp icon ─── */
@@ -105,18 +109,35 @@ function Hero() {
   return (
     <section
       id="hero"
-      style={{ background: "#FAF6F1", paddingTop: 72, overflow: "hidden" }}
+      style={{ background: "#FAF6F1", paddingTop: 72, overflow: "hidden", position: "relative" }}
     >
+      {/* Decorative warm glow — top-left, like the foliage shadow in the reference */}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          top: -120,
+          left: -160,
+          width: 560,
+          height: 560,
+          background:
+            "radial-gradient(ellipse at center, rgba(219,171,135,0.18) 0%, transparent 65%)",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      />
       <div
         style={{
           maxWidth: 1280,
           margin: "0 auto",
-          padding: "40px 48px 80px",
+          padding: "56px 48px 104px",
           display: "grid",
-          gridTemplateColumns: "1fr 1.1fr",
-          gap: 64,
+          gridTemplateColumns: "1fr 1.05fr",
+          gap: 72,
           alignItems: "center",
-          minHeight: "calc(90vh - 72px)",
+          minHeight: "calc(94vh - 72px)",
+          position: "relative",
+          zIndex: 1,
         }}
         className="hero-grid-responsive"
       >
@@ -127,10 +148,10 @@ function Hero() {
           <h1
             className="v-serif"
             style={{
-              fontSize: "clamp(48px, 5.5vw, 82px)",
+              fontSize: "clamp(54px, 6.4vw, 94px)",
               fontWeight: 400,
-              lineHeight: 0.97,
-              letterSpacing: "-0.025em",
+              lineHeight: 0.94,
+              letterSpacing: "-0.035em",
               color: "#2B1D15",
             }}
           >
@@ -204,9 +225,10 @@ function Hero() {
           <div
             style={{
               position: "relative",
-              borderRadius: 4,
+              borderRadius: 6,
               overflow: "hidden",
-              height: 540,
+              height: 620,
+              boxShadow: "0 32px 80px rgba(69,48,33,0.14)",
             }}
           >
             <Image
@@ -305,7 +327,7 @@ function MarqueeStrip() {
         borderTop: "1px solid #E8D8CB",
         borderBottom: "1px solid #E8D8CB",
         background: "#F5EEE7",
-        marginTop: 48,
+        marginTop: 64,
       }}
     >
       <div className="v-marquee-track">
@@ -336,25 +358,25 @@ function MarqueeStrip() {
 
 /* ─── PROOF BAR ─── */
 const proofItems = [
-  { num: "4+", label: "Imóveis Gerenciados", sub: "Portfolio em crescimento" },
-  { num: "R$ 380", label: "ADR Médio", sub: "Acima da média João Pessoa" },
-  { num: "4.9★", label: "Rating Médio", sub: "Padrão Guest Favorite" },
-  { num: "+96%", label: "RevPAR vs Estático", sub: "Simulação Jd. Oceania" },
+  { num: "4+", label: "Imóveis Gerenciados", sub: "Portfolio em crescimento", icon: <Building2 size={24} strokeWidth={1.5} /> },
+  { num: "R$ 380", label: "ADR Médio", sub: "Acima da média João Pessoa", icon: <TrendingUp size={24} strokeWidth={1.5} /> },
+  { num: "4.9★", label: "Rating Médio", sub: "Padrão Guest Favorite", icon: <Star size={24} strokeWidth={1.5} /> },
+  { num: "+96%", label: "RevPAR vs Estático", sub: "Simulação Jd. Oceania", icon: <PieChart size={24} strokeWidth={1.5} /> },
 ];
 
 function ProofBar() {
   return (
-    <section style={{ background: "#FFFDF9", padding: "48px 0" }}>
+    <section style={{ background: "#FFFDF9", padding: "72px 0" }}>
       <div style={container}>
         <p
           style={{
             textAlign: "center",
-            fontSize: 9,
+            fontSize: 10,
             fontWeight: 700,
             letterSpacing: "0.22em",
             textTransform: "uppercase",
             color: "#B8794E",
-            marginBottom: 32,
+            marginBottom: 44,
           }}
         >
           A Valora em números
@@ -372,15 +394,19 @@ function ProofBar() {
             <div
               key={i}
               style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
                 textAlign: "center",
-                padding: "32px 24px",
+                padding: "40px 24px",
                 borderRight: i < 3 ? "1px solid #E8D8CB" : "none",
               }}
             >
+              <div style={{ color: "#B8794E", marginBottom: 16 }}>{item.icon}</div>
               <div
                 className="v-serif"
                 style={{
-                  fontSize: 44,
+                  fontSize: 48,
                   fontWeight: 400,
                   color: "#2B1D15",
                   lineHeight: 1,
@@ -460,7 +486,7 @@ function Problem() {
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             gap: 64,
-            marginTop: 56,
+            marginTop: 72,
             alignItems: "start",
           }}
           className="problem-grid-responsive"
@@ -617,7 +643,7 @@ function Transformation() {
     <section style={{ background: "#F5EEE7", ...sectionPad }}>
       <div style={container}>
         {/* Header */}
-        <div style={{ maxWidth: 680, marginBottom: 56 }}>
+        <div style={{ maxWidth: 680, marginBottom: 72 }}>
           <Eyebrow>A Valora</Eyebrow>
           <GoldLine />
           <SectionHeading maxWidth={680}>
@@ -798,7 +824,7 @@ function HowItWorks() {
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
             gap: 2,
-            marginTop: 56,
+            marginTop: 72,
           }}
           className="steps-grid-responsive"
         >
@@ -963,7 +989,7 @@ function Results() {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-end",
-            marginBottom: 56,
+            marginBottom: 72,
             flexWrap: "wrap" as const,
             gap: 24,
           }}
@@ -1307,7 +1333,7 @@ function Neighborhoods() {
   return (
     <section id="neighborhoods" style={{ ...sectionPad, background: "#FAF6F1" }}>
       <div style={container}>
-        <div style={{ maxWidth: 520, marginBottom: 48 }}>
+        <div style={{ maxWidth: 520, marginBottom: 64 }}>
           <Eyebrow>Onde atuamos</Eyebrow>
           <GoldLine />
           <SectionHeading maxWidth={520}>
@@ -1419,7 +1445,7 @@ function ForWhom() {
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             gap: 2,
-            marginTop: 48,
+            marginTop: 64,
           }}
           className="forwhom-grid-responsive"
         >
@@ -1556,7 +1582,7 @@ function Testimonials() {
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
             gap: 2,
-            marginTop: 48,
+            marginTop: 64,
           }}
           className="test-grid-responsive"
         >
