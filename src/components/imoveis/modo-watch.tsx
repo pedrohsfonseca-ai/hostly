@@ -339,9 +339,9 @@ export function ModoWatch({ imovelId, imovelNome, ownAdr, ownOccupancy }: ModoWa
   async function handleScrape() {
     setScraping(true);
     try {
-      await fetch("/api/watch/scrape", {
+      await fetch("/api/watch/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${process.env.NEXT_PUBLIC_CRON_SECRET ?? ""}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imovelId }),
       });
       await load();
