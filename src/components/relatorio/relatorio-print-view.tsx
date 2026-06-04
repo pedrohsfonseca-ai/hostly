@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
@@ -84,7 +85,11 @@ export function RelatorioPrintView({
   nextRepasse, upcoming, despesas, reservas, onClose,
 }: Props) {
   const [observacoes, setObservacoes] = useState("");
+  const [mounted, setMounted] = useState(false);
   const firstName = ownerNome.split(" ")[0];
+
+  // Montar só no cliente (portal precisa de document.body)
+  useEffect(() => { setMounted(true); }, []);
 
   /* Platform breakdown */
   const mesReservas = reservas.filter(r =>
@@ -104,7 +109,9 @@ export function RelatorioPrintView({
     };
   }).filter(p => p.count > 0);
 
-  return (
+  if (!mounted) return null;
+
+  const content = (
     <div id="relatorio-print-overlay" className="fixed inset-0 z-[9999] bg-white overflow-auto [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
 
       {/* ── Controls (hidden on print) ── */}
@@ -376,4 +383,6 @@ export function RelatorioPrintView({
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }

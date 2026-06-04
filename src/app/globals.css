@@ -200,30 +200,19 @@
 }
 
 /* ── Print: só o overlay de relatório aparece ─────────────── */
+/* O overlay é renderizado via portal como filho DIRECTO do body  */
 @media print {
-  /* Esconde tudo via visibility (preserva layout mas torna invisível) */
-  body * { visibility: hidden; }
+  /* Esconde todos os filhos directos do body excepto o overlay */
+  body > *:not(#relatorio-print-overlay) { display: none !important; }
 
-  /* Mostra só o overlay e os seus descendentes */
-  #relatorio-print-overlay,
-  #relatorio-print-overlay * {
-    visibility: visible;
-  }
-
-  /* Reset de posicionamento: fixed → static para imprimir corretamente */
+  /* O overlay ocupa a página toda e flui normalmente */
   #relatorio-print-overlay {
+    display: block !important;
     position: static !important;
-    inset: auto !important;
     overflow: visible !important;
     background: white !important;
-    z-index: auto !important;
-    height: auto !important;
-    max-height: none !important;
     width: 100% !important;
-  }
-
-  /* Imagens sempre impressas com cores reais */
-  #relatorio-print-overlay img {
+    height: auto !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
