@@ -370,95 +370,14 @@ function PropTarefasList({ propId, tarefas, todayStr, onToggle, onDelete, onAdd,
 /* ─────────────────────────────────────────────────────── */
 /*  TAB MANUTENÇÃO (kept exactly as original)             */
 /* ─────────────────────────────────────────────────────── */
-function TabManutencao({ manutencoes }: { manutencoes: ManutencaoRow[] }) {
-  const urgentes    = manutencoes.filter((m) => m.criticidade === "urgente").length;
-  const emAndamento = manutencoes.filter((m) => m.status === "em_andamento").length;
-  const programadas = manutencoes.filter((m) => m.criticidade === "programada").length;
-
-  function formatDate(dateStr: string) {
-    return new Date(dateStr + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-  }
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5">
-          <AlertTriangle className="h-4 w-4 text-danger" />
-          <div>
-            <p className="text-[20px] font-bold leading-none text-danger">{urgentes}</p>
-            <p className="text-[11px] text-danger mt-0.5">urgente{urgentes !== 1 ? "s" : ""}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-info/30 bg-info-soft px-4 py-2.5">
-          <Clock className="h-4 w-4 text-info" />
-          <div>
-            <p className="text-[20px] font-bold leading-none text-info">{emAndamento}</p>
-            <p className="text-[11px] text-info mt-0.5">em andamento</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-2.5">
-          <CalendarDays className="h-4 w-4 text-warning" />
-          <div>
-            <p className="text-[20px] font-bold leading-none text-warning">{programadas}</p>
-            <p className="text-[11px] text-warning mt-0.5">programada{programadas !== 1 ? "s" : ""}</p>
-          </div>
-        </div>
-      </div>
-
-      {manutencoes.length === 0 ? (
-        <div className="rounded-xl border border-border px-5 py-10 text-center">
-          <Wrench className="mx-auto h-8 w-8 text-muted-foreground/30 mb-2" />
-          <p className="text-[13px] text-muted-foreground">Nenhuma manutenção em aberto.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {manutencoes.map((m) => {
-            const critCfg = criticidadeCfg[m.criticidade];
-            const statusCfg = statusManutencaoCfg[m.status];
-            return (
-              <div key={m.id} className="rounded-xl border border-border p-4 hover:bg-muted/30 transition-colors">
-                <div className="flex items-start gap-3">
-                  <div className={cn("mt-1 h-2.5 w-2.5 shrink-0 rounded-full", critCfg.dot)} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-foreground leading-tight">{m.imovel}</p>
-                        <p className="text-[13px] text-foreground mt-0.5">{m.titulo}</p>
-                        {m.descricao && (
-                          <p className="text-[12px] text-muted-foreground mt-1 leading-relaxed">{m.descricao}</p>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <span className={cn("rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium", statusCfg.badge)}>
-                          {statusCfg.label}
-                        </span>
-                        <span className={cn("rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium", critCfg.badge)}>
-                          {critCfg.label}
-                        </span>
-                        <span className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
-                          {m.responsavel}
-                        </span>
-                        {m.dataPrevista && (
-                          <span className="text-[11px] text-muted-foreground">Previsto: {formatDate(m.dataPrevista)}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
+/* TabManutencao foi substituído pelo tab Imóveis — ver TabImoveis abaixo */
 
 /* ─────────────────────────────────────────────────────── */
 /*  PAGE                                                  */
 /* ─────────────────────────────────────────────────────── */
 export default function OperacionalPage() {
-  const [tab, setTab] = useState<"reservas" | "proprietarios" | "manutencao">("reservas");
+  const [tab, setTab] = useState<"reservas" | "imoveis" | "proprietarios">("reservas");
+  const [selectedImovelId, setSelectedImovelId] = useState<string | null>(null);
   const [tarefas, setTarefas] = useState<TarefaRow[]>([]);
   const [reservas, setReservas] = useState<ReservaRow[]>([]);
   const [imoveis, setImoveis] = useState<ImoveiRow[]>([]);
@@ -599,25 +518,25 @@ export default function OperacionalPage() {
     <div className="flex flex-col min-h-full">
       <PageHeader
         title="Operacional"
-        description="Reservas, proprietários e manutenção"
+        description="Reservas, imóveis e proprietários"
         breadcrumb="Admin"
       />
 
       <div className="flex-1 p-6">
         {/* ── Tabs ── */}
         <div className="flex items-center gap-1 border-b border-border mb-5">
-          {(["reservas", "proprietarios", "manutencao"] as const).map((t) => (
+          {(["reservas", "imoveis", "proprietarios"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={cn(
-                "px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors -mb-px capitalize",
+                "px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors -mb-px",
                 tab === t
                   ? "border-foreground text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {t === "reservas" ? "Reservas" : t === "proprietarios" ? "Proprietários" : "Manutenção"}
+              {t === "reservas" ? "Reservas" : t === "imoveis" ? "Imóveis" : "Proprietários"}
             </button>
           ))}
         </div>
@@ -742,8 +661,50 @@ export default function OperacionalPage() {
           </div>
         )}
 
-        {/* ─── TAB MANUTENÇÃO ─── */}
-        {tab === "manutencao" && <TabManutencao manutencoes={manutencoes} />}
+        {/* ─── TAB IMÓVEIS ─── */}
+        {tab === "imoveis" && (
+          <div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {imoveis.map((im) => {
+                // Tarefas ligadas ao imóvel (não a uma reserva específica)
+                const imTarefas = tarefas.filter((t) => t.imovelId === im.id && !t.reservaId);
+                const prog = { total: imTarefas.length, done: imTarefas.filter((t) => t.status === "feita").length };
+                const pct = prog.total > 0 ? Math.round((prog.done / prog.total) * 100) : 0;
+                const openManutencoes = manutencoes.filter((m) => m.imovelId === im.id && m.status !== "concluida");
+                return (
+                  <div
+                    key={im.id}
+                    onClick={() => setSelectedImovelId(im.id)}
+                    className="rounded-xl border border-border bg-card cursor-pointer hover:shadow-md transition-all overflow-hidden"
+                  >
+                    {im.foto && <img src={im.foto} alt={im.nome} className="h-28 w-full object-cover" />}
+                    <div className="p-4">
+                      <p className="text-[13px] font-semibold text-foreground mb-0.5">{im.nome}</p>
+                      <p className="text-[11px] text-muted-foreground mb-3">{im.bairro}{im.cidade ? ` · ${im.cidade}` : ""}</p>
+                      {openManutencoes.length > 0 && (
+                        <p className="text-[11px] text-warning font-medium mb-2">
+                          {openManutencoes.length} manutenção{openManutencoes.length !== 1 ? "ões" : ""} em aberto
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-highlight rounded-full transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-[11px] text-muted-foreground shrink-0">{prog.done}/{prog.total} tarefas</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {imoveis.length === 0 && (
+              <div className="rounded-xl border border-border px-5 py-12 text-center">
+                <Wrench className="mx-auto h-7 w-7 text-muted-foreground/30 mb-2" />
+                <p className="text-[13px] text-muted-foreground">Nenhum imóvel cadastrado.</p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ─── DRAWER RESERVA ─── */}
@@ -838,6 +799,68 @@ export default function OperacionalPage() {
           </div>
         </div>
       )}
+
+      {/* ─── DRAWER IMÓVEL ─── */}
+      {selectedImovelId && (() => {
+        const im = imoveis.find((x) => x.id === selectedImovelId);
+        const imTarefas = tarefas.filter((t) => t.imovelId === selectedImovelId && !t.reservaId);
+        const imManutencoes = manutencoes.filter((m) => m.imovelId === selectedImovelId);
+        return (
+          <div className="fixed inset-0 z-50 flex">
+            <div className="flex-1 bg-foreground/20 backdrop-blur-sm" onClick={() => setSelectedImovelId(null)} />
+            <div className="w-[480px] max-w-full bg-background border-l border-border flex flex-col overflow-hidden shadow-2xl">
+              <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-border shrink-0">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-foreground">{im?.nome}</h2>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">{im?.bairro}{im?.cidade ? ` · ${im.cidade}` : ""}</p>
+                </div>
+                <button onClick={() => setSelectedImovelId(null)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+                <ReservaTarefasList
+                  reservaId={selectedImovelId}
+                  tarefas={imTarefas}
+                  todayStr={todayStr}
+                  onToggle={handleToggleTarefa}
+                  onDelete={handleDeleteTarefa}
+                  onAdd={async (payload) => {
+                    await insertTarefa({ ...payload, imovel_id: selectedImovelId, reserva_id: null });
+                    setTarefas(await fetchTarefas());
+                  }}
+                />
+                {imManutencoes.length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60 mb-3">Manutenção</p>
+                    <div className="space-y-2">
+                      {imManutencoes.map((m) => {
+                        const critCfg = criticidadeCfg[m.criticidade];
+                        const statusCfg = statusManutencaoCfg[m.status];
+                        return (
+                          <div key={m.id} className="rounded-lg border border-border p-3">
+                            <div className="flex items-start gap-2">
+                              <div className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", critCfg.dot)} />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-[12px] font-medium text-foreground">{m.titulo}</p>
+                                {m.descricao && <p className="text-[11px] text-muted-foreground mt-0.5">{m.descricao}</p>}
+                                <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-medium", statusCfg.badge)}>{statusCfg.label}</span>
+                                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-medium", critCfg.badge)}>{critCfg.label}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
