@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
+import { criarTarefasParaReserva } from "@/lib/queries";
 
 // ─── iCal parser ─────────────────────────────────────────────────────────────
 
@@ -16,6 +17,7 @@ interface ICalEvent {
   dtstart: string;   // YYYY-MM-DD
   dtend: string;     // YYYY-MM-DD
   summary: string;
+  description: string;
 }
 
 function parseDate(raw: string): string {
@@ -43,18 +45,20 @@ function parseIcal(text: string): ICalEvent[] {
       return match ? match[1].trim().replace(/\\n/g, " ") : "";
     };
 
-    const uid     = get("UID");
-    const dtstart = get("DTSTART");
-    const dtend   = get("DTEND");
-    const summary = get("SUMMARY");
+    const uid         = get("UID");
+    const dtstart     = get("DTSTART");
+    const dtend       = get("DTEND");
+    const summary     = get("SUMMARY");
+    const description = get("DESCRIPTION");
 
     if (!uid || !dtstart || !dtend) continue;
 
     events.push({
       uid,
-      dtstart: parseDate(dtstart),
-      dtend:   parseDate(dtend),
-      summary: summary || "Reservado",
+      dtstart:     parseDate(dtstart),
+      dtend:       parseDate(dtend),
+      summary:     summary || "Reservado",
+      description: description || "",
     });
   }
 
@@ -117,21 +121,43 @@ export async function POST(
   }
 
   // Upsert reservations
-  const rows = events.map((e) => ({
-    ical_uid:   `${imovelId}#${e.uid}`,
-    imovel_id:  imovelId,
-    hospede:    e.summary === "Not available" || e.summary === "Indisponível"
+  const rows = events.map((e) => {
+    const isBlocked = /not available|indispon[íi]vel|bloqueado/i.test(e.summary);
+    const isGeneric = /^(reserved|reservado)$/i.test(e.summary.trim());
+
+    // Airbnb puts the confirmation code in the DESCRIPTION (e.g. "HMXXXXXXXX")
+    const confirmationMatch = e.description.match(/\bHM[A-Z0-9]{6,10}\b/i);
+    const confirmationCode  = confirmationMatch ? confirmationMatch[0].toUpperCase() : null;
+
+    const hospede = isBlocked
       ? "Indisponível (bloqueado)"
-      : e.summary === "Reserved" || e.summary === "Reservado"
+      : isGeneric
       ? "Hóspede Airbnb"
-      : e.summary,
-    checkin:    e.dtstart,
-    checkout:   e.dtend,
-    valor:      0,
-    plataforma: "Airbnb" as const,
-    status:     "confirmada" as const,
-    pagamento:  "pendente" as const,
-  }));
+      : e.summary;
+
+    return {
+      ical_uid:                    `${imovelId}#${e.uid}`,
+      imovel_id:                   imovelId,
+      hospede,
+      checkin:                     e.dtstart,
+      checkout:                    e.dtend,
+      valor:                       0,
+      plataforma:                  "Airbnb" as const,
+      status:                      "confirmada" as const,
+      pagamento:                   "pendente" as const,
+      ...(confirmationCode ? { airbnb_confirmation_code: confirmationCode } : {}),
+    };
+  });
+
+  // Fetch existing ical_uids to detect which rows are truly new after upsert
+  const { data: existing } = await supabase
+    .from("reservas")
+    .select("ical_uid")
+    .eq("imovel_id", imovelId)
+    .not("ical_uid", "is", null);
+
+  const existingUids = new Set((existing ?? []).map((r) => r.ical_uid as string));
+  const newIcalUids  = rows.map((r) => r.ical_uid).filter((uid) => !existingUids.has(uid));
 
   const { error } = await supabase
     .from("reservas")
@@ -139,6 +165,27 @@ export async function POST(
 
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  }
+
+  // Auto-criar tarefas para reservas genuinamente novas
+  if (newIcalUids.length > 0) {
+    const { data: novas } = await supabase
+      .from("reservas")
+      .select("id, checkin, checkout, imovel_id")
+      .in("ical_uid", newIcalUids);
+
+    if (novas && novas.length > 0) {
+      await Promise.allSettled(
+        novas.map((r) =>
+          criarTarefasParaReserva(
+            r.id as string,
+            r.checkin as string,
+            r.checkout as string,
+            r.imovel_id as string
+          )
+        )
+      );
+    }
   }
 
   // Update last sync timestamp on the imovel
