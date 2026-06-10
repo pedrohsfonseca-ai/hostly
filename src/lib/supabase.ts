@@ -28,6 +28,18 @@ export type Imovel = {
   avaliacao: number | null
   foto: string | null
   created_at: string
+  ical_url?: string | null
+  ical_last_sync?: string | null
+  tipo_imovel?: 'estudio' | 'apartamento' | 'casa' | 'kitnet' | 'loft' | 'cobertura' | 'quarto' | null
+  num_quartos?: number | null
+  num_banheiros?: number | null
+  capacidade_max?: number | null
+  area_m2?: number | null
+  estado?: string | null
+  data_entrada?: string | null
+  meta_ocupacao?: number | null
+  meta_adr?: number | null
+  valor_imovel?: number | null
   proprietarios?: Proprietario
 }
 
@@ -43,6 +55,21 @@ export type Reserva = {
   pagamento: 'recebido' | 'pendente' | 'atrasado' | null
   avaliacao: number | null
   created_at: string
+  tipo?: 'reserva' | 'bloqueio' | null
+  ical_uid?: string | null
+  airbnb_confirmation_code?: string | null
+  data_reserva?: string | null
+  tarifa_limpeza?: number | null
+  origem_pais?: string | null
+  cancelamento_motivo?: string | null
+  data_cancelamento?: string | null
+  stay_code?: string | null
+  codigo_confirmacao?: string | null
+  num_adultos?: number | null
+  num_criancas?: number | null
+  comissao?: number | null
+  hospede_telefone?: string | null
+  hospede_email?: string | null
   imoveis?: Imovel
 }
 
@@ -60,7 +87,8 @@ export type Despesa = {
 export type Tarefa = {
   id: string
   reserva_id: string | null
-  imovel_id: string
+  imovel_id: string | null
+  proprietario_id?: string | null
   nome: string
   categoria: 'gestao' | 'limpeza' | 'manutencao' | null
   responsavel: string
@@ -98,5 +126,14 @@ export type RepasseMensal = {
   adr: number | null
   ocupacao: number | null
   created_at: string
+  repasse_status?: 'pago' | 'pendente' | 'atrasado' | null
+  noites_disponiveis?: number | null
+  revpar?: number | null
+  reservas_count?: number | null
+  lead_time_medio?: number | null
+  adr_airbnb?: number | null
+  adr_booking?: number | null
+  adr_direto?: number | null
+  receita_liquida?: number | null
   imoveis?: Imovel
 }
