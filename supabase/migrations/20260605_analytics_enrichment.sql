@@ -170,7 +170,7 @@ CREATE INDEX IF NOT EXISTS idx_repasses_imovel_mes
 
 -- Vista: métricas principais por imóvel + mês
 -- Junta imóvel + proprietário + repasse numa query só.
-CREATE OR REPLACE VIEW v_performance_imovel AS
+CREATE OR REPLACE VIEW v_performance_imovel WITH (security_invoker = on) AS
 SELECT
   r.mes,
   i.id                                        AS imovel_id,
@@ -217,7 +217,7 @@ JOIN imoveis       i ON i.id = r.imovel_id
 LEFT JOIN proprietarios p ON p.id = i.proprietario_id;
 
 -- Vista: lead time por reserva (quanto tempo antes o hóspede reservou)
-CREATE OR REPLACE VIEW v_lead_time AS
+CREATE OR REPLACE VIEW v_lead_time WITH (security_invoker = on) AS
 SELECT
   rv.id,
   rv.imovel_id,
@@ -242,7 +242,7 @@ WHERE rv.tipo IS DISTINCT FROM 'bloqueio'
   AND rv.status != 'cancelada';
 
 -- Vista: RevPAR por cidade + mês (agrega todos os imóveis da cidade)
-CREATE OR REPLACE VIEW v_revpar_cidade AS
+CREATE OR REPLACE VIEW v_revpar_cidade WITH (security_invoker = on) AS
 SELECT
   r.mes,
   i.cidade,
@@ -265,7 +265,7 @@ JOIN imoveis i ON i.id = r.imovel_id
 GROUP BY r.mes, i.cidade, i.estado;
 
 -- Vista: taxa de cancelamento por imóvel + mês
-CREATE OR REPLACE VIEW v_cancelamentos AS
+CREATE OR REPLACE VIEW v_cancelamentos WITH (security_invoker = on) AS
 SELECT
   DATE_TRUNC('month', checkin)::DATE          AS mes_checkin,
   imovel_id,
