@@ -245,7 +245,7 @@ export default function ImovelDetailPage() {
 
   async function handleDeleteBloqueio(id: string) {
     try {
-      const res = await fetch(`/api/reservas/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/reservas/${id}?bloqueio=1`, { method: "DELETE" });
       if (!res.ok) throw new Error("Erro ao remover bloqueio");
       const updated = await fetchReservas();
       setReservas(updated);
