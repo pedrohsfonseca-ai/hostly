@@ -39,16 +39,9 @@ const RelatorioDownloadButton = dynamic(
 );
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/format-utils";
 
 /* ─── helpers ─────────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-  }).format(v);
-}
-
 function fmtAxis(v: number) {
   if (v >= 1000) return `${(v / 1000).toFixed(0)}k`;
   return String(v);

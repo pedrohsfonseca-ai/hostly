@@ -14,6 +14,7 @@ import type {
   computeMonthDelta,
 } from "@/lib/owner-data";
 import type { DespesaOwnerRow, ReservaRow } from "@/lib/queries";
+import { fmt, fmtDate } from "@/lib/format-utils";
 
 type KPIs         = ReturnType<typeof computeOwnerKPIs>
 type DRELine      = ReturnType<typeof computeOwnerDRE>[number]
@@ -39,12 +40,6 @@ interface Props {
   onClose: () => void
 }
 
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
-}
-function fmtDate(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-}
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (

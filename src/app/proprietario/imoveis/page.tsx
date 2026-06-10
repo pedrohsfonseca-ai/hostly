@@ -17,14 +17,7 @@ import {
 } from "@/lib/queries";
 import { computeOwnerPropertyBreakdown } from "@/lib/owner-data";
 import { cn } from "@/lib/utils";
-
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-  }).format(v);
-}
+import { fmt } from "@/lib/format-utils";
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
   ativo: { label: "Ativo", className: "bg-success-soft text-success" },

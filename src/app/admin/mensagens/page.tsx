@@ -5,14 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MessageSquare, Send, ChevronDown, ArrowRight, RefreshCw } from "lucide-react";
 import { type Mensagem } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
-
-/* ─── helpers ──────────────────────────────────────────── */
-function fmtDate(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "short",
-  });
-}
+import { fmtDate } from "@/lib/format-utils";
 
 const plataformaCores: Record<string, string> = {
   Airbnb: "var(--highlight)",

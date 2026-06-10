@@ -66,16 +66,7 @@ import {
   type ImoveiRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-
-/* ─── Helpers ───────────────────────────────────────────── */
-
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-  }).format(v);
-}
+import { fmt } from "@/lib/format-utils";
 
 const IMOVEL_COLORS = [
   "bg-chart-1",

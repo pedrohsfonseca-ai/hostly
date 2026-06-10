@@ -16,26 +16,10 @@ import {
 } from "@/lib/queries";
 import { Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { fmt, fmtDate, fmtDateLong, diffDays, initials } from "@/lib/format-utils";
 
 /* ─── Extended Reserva type ────────────────────────────── */
 type Reserva = ReservaRow & { tarefasFeitas: number; tarefasTotal: number };
-
-/* ─── helpers ──────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
-}
-function fmtDate(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-}
-function fmtDateLong(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
-}
-function diffDays(a: string, b: string) {
-  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
-}
-function initials(nome: string) {
-  return nome.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase();
-}
 
 /* ─── Status config ────────────────────────────────────── */
 const statusCfg: Record<string, { label: string; className: string; dot: string }> = {

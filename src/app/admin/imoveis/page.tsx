@@ -24,17 +24,9 @@ import { AdicionarImovelDialog } from "@/components/imoveis/adicionar-imovel-dia
 import { NovaDespesaDialog } from "@/components/despesas/nova-despesa-dialog";
 import { ModoWatch } from "@/components/imoveis/modo-watch";
 import { cn } from "@/lib/utils";
+import { fmt, fmtDate, diffDays } from "@/lib/format-utils";
 
 /* ─── helpers ─────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
-}
-function fmtDate(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-}
-function diffDays(a: string, b: string) {
-  return Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 86400000);
-}
 
 /* ─── Status / platform config ────────────────────────── */
 const statusConfig: Record<string, {

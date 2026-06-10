@@ -21,20 +21,9 @@ import {
 } from "@/lib/queries";
 import { getMesOptions, mesLabel } from "@/lib/owner-data";
 import { cn } from "@/lib/utils";
+import { fmt, fmtDate } from "@/lib/format-utils";
 
 /* ─── Helpers ───────────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency", currency: "BRL", minimumFractionDigits: 0,
-  }).format(v);
-}
-
-function fmtDate(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", {
-    day: "2-digit", month: "short",
-  });
-}
-
 function nightsBetween(checkin: string, checkout: string) {
   return Math.max(0, Math.round(
     (new Date(checkout + "T12:00:00").getTime() - new Date(checkin + "T12:00:00").getTime()) / 86400000

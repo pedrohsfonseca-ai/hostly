@@ -10,6 +10,7 @@ import {
 } from "@/lib/queries";
 import { today } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { fmt, fmtDate, diffDays } from "@/lib/format-utils";
 import {
   X, Plus, CheckCircle2, Circle, Trash2, ChevronDown,
   CalendarDays, Wrench, LogOut, LogIn, AlertTriangle, Clock,
@@ -42,17 +43,6 @@ const statusManutencaoCfg: Record<
   em_andamento: { label: "Em andamento", badge: "bg-info-soft text-info border-info/30"        },
   concluida:    { label: "Concluída",    badge: "bg-success-soft text-success border-success/30" },
 };
-
-/* ─── Helpers ─────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
-}
-function fmtDate(d: string) {
-  return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-}
-function diffDays(a: string, b: string) {
-  return Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 86400000);
-}
 
 /* ─────────────────────────────────────────────────────── */
 /*  RESERVA TAREFAS LIST (drawer inner)                    */

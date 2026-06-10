@@ -39,14 +39,7 @@ import {
   type DespesaOwnerRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-  }).format(v);
-}
+import { fmt } from "@/lib/format-utils";
 
 function Dropdown({
   options,

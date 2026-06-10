@@ -25,15 +25,10 @@ import {
   type ImoveiRow, type ReservaRow, type DespesaRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { fmt, diffDays } from "@/lib/format-utils";
 
 /* ─── helpers ─────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(v);
-}
 function fmtK(v: number) { return `${(v / 1000).toFixed(1)}k`; }
-function diffDays(a: string, b: string) {
-  return Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 86400000);
-}
 
 /* ─── Tabs ────────────────────────────────────────────── */
 type Tab = "visao-geral" | "despesas" | "previsao";

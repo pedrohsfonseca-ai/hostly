@@ -21,17 +21,7 @@ import {
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { NovaReservaDialog } from "@/components/reservas/nova-reserva-dialog";
-
-/* ─── helpers ────────────────────────────────────────────── */
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 }).format(value);
-}
-function formatDate(dateStr: string) {
-  return new Date(dateStr + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-}
-function diffDays(a: string, b: string) {
-  return Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 86400000);
-}
+import { fmt as formatCurrency, fmtDate as formatDate, diffDays } from "@/lib/format-utils";
 
 /* ─── Sparkline ──────────────────────────────────────────── */
 function SparkTooltip({ active, payload, format }: { active?: boolean; payload?: any[]; format: (v: number) => string; }) {

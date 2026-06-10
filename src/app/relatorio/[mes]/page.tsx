@@ -64,17 +64,10 @@ const RelatorioDownloadButton = dynamic(
   }
 );
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/format-utils";
 import Link from "next/link";
 
 /* ─── Helpers ─────────────────────────────────────────────── */
-
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-  }).format(v);
-}
 
 function fmtPct(v: number) {
   return `${v}%`;

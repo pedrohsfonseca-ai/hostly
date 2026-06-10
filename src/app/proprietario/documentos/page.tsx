@@ -16,14 +16,9 @@ import {
   type ProprietarioRow, type RepasseRow, type ImoveiRow, type DocumentoRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/format-utils";
 
 /* ─── Helpers ───────────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency", currency: "BRL", minimumFractionDigits: 0,
-  }).format(v);
-}
-
 function fmtBytes(bytes: number | null) {
   if (!bytes) return null;
   if (bytes < 1024) return `${bytes} B`;

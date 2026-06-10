@@ -17,6 +17,7 @@ import type {
   computeOwnerHistory,
 } from "@/lib/owner-data"
 import type { DespesaOwnerRow, ReservaRow } from "@/lib/queries"
+import { fmt } from "@/lib/format-utils"
 
 type KPIs = ReturnType<typeof computeOwnerKPIs>
 type DRELine = ReturnType<typeof computeOwnerDRE>[number]
@@ -42,16 +43,6 @@ const C = {
   sucesso: "#6F8A5B",
   perigo: "#A65B4B",
   texto: "#2B1D15",
-}
-
-/* ─── Helpers ────────────────────────────────────────────────── */
-
-function fmt(v: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 0,
-  }).format(v)
 }
 
 /* ─── Styles ─────────────────────────────────────────────────── */

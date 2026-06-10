@@ -8,15 +8,9 @@ import {
 } from "@/lib/queries";
 import { extractListingId, computeRevenueEstimate } from "@/lib/watch-utils";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/format-utils";
 
 const MAX_CONCORRENTES = 5;
-
-/* ─── helpers ─────────────────────────────────────────────── */
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency", currency: "BRL", minimumFractionDigits: 0,
-  }).format(v);
-}
 
 /**
  * Review velocity: delta de reviews entre o snapshot mais recente e o mais
