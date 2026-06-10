@@ -444,6 +444,7 @@ export async function insertBloqueio(payload: {
     status: 'confirmada',
     pagamento: 'pendente',
     tipo: 'bloqueio',
+    data_reserva: today(),
   }])
   if (error) throw error
   invalidateCache('reservas')
