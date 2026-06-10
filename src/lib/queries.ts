@@ -222,6 +222,98 @@ export function fetchReservas() {
 
 export type ReservaRow = Awaited<ReturnType<typeof fetchReservas>>[number]
 
+// ─── Reserva tarefa templates ────────────────────────────────────────────────
+
+export type ReservaTarefaTemplate = {
+  id: string
+  nome: string
+  gatilho: 'confirmacao' | '1d_antes_checkin' | 'dia_checkin' | '1d_antes_checkout' | 'dia_checkout'
+  categoria: 'gestao' | 'limpeza' | 'manutencao'
+  responsavel: string
+  ativo: boolean
+  ordem: number
+}
+
+export async function fetchReservaTarefaTemplates(): Promise<ReservaTarefaTemplate[]> {
+  const { data, error } = await supabase
+    .from('reserva_tarefa_templates')
+    .select('*')
+    .order('ordem')
+  if (error) throw error
+  return (data ?? []) as ReservaTarefaTemplate[]
+}
+
+export async function insertReservaTarefaTemplate(
+  payload: Omit<ReservaTarefaTemplate, 'id'>
+): Promise<void> {
+  const { error } = await supabase.from('reserva_tarefa_templates').insert([payload])
+  if (error) throw error
+}
+
+export async function updateReservaTarefaTemplate(
+  id: string,
+  payload: Partial<Omit<ReservaTarefaTemplate, 'id'>>
+): Promise<void> {
+  const { error } = await supabase.from('reserva_tarefa_templates').update(payload).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteReservaTarefaTemplate(id: string): Promise<void> {
+  const { error } = await supabase.from('reserva_tarefa_templates').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Calcula a data de uma tarefa com base no gatilho e nas datas da reserva. */
+function gatilhoToDate(
+  gatilho: ReservaTarefaTemplate['gatilho'],
+  checkin: string,
+  checkout: string
+): string {
+  const addDaysLocal = (dateStr: string, days: number) => {
+    const d = new Date(dateStr + 'T12:00:00')
+    d.setDate(d.getDate() + days)
+    return d.toISOString().slice(0, 10)
+  }
+  switch (gatilho) {
+    case 'confirmacao':        return new Date().toISOString().slice(0, 10)
+    case '1d_antes_checkin':   return addDaysLocal(checkin, -1)
+    case 'dia_checkin':        return checkin
+    case '1d_antes_checkout':  return addDaysLocal(checkout, -1)
+    case 'dia_checkout':       return checkout
+  }
+}
+
+/**
+ * Cria automaticamente as tarefas para uma reserva com base nos templates ativos.
+ * Chamado após insert de reserva (manual ou via iCal sync).
+ */
+export async function criarTarefasParaReserva(
+  reservaId: string,
+  checkin: string,
+  checkout: string,
+  imovelId: string
+): Promise<void> {
+  const templates = await fetchReservaTarefaTemplates()
+  const ativos = templates.filter((t) => t.ativo)
+  if (ativos.length === 0) return
+
+  const rows = ativos.map((t) => ({
+    nome:         t.nome,
+    categoria:    t.categoria,
+    responsavel:  t.responsavel || '',
+    data:         gatilhoToDate(t.gatilho, checkin, checkout),
+    status:       'pendente' as const,
+    reserva_id:   reservaId,
+    imovel_id:    imovelId,
+  }))
+
+  const { error } = await supabase.from('tarefas').insert(rows)
+  if (error) throw error
+  invalidateCache('tarefas')
+}
+
+// ─── Reservas ─────────────────────────────────────────────────────────────────
+
 export async function insertReserva(payload: {
   imovel_id: string
   hospede: string
@@ -238,10 +330,28 @@ export async function insertReserva(payload: {
   comissao?: number
   hospede_telefone?: string
   hospede_email?: string
+  tarifa_limpeza?: number
+  origem_pais?: string
 }): Promise<void> {
-  const { error } = await supabase.from('reservas').insert([payload])
+  // data_reserva = hoje: captura o lead time para reservas criadas manualmente
+  const payloadWithDate = {
+    ...payload,
+    data_reserva: new Date().toISOString().slice(0, 10),
+  }
+  const { data, error } = await supabase.from('reservas').insert([payloadWithDate]).select('id').single()
   if (error) throw error
   invalidateCache('reservas')
+  // Auto-criar tarefas a partir dos templates
+  try {
+    await criarTarefasParaReserva(
+      (data as { id: string }).id,
+      payload.checkin,
+      payload.checkout,
+      payload.imovel_id
+    )
+  } catch {
+    // Falha na criação de tarefas não bloqueia a reserva
+  }
 }
 
 export async function insertImovel(payload: {
@@ -801,6 +911,12 @@ export async function updateReservaStatus(
   status: 'confirmada' | 'em_andamento' | 'pendente' | 'concluida' | 'cancelada'
 ): Promise<void> {
   const { error } = await supabase.from('reservas').update({ status }).eq('id', id)
+  if (error) throw error
+  invalidateCache('reservas')
+}
+
+export async function deleteReserva(id: string): Promise<void> {
+  const { error } = await supabase.from('reservas').delete().eq('id', id)
   if (error) throw error
   invalidateCache('reservas')
 }

@@ -12,14 +12,15 @@ import {
   fetchAdmins, createAdmin, updateAdminSenha, deleteAdmin,
   fetchProprietarioTarefaTemplates, insertProprietarioTarefaTemplate,
   updateProprietarioTarefaTemplate, deleteProprietarioTarefaTemplate,
+  fetchReservaTarefaTemplates, insertReservaTarefaTemplate,
+  updateReservaTarefaTemplate, deleteReservaTarefaTemplate,
   type ProprietarioTarefaTemplate,
+  type ReservaTarefaTemplate,
 } from "@/lib/queries";
 import { useAdminAuth } from "@/contexts/admin-auth-context";
 import {
-  tarefaTemplates as templateInicial,
   gatilhoLabels,
   categoriaLabels,
-  type TarefaTemplate,
   type TarefaGatilho,
   type TarefaCategoria,
 } from "@/lib/mock-data";
@@ -294,9 +295,9 @@ function TarefaRow({
   onUpdate,
   onDelete,
 }: {
-  tarefa: TarefaTemplate;
+  tarefa: ReservaTarefaTemplate;
   onToggle: (id: string) => void;
-  onUpdate: (t: TarefaTemplate) => void;
+  onUpdate: (t: ReservaTarefaTemplate) => void;
   onDelete: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -524,7 +525,7 @@ function PropTemplateRow({
 /* ─── Page ─────────────────────────────────────────────── */
 export default function ConfiguracoesPage() {
   const { currentAdmin } = useAdminAuth();
-  const [templates, setTemplates] = useState<TarefaTemplate[]>(templateInicial);
+  const [templates, setTemplates] = useState<ReservaTarefaTemplate[]>([]);
   const [adicionando, setAdicionando] = useState(false);
 
   // Proprietário templates
@@ -532,38 +533,51 @@ export default function ConfiguracoesPage() {
   const [propAdicionando, setPropAdicionando] = useState(false);
   const [propNova, setPropNova] = useState({ nome: "", responsavel: "" });
 
-  useEffect(() => {
-    fetchProprietarioTarefaTemplates().then(setPropTemplates).catch(() => {});
-  }, []);
-  const [nova, setNova] = useState<Partial<TarefaTemplate>>({
+  const [nova, setNova] = useState<{ nome: string; gatilho: TarefaGatilho; categoria: TarefaCategoria; responsavel: string }>({
     nome: "",
     gatilho: "confirmacao",
     categoria: "gestao",
     responsavel: "",
-    ativo: true,
   });
 
-  function toggleAtivo(id: string) {
-    setTemplates((ts) => ts.map((t) => t.id === id ? { ...t, ativo: !t.ativo } : t));
+  useEffect(() => {
+    fetchReservaTarefaTemplates().then(setTemplates).catch(() => {});
+    fetchProprietarioTarefaTemplates().then(setPropTemplates).catch(() => {});
+  }, []);
+
+  async function toggleAtivo(id: string) {
+    const t = templates.find((x) => x.id === id);
+    if (!t) return;
+    await updateReservaTarefaTemplate(id, { ativo: !t.ativo });
+    setTemplates((ts) => ts.map((x) => x.id === id ? { ...x, ativo: !x.ativo } : x));
   }
-  function updateTarefa(updated: TarefaTemplate) {
+  async function updateTarefa(updated: ReservaTarefaTemplate) {
+    await updateReservaTarefaTemplate(updated.id, {
+      nome: updated.nome,
+      gatilho: updated.gatilho,
+      categoria: updated.categoria,
+      responsavel: updated.responsavel,
+    });
     setTemplates((ts) => ts.map((t) => t.id === updated.id ? updated : t));
   }
-  function deleteTarefa(id: string) {
+  async function deleteTarefa(id: string) {
+    await deleteReservaTarefaTemplate(id);
     setTemplates((ts) => ts.filter((t) => t.id !== id));
   }
-  function adicionarTarefa() {
-    if (!nova.nome?.trim()) return;
-    const newT: TarefaTemplate = {
-      id: `t${Date.now()}`,
-      nome: nova.nome!,
-      gatilho: nova.gatilho as TarefaGatilho,
-      categoria: nova.categoria as TarefaCategoria,
-      responsavel: nova.responsavel || "—",
+  async function adicionarTarefa() {
+    if (!nova.nome.trim()) return;
+    const ordem = templates.length + 1;
+    await insertReservaTarefaTemplate({
+      nome: nova.nome.trim(),
+      gatilho: nova.gatilho,
+      categoria: nova.categoria,
+      responsavel: nova.responsavel.trim(),
       ativo: true,
-    };
-    setTemplates((ts) => [...ts, newT]);
-    setNova({ nome: "", gatilho: "confirmacao", categoria: "gestao", responsavel: "", ativo: true });
+      ordem,
+    });
+    const updated = await fetchReservaTarefaTemplates();
+    setTemplates(updated);
+    setNova({ nome: "", gatilho: "confirmacao", categoria: "gestao", responsavel: "" });
     setAdicionando(false);
   }
 

@@ -14,7 +14,7 @@ import {
   computeImovelMetricas, updateReserva,
   type ReservaRow, type ImoveiRow, type TarefaRow,
 } from "@/lib/queries";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ─── Extended Reserva type ────────────────────────────── */
@@ -102,9 +102,11 @@ function ReservaDetail({
   onClose: () => void;
   onUpdate: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [saving,  setSaving]  = useState(false);
-  const [saveErr, setSaveErr] = useState("");
+  const [editing,    setEditing]    = useState(false);
+  const [saving,     setSaving]     = useState(false);
+  const [saveErr,    setSaveErr]    = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [deleting,   setDeleting]   = useState(false);
   const [form, setForm] = useState({
     hospede: reserva.hospede,
     imovel_id: reserva.imovelId,
@@ -160,6 +162,21 @@ function ReservaDetail({
     }
   }
 
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/reservas/${reserva.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      onUpdate();
+      onClose();
+    } catch (err: any) {
+      setSaveErr(err?.message ?? "Erro ao eliminar.");
+      setConfirming(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const sc     = statusCfg[reserva.status] ?? statusCfg["pendente"];
   const noites = diffDays(reserva.checkin, reserva.checkout);
 
@@ -195,15 +212,36 @@ function ReservaDetail({
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {!editing && (
-              <button onClick={() => { setEditing(true); setSaveErr(""); }}
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                <Pencil className="h-3.5 w-3.5" /> Editar
+            {!editing && !confirming && (
+              <>
+                <button onClick={() => { setEditing(true); setSaveErr(""); }}
+                  className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                  <Pencil className="h-3.5 w-3.5" /> Editar
+                </button>
+                <button onClick={() => setConfirming(true)}
+                  className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+            {confirming && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] text-muted-foreground">Eliminar reserva?</span>
+                <button onClick={handleDelete} disabled={deleting}
+                  className="rounded-md px-2.5 py-1.5 text-[12px] font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50 transition-colors">
+                  {deleting ? "…" : "Sim"}
+                </button>
+                <button onClick={() => setConfirming(false)}
+                  className="rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground hover:bg-muted transition-colors">
+                  Não
+                </button>
+              </div>
+            )}
+            {!confirming && (
+              <button onClick={onClose} className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                <X className="h-4 w-4" />
               </button>
             )}
-            <button onClick={onClose} className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
-              <X className="h-4 w-4" />
-            </button>
           </div>
         </div>
 
@@ -326,6 +364,7 @@ function ReservaDetail({
         )}
 
         {!editing && (<div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          {saveErr && <p className="text-[12px] text-destructive font-medium">{saveErr}</p>}
           {/* Imóvel */}
           <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
