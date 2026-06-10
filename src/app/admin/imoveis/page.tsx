@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import {
   fetchImoveis, fetchReservas, fetchTarefas, fetchDespesas, fetchProprietarios,
-  computeImovelMetricas, getLastNMonths, today,
+  computeImovelMetricas, getLastNMonths, today, invalidateCache,
   type ImoveiRow, type ReservaRow, type TarefaRow, type DespesaRow, type ProprietarioRow,
 } from "@/lib/queries";
 import { AdicionarImovelDialog } from "@/components/imoveis/adicionar-imovel-dialog";
@@ -188,7 +188,7 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
       });
       const data = await res.json();
       setResult({ ok: data.ok, message: data.message ?? data.error ?? "Erro desconhecido" });
-      if (data.ok) onSynced();
+      if (data.ok) { invalidateCache("reservas", "tarefas"); onSynced(); }
     } catch {
       setResult({ ok: false, message: "Erro de rede ao sincronizar." });
     } finally {

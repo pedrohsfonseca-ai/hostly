@@ -169,6 +169,14 @@ export async function POST(
 
   // Auto-criar tarefas para reservas genuinamente novas
   if (newIcalUids.length > 0) {
+    // data_reserva = hoje apenas para as novas; .is(null) garante que
+    // re-syncs nunca sobrescrevem a data original (lead time preservado)
+    await supabase
+      .from("reservas")
+      .update({ data_reserva: new Date().toISOString().slice(0, 10) })
+      .in("ical_uid", newIcalUids)
+      .is("data_reserva", null);
+
     const { data: novas } = await supabase
       .from("reservas")
       .select("id, checkin, checkout, imovel_id")
@@ -189,10 +197,11 @@ export async function POST(
   }
 
   // Update last sync timestamp on the imovel
-  await supabase
+  const { error: tsError } = await supabase
     .from("imoveis")
-    .update({ ical_last_sync: new Date().toISOString() } as never)
+    .update({ ical_last_sync: new Date().toISOString() })
     .eq("id", imovelId);
+  if (tsError) console.error("[ical-sync] falha ao gravar ical_last_sync:", tsError.message);
 
   return NextResponse.json({
     ok: true,
