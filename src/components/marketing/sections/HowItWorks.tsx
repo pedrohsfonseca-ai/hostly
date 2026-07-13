@@ -1,8 +1,10 @@
+import { Search, Settings, Activity } from "lucide-react";
 import { Eyebrow, GoldLine, SectionHeading } from "../ui";
 
 const steps = [
   {
     num: "01",
+    Icon: Search,
     title: "Diagnóstico",
     desc: "Visitamos o imóvel, avaliamos o potencial e apresentamos uma projeção de receita baseada em dados reais do mercado de JPA — sem custo, sem compromisso.",
     items: [
@@ -14,6 +16,7 @@ const steps = [
   },
   {
     num: "02",
+    Icon: Settings,
     title: "Transformação",
     desc: "Instalamos os kits Valora, realizamos ensaio fotográfico profissional e otimizamos o listing com copywriting focado em conversão.",
     items: [
@@ -25,6 +28,7 @@ const steps = [
   },
   {
     num: "03",
+    Icon: Activity,
     title: "Gestão Ativa",
     desc: "Pricing dinâmico, gestão de hóspedes 24/7, manutenção proativa, relatório mensal completo. Você só recebe.",
     items: [
@@ -47,16 +51,16 @@ export default function HowItWorks() {
         </SectionHeading>
 
         <div className="v-steps-cols" style={{ marginTop: 72 }}>
-          {steps.map(({ num, title, desc, items }) => (
+          {steps.map(({ num, Icon, title, desc, items }) => (
             <div key={num}>
-              <div className="v-serif v-step-num">{num}</div>
-              <h3
-                className="v-serif"
-                style={{ fontSize: "1.8rem", fontWeight: 500, color: "#2B1D15" }}
-              >
+              <div className="v-step-icon">
+                <Icon size={26} strokeWidth={1.5} />
+              </div>
+              <div className="v-step-num">{num}</div>
+              <h3 className="v-card-title" style={{ fontSize: 18 }}>
                 {title}
               </h3>
-              <div style={{ width: 28, height: 1, background: "#B8794E", margin: "18px 0" }} />
+              <div style={{ width: 28, height: 1, background: "#B8794E", margin: "16px 0" }} />
               <p style={{ fontSize: 14, color: "#5F4B3D", lineHeight: 1.75, marginBottom: 24 }}>
                 {desc}
               </p>

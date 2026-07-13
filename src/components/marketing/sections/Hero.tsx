@@ -1,12 +1,27 @@
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { Eyebrow, Sparkline, WppIcon } from "../ui";
+import { ArrowRight, Play } from "lucide-react";
+import { Eyebrow, Sparkline } from "../ui";
 import { WHATSAPP_URL, CITY } from "../data";
+
+function Foliage() {
+  return (
+    <svg
+      className="v-hero-foliage"
+      viewBox="0 0 400 400"
+      fill="currentColor"
+      aria-hidden
+    >
+      <path d="M60 220 Q120 60 240 40 Q190 160 90 230 Z" />
+      <path d="M140 260 Q230 140 340 150 Q280 250 160 290 Z" />
+      <path d="M20 320 Q80 220 190 210 Q140 300 50 340 Z" />
+    </svg>
+  );
+}
 
 export default function Hero() {
   return (
     <section id="hero" className="v-hero">
-      <div aria-hidden className="v-hero-glow" />
+      <Foliage />
       <div className="v-container">
         <div className="v-hero-grid">
           <div className="v-hero-copy">
@@ -29,12 +44,12 @@ export default function Hero() {
                 rel="noopener noreferrer"
                 className="v-btn v-btn--primary"
               >
-                <WppIcon />
                 Fale com um especialista
-              </a>
-              <a href="#results" className="v-btn v-btn--secondary">
-                Ver resultados reais
                 <ArrowRight size={14} strokeWidth={1.5} />
+              </a>
+              <a href="#how" className="v-btn v-btn--secondary">
+                <Play size={12} strokeWidth={1.5} fill="currentColor" />
+                Como funciona
               </a>
             </div>
 

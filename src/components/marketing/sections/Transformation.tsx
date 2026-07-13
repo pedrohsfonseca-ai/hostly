@@ -64,15 +64,7 @@ export default function Transformation() {
                 />
               </div>
               <div className="v-kit-body">
-                <h3
-                  className="v-serif"
-                  style={{
-                    fontSize: "1.5rem",
-                    fontWeight: 500,
-                    color: "#2B1D15",
-                    marginBottom: 10,
-                  }}
-                >
+                <h3 className="v-card-title" style={{ marginBottom: 10 }}>
                   {name}
                 </h3>
                 <p style={{ fontSize: 14, color: "#5F4B3D", lineHeight: 1.7 }}>{desc}</p>

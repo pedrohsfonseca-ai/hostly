@@ -78,7 +78,7 @@ export default function FAQ() {
                     aria-expanded={isOpen}
                     onClick={() => setOpenIdx(isOpen ? null : idx)}
                   >
-                    <span className="v-serif v-faq-q">{item.q}</span>
+                    <span className="v-faq-q">{item.q}</span>
                     <span style={{ color: "#B8794E", flexShrink: 0, marginTop: 2 }} aria-hidden>
                       {isOpen ? (
                         <Minus size={16} strokeWidth={1.5} />

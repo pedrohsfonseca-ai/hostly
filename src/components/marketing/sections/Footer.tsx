@@ -1,4 +1,4 @@
-import { Instagram, Linkedin, MessageCircle } from "lucide-react";
+import { Instagram, Linkedin, MessageCircle, Mail, Phone, MapPin } from "lucide-react";
 import {
   WHATSAPP_URL,
   CONTACT_EMAIL,
@@ -33,7 +33,7 @@ const socials = [
 export default function Footer() {
   return (
     <footer className="v-footer">
-      <span aria-hidden className="v-serif v-footer-watermark">
+      <span aria-hidden className="v-footer-watermark">
         V
       </span>
 
@@ -41,11 +41,10 @@ export default function Footer() {
         <div className="v-footer-grid">
           <div>
             <div
-              className="v-serif"
               style={{
-                fontSize: "1.5rem",
-                fontWeight: 500,
-                letterSpacing: "0.22em",
+                fontSize: "1.3rem",
+                fontWeight: 700,
+                letterSpacing: "0.3em",
                 textTransform: "uppercase",
                 color: "#2B1D15",
               }}
@@ -99,13 +98,18 @@ export default function Footer() {
           <div>
             <p className="v-footer-col-title">Contato</p>
             <ul className="v-footer-links">
-              <li>
+              <li style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Mail size={14} strokeWidth={1.5} style={{ color: "#B8794E", flexShrink: 0 }} />
                 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
               </li>
-              <li>
+              <li style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Phone size={14} strokeWidth={1.5} style={{ color: "#B8794E", flexShrink: 0 }} />
                 <a href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a>
               </li>
-              <li>{CITY}</li>
+              <li style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <MapPin size={14} strokeWidth={1.5} style={{ color: "#B8794E", flexShrink: 0 }} />
+                {CITY}
+              </li>
             </ul>
           </div>
         </div>

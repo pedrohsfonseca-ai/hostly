@@ -18,7 +18,7 @@ export default function Nav() {
   return (
     <header className={`v-nav${scrolled || open ? " is-scrolled" : ""}`}>
       <div className="v-nav-inner">
-        <Link href="/" className="v-serif v-nav-logo">
+        <Link href="/" className="v-nav-logo">
           VALORA
         </Link>
 

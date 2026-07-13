@@ -20,7 +20,7 @@
 
 /* ─── Tipografia ─── */
 .v-serif {
-  font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-serif), 'Playfair Display', Georgia, serif;
 }
 .v-sans {
   font-family: 'Satoshi', 'Montserrat', sans-serif;
@@ -28,10 +28,10 @@
 }
 
 .v-h1 {
-  font-size: clamp(46px, 6.6vw, 94px);
+  font-size: clamp(42px, 5.8vw, 82px);
   font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
   color: var(--v-text);
 }
 .v-h1 em,
@@ -41,10 +41,10 @@
 }
 
 .v-h2 {
-  font-size: clamp(38px, 4.2vw, 56px);
+  font-size: clamp(32px, 3.2vw, 44px);
   font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--v-text);
 }
 .v-h2--light {
@@ -183,12 +183,19 @@
   position: relative;
 }
 .v-nav-logo {
-  font-size: 1.7rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--v-text);
   text-decoration: none;
+}
+.v-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--v-text);
+  line-height: 1.35;
 }
 .v-nav-links {
   display: flex;
@@ -245,13 +252,16 @@
   overflow: hidden;
   position: relative;
 }
-.v-hero-glow {
+.v-hero-foliage {
   position: absolute;
-  top: -120px;
-  left: -160px;
-  width: 560px;
-  height: 560px;
-  background: radial-gradient(ellipse at center, rgba(219, 171, 135, 0.18) 0%, transparent 65%);
+  top: -60px;
+  left: -80px;
+  width: 460px;
+  height: auto;
+  color: var(--v-brown);
+  opacity: 0.07;
+  filter: blur(16px);
+  transform: rotate(-12deg);
   pointer-events: none;
 }
 .v-hero-grid {
@@ -281,27 +291,25 @@
 }
 .v-hero-media-wrap {
   position: relative;
-  /* sangra a imagem até a borda direita do viewport */
-  margin-right: min(-48px, calc((100vw - 1280px) / -2 - 48px));
 }
 .v-hero-media {
   position: relative;
   border-radius: 6px;
   overflow: hidden;
-  height: 620px;
+  height: 500px;
   box-shadow: 0 32px 80px rgba(69, 48, 33, 0.14);
 }
 .v-float-card {
   position: absolute;
-  right: 32px;
-  bottom: -32px;
-  width: 260px;
-  padding: 24px 28px;
+  right: -28px;
+  bottom: -48px;
+  width: 300px;
+  padding: 28px;
   background: rgba(255, 253, 249, 0.94);
   backdrop-filter: blur(12px);
   border: 1px solid var(--v-border);
-  border-radius: 16px;
-  box-shadow: 0 20px 56px rgba(69, 48, 33, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(69, 48, 33, 0.12);
 }
 .v-float-label {
   font-size: 10px;
@@ -312,10 +320,10 @@
   margin-bottom: 8px;
 }
 .v-float-num {
-  font-size: 52px;
+  font-size: 46px;
   font-weight: 500;
   line-height: 1;
-  color: var(--v-beige-text);
+  color: var(--v-text);
   margin: 4px 0 8px;
 }
 .v-float-sub {
@@ -390,25 +398,26 @@
 }
 .v-proof-item {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 40px 24px;
+  align-items: flex-start;
+  gap: 16px;
+  text-align: left;
+  padding: 36px 32px;
   border-right: 1px solid var(--v-border);
 }
 .v-proof-item:last-child {
   border-right: none;
 }
+.v-proof-icon {
+  color: var(--v-beige-text);
+  margin-top: 8px;
+  flex-shrink: 0;
+}
 .v-proof-num {
-  font-size: 64px;
+  font-size: 44px;
   font-weight: 500;
   color: var(--v-text);
   line-height: 1;
-  margin-bottom: 10px;
-}
-.v-proof-num em {
-  font-style: normal;
-  color: var(--v-beige-text);
+  margin-bottom: 8px;
 }
 .v-proof-label {
   font-size: 11px;
@@ -562,12 +571,16 @@
 .v-steps-cols > div + div {
   border-left: 1px solid var(--v-border);
 }
-.v-step-num {
-  font-size: 60px;
-  font-weight: 500;
+.v-step-icon {
   color: var(--v-beige-text);
-  line-height: 1;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+.v-step-num {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--v-beige-text);
+  margin-bottom: 10px;
 }
 
 /* ─── Etapas (Como funciona) ─── */
@@ -694,10 +707,10 @@
   margin-bottom: 24px;
 }
 .v-dark-title {
-  font-size: clamp(36px, 3.4vw, 50px);
+  font-size: clamp(30px, 3vw, 44px);
   font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--v-white);
   margin-bottom: 44px;
 }
@@ -854,10 +867,10 @@
   color: inherit;
 }
 .v-faq-q {
-  font-size: 1.05rem;
-  font-weight: 400;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--v-text);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 .v-faq-a {
   margin-top: 12px;
@@ -894,12 +907,11 @@
   background: var(--v-surface);
   border: 1px solid var(--v-border);
   border-radius: 20px;
-  padding: 64px;
-  display: flex;
-  flex-direction: column;
+  padding: 56px 64px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr auto;
+  gap: 48px;
   align-items: center;
-  text-align: center;
-  gap: 24px;
   box-shadow: 0 24px 80px rgba(69, 48, 33, 0.1);
 }
 
@@ -915,8 +927,9 @@
   position: absolute;
   right: 64px;
   bottom: 24px;
-  font-size: 320px;
-  font-weight: 500;
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 300px;
+  font-weight: 700;
   line-height: 1;
   color: var(--v-brown);
   opacity: 0.06;
@@ -1025,9 +1038,8 @@
     min-height: auto;
     padding: 32px 0 72px;
   }
-  .v-hero-media { height: 460px; }
-  .v-hero-media-wrap { margin-right: -24px; }
-  .v-float-card { right: 16px; bottom: -24px; }
+  .v-hero-media { height: 440px; }
+  .v-float-card { right: 16px; bottom: -32px; }
   .v-grid-3 { grid-template-columns: 1fr; }
   .v-problem-grid { grid-template-columns: 1fr; gap: 48px; }
   .v-steps-cols { grid-template-columns: 1fr; }
@@ -1069,19 +1081,24 @@
   }
   .v-dark-item:last-child { border-bottom: none; }
   .v-faq-layout { grid-template-columns: 1fr; gap: 40px; }
-  .v-cta-card { padding: 40px 28px; }
+  .v-cta-card {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 40px 28px;
+  }
   .v-wpp-fab { display: flex; }
 }
 
 @media (max-width: 640px) {
   .v-hero-media { height: 380px; }
-  .v-float-card { right: 12px; width: 232px; padding: 20px 22px; }
-  .v-float-num { font-size: 44px; }
+  .v-float-card { right: 12px; width: 244px; padding: 20px 22px; }
+  .v-float-num { font-size: 38px; }
   .v-hero-ctas .v-btn { width: 100%; }
   .v-proof-grid { grid-template-columns: 1fr 1fr; }
+  .v-proof-item { padding: 28px 20px; }
   .v-proof-item:nth-child(2n) { border-right: none; }
   .v-proof-item:nth-child(-n+2) { border-bottom: 1px solid var(--v-border); }
-  .v-proof-num { font-size: 48px; }
+  .v-proof-num { font-size: 34px; }
   .v-results-caveat { text-align: left; }
   .v-cta-card { margin-top: -48px; }
   .v-footer-grid { grid-template-columns: 1fr; }

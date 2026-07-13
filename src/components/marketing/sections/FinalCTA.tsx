@@ -1,4 +1,4 @@
-import { Eyebrow, WppIcon } from "../ui";
+import { ArrowRight } from "lucide-react";
 import { WHATSAPP_URL, CITY } from "../data";
 
 export default function FinalCTA() {
@@ -10,31 +10,37 @@ export default function FinalCTA() {
     >
       <div className="v-container">
         <div className="v-cta-card">
-          <Eyebrow>Vamos conversar</Eyebrow>
-          <div style={{ width: 36, height: 1, background: "#B8794E" }} />
           <h2
             className="v-serif v-h2"
-            style={{ maxWidth: 600, fontSize: "clamp(36px, 3.8vw, 56px)" }}
+            style={{ fontSize: "clamp(28px, 2.8vw, 42px)" }}
           >
-            Descubra o <em>potencial real</em> do seu imóvel.
+            Pronto para transformar seu imóvel em <em>patrimônio</em>?
           </h2>
-          <p className="v-body" style={{ maxWidth: 420 }}>
-            Em 15 minutos de conversa, apresentamos uma projeção de receita
-            baseada em dados reais do mercado de João Pessoa — sem custo, sem
-            compromisso.
-          </p>
+          <div>
+            <p className="v-body" style={{ fontSize: 14 }}>
+              Fale com um especialista e descubra como a Valora pode gerar
+              mais resultado para o seu imóvel.
+            </p>
+            <p
+              style={{
+                fontSize: 10,
+                color: "#7A6A5D",
+                letterSpacing: "0.08em",
+                marginTop: 12,
+              }}
+            >
+              Diagnóstico gratuito · Sem compromisso · {CITY}
+            </p>
+          </div>
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="v-btn v-btn--primary v-btn--lg"
           >
-            <WppIcon />
-            Falar com a Valora no WhatsApp
+            Fale com um especialista
+            <ArrowRight size={14} strokeWidth={1.5} />
           </a>
-          <p style={{ fontSize: 10, color: "#7A6A5D", letterSpacing: "0.08em" }}>
-            Diagnóstico gratuito · Sem compromisso · {CITY}
-          </p>
         </div>
       </div>
     </section>
