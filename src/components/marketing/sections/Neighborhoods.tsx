@@ -42,7 +42,7 @@ export default function Neighborhoods() {
   return (
     <section id="neighborhoods" className="v-section" style={{ background: "#FAF6F1" }}>
       <div className="v-container">
-        <div style={{ maxWidth: 560, marginBottom: 64 }}>
+        <div style={{ maxWidth: 560, marginBottom: 48 }}>
           <Eyebrow>Onde atuamos</Eyebrow>
           <GoldLine />
           <SectionHeading>

@@ -34,7 +34,7 @@ export default function Problem() {
           Imóveis de temporada sem gestão profissional perdem dinheiro todo mês.
         </SectionHeading>
 
-        <div className="v-problem-grid" style={{ marginTop: 72 }}>
+        <div className="v-problem-grid" style={{ marginTop: 56 }}>
           <div>
             {problems.map(({ num, title, text }) => (
               <div key={title} className="v-problem-item">

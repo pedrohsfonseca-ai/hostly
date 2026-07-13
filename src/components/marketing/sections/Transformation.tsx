@@ -38,7 +38,7 @@ export default function Transformation() {
     <section id="transformacao" className="v-section" style={{ background: "#F5EEE7" }}>
       <div className="v-container">
         {/* Abertura editorial — sem a fórmula eyebrow/linha */}
-        <div style={{ maxWidth: 720, marginBottom: 64 }}>
+        <div style={{ maxWidth: 720, marginBottom: 48 }}>
           <SectionHeading>
             Não somos uma gestora. Somos uma empresa de{" "}
             <em>transformação de ativos</em>.

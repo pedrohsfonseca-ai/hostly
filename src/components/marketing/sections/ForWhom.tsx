@@ -27,7 +27,7 @@ export default function ForWhom() {
           Gerenciamos os que querem ser <em>os melhores</em>.
         </SectionHeading>
 
-        <div className="v-grid-2" style={{ marginTop: 64 }}>
+        <div className="v-grid-2" style={{ marginTop: 48 }}>
           <div className="v-fw-card v-fw-card--yes">
             <h3
               className="v-serif"

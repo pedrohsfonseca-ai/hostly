@@ -28,9 +28,9 @@
 }
 
 .v-h1 {
-  font-size: clamp(42px, 5.8vw, 82px);
+  font-size: clamp(36px, 4.4vw, 66px);
   font-weight: 500;
-  line-height: 1.04;
+  line-height: 1.06;
   letter-spacing: -0.02em;
   color: var(--v-text);
 }
@@ -81,7 +81,7 @@
   padding: 0 48px;
 }
 .v-section {
-  padding: 104px 0;
+  padding: 88px 0;
 }
 .v-sans section[id] {
   scroll-margin-top: 96px;
@@ -267,16 +267,18 @@
 .v-hero-grid {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
-  gap: 72px;
+  gap: 64px;
   align-items: center;
-  min-height: calc(94vh - 88px);
-  padding: 48px 0 104px;
+  /* a primeira dobra cabe SEMPRE na primeira tela */
+  min-height: calc(100vh - 88px);
+  min-height: calc(100svh - 88px);
+  padding: 16px 0 72px;
   position: relative;
 }
 .v-hero-copy {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 }
 .v-hero-ctas {
   display: flex;
@@ -296,7 +298,8 @@
   position: relative;
   border-radius: 6px;
   overflow: hidden;
-  height: 500px;
+  height: 480px;
+  height: clamp(360px, 56svh, 500px);
   box-shadow: 0 32px 80px rgba(69, 48, 33, 0.14);
 }
 .v-float-card {
@@ -612,7 +615,7 @@
   align-items: flex-end;
   gap: 24px;
   flex-wrap: wrap;
-  margin-bottom: 72px;
+  margin-bottom: 56px;
 }
 .v-results-caveat {
   font-size: 10px;
