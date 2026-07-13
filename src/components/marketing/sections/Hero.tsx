@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { Sparkline } from "../ui";
+import { Eyebrow, Sparkline } from "../ui";
 import { WHATSAPP_URL, CITY } from "../data";
 
 function Foliage() {
@@ -25,8 +25,10 @@ export default function Hero() {
       <div className="v-container">
         <div className="v-hero-grid">
           <div className="v-hero-copy">
+            <Eyebrow>Gestão especializada em João Pessoa / PB</Eyebrow>
+
             <h1 className="v-serif v-h1">
-              Seu imóvel pode render muito mais do que rende hoje.
+              Seu imóvel pode <em>render</em> muito mais do que rende hoje.
             </h1>
 
             <p className="v-body" style={{ maxWidth: 420 }}>
