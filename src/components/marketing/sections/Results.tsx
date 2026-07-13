@@ -66,7 +66,7 @@ export default function Results() {
           </p>
         </div>
 
-        <div className="v-grid-3">
+        <div className="v-grid-3" data-reveal data-reveal-stagger>
           {comparisons.map((comp) => (
             <div key={comp.property} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <p

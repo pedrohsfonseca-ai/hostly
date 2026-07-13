@@ -51,7 +51,7 @@ export default function Transformation() {
           </p>
         </div>
 
-        <div className="v-grid-3" style={{ marginBottom: 56 }}>
+        <div className="v-grid-3" style={{ marginBottom: 56 }} data-reveal data-reveal-stagger>
           {kits.map(({ name, desc, img, alt }) => (
             <div key={name} className="v-kit-card">
               <div className="v-kit-media">
@@ -73,7 +73,7 @@ export default function Transformation() {
           ))}
         </div>
 
-        <div className="v-circuit">
+        <div className="v-circuit" data-reveal>
           {circuit.map((step, i) => (
             <span key={step.label} style={{ display: "inline-flex", alignItems: "baseline" }}>
               <span className={`v-circuit-step${step.hi ? " highlight" : ""}`}>

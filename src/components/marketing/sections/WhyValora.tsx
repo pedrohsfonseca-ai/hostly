@@ -62,7 +62,7 @@ export default function WhyValora() {
           <br />É <em>valorização</em> do seu patrimônio.
         </h2>
 
-        <div className="v-dark-grid">
+        <div className="v-dark-grid" data-reveal data-reveal-stagger>
           {differentials.map(({ Icon, title, desc, note }) => (
             <div key={title} className="v-dark-item">
               <div className="v-dark-item-icon">

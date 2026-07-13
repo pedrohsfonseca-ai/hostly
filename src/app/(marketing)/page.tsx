@@ -13,6 +13,7 @@ import Testimonials from "@/components/marketing/sections/Testimonials";
 import FAQ from "@/components/marketing/sections/FAQ";
 import FinalCTA from "@/components/marketing/sections/FinalCTA";
 import Footer from "@/components/marketing/sections/Footer";
+import ScrollAnimations from "@/components/marketing/ScrollAnimations";
 import { WhatsAppFab } from "@/components/marketing/ui";
 
 export default function LandingPage() {
@@ -36,6 +37,7 @@ export default function LandingPage() {
       </main>
       <Footer />
       <WhatsAppFab />
+      <ScrollAnimations />
     </>
   );
 }

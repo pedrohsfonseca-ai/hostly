@@ -27,7 +27,7 @@ export default function Testimonials() {
           Quem já entendeu que rentabilidade se constrói com método.
         </SectionHeading>
 
-        <div className="v-test-grid" style={{ marginTop: 48 }}>
+        <div className="v-test-grid" style={{ marginTop: 48 }} data-reveal data-reveal-stagger>
           {testimonials.map((t, i) => (
             <figure
               key={t.author}

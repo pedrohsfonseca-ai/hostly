@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Minus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Eyebrow, SectionHeading } from "../ui";
 import { WHATSAPP_URL } from "../data";
 
@@ -79,15 +79,19 @@ export default function FAQ() {
                     onClick={() => setOpenIdx(isOpen ? null : idx)}
                   >
                     <span className="v-faq-q">{item.q}</span>
-                    <span style={{ color: "#B8794E", flexShrink: 0, marginTop: 2 }} aria-hidden>
-                      {isOpen ? (
-                        <Minus size={16} strokeWidth={1.5} />
-                      ) : (
-                        <Plus size={16} strokeWidth={1.5} />
-                      )}
+                    <span
+                      className="v-faq-icon"
+                      style={{ color: "#B8794E", flexShrink: 0, marginTop: 2 }}
+                      aria-hidden
+                    >
+                      <Plus size={16} strokeWidth={1.5} />
                     </span>
                   </button>
-                  {isOpen && <p className="v-faq-a">{item.a}</p>}
+                  <div className="v-faq-a-wrap" data-open={isOpen}>
+                    <div>
+                      <p className="v-faq-a">{item.a}</p>
+                    </div>
+                  </div>
                 </div>
               );
             })}

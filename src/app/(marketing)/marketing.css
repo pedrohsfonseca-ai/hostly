@@ -381,6 +381,17 @@
 @media (prefers-reduced-motion: reduce) {
   .v-marquee-track { animation: none; }
   .v-btn--primary:hover { transform: none; }
+  .v-hero-copy > *,
+  .v-hero-media .v-img,
+  .v-float-card,
+  .v-spark-path,
+  .v-wpp-fab { animation: none; }
+  .v-faq-a-wrap,
+  .v-faq-icon,
+  .v-kit-card,
+  .v-test-grid .v-card,
+  .v-nav-link::after,
+  .v-btn svg { transition: none; }
 }
 
 /* ─── Métricas (proof bar) ─── */
@@ -1008,6 +1019,142 @@
   text-decoration: none;
 }
 
+/* ════════════════════════════════════════
+   Animações — GPU-only (transform/opacity),
+   zero bibliotecas, conteúdo visível sem JS
+   ════════════════════════════════════════ */
+:root {
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Entrada do hero — CSS puro, corre mesmo sem JS */
+@keyframes v-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes v-settle {
+  from { transform: scale(1.045); }
+  to   { transform: scale(1); }
+}
+.v-hero-copy > * {
+  animation: v-rise 0.55s var(--ease-out-quint) both;
+}
+.v-hero-copy > *:nth-child(1) { animation-delay: 0.05s; }
+.v-hero-copy > *:nth-child(2) { animation-delay: 0.13s; }
+.v-hero-copy > *:nth-child(3) { animation-delay: 0.21s; }
+.v-hero-copy > *:nth-child(4) { animation-delay: 0.29s; }
+.v-hero-copy > *:nth-child(5) { animation-delay: 0.37s; }
+/* imagem: só transform (nunca opacity) — não atrasa o LCP */
+.v-hero-media .v-img {
+  animation: v-settle 1.1s var(--ease-out-quint) both;
+}
+.v-float-card {
+  animation: v-rise 0.6s var(--ease-out-quint) 0.5s both;
+}
+@keyframes v-spark-draw {
+  from { stroke-dashoffset: 150; }
+  to   { stroke-dashoffset: 0; }
+}
+.v-spark-path {
+  stroke-dasharray: 150;
+  animation: v-spark-draw 1s var(--ease-out-quart) 0.9s both;
+}
+
+/* Scroll reveals — o estado escondido só existe sob .v-anim,
+   classe que o JS adiciona; sem JS a página aparece completa */
+.v-anim [data-reveal]:not([data-reveal-stagger]) {
+  transition: opacity 0.65s var(--ease-out-quart), transform 0.65s var(--ease-out-quart);
+}
+.v-anim [data-reveal]:not([data-reveal-stagger]):not(.is-in) {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.v-anim [data-reveal-stagger] > * {
+  transition: opacity 0.6s var(--ease-out-quart), transform 0.6s var(--ease-out-quart);
+}
+.v-anim [data-reveal-stagger]:not(.is-in) > * {
+  opacity: 0;
+  transform: translateY(20px);
+}
+/* barras do gráfico crescem ao entrar no viewport */
+.v-anim [data-reveal] .v-bar-fill {
+  transform-origin: bottom;
+  transition: transform 0.9s var(--ease-out-quint) 0.2s;
+}
+.v-anim [data-reveal]:not(.is-in) .v-bar-fill {
+  transform: scaleY(0);
+}
+
+/* Micro-interações */
+.v-btn--primary:hover svg,
+.v-btn--secondary:hover svg {
+  transform: translateX(3px);
+}
+.v-btn svg {
+  transition: transform 0.2s var(--ease-out-quart);
+}
+.v-btn:active {
+  transform: scale(0.98);
+}
+.v-nav-link {
+  position: relative;
+}
+.v-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 1px;
+  background: var(--v-beige-text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-out-quart);
+}
+.v-nav-link:hover::after {
+  transform: scaleX(1);
+}
+.v-kit-card,
+.v-test-grid .v-card {
+  transition: transform 0.35s var(--ease-out-quart), box-shadow 0.35s var(--ease-out-quart);
+}
+.v-kit-card:hover,
+.v-test-grid .v-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 24px 48px rgba(69, 48, 33, 0.09);
+}
+.v-nb-row {
+  transition: background 0.25s ease;
+}
+.v-nb-row:hover {
+  background: var(--v-surface);
+}
+
+/* FAQ — expansão suave via grid-template-rows */
+.v-faq-a-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s var(--ease-out-quart);
+}
+.v-faq-a-wrap[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.v-faq-a-wrap > div {
+  overflow: hidden;
+}
+.v-faq-icon {
+  transition: transform 0.25s var(--ease-out-quart);
+}
+button[aria-expanded="true"] .v-faq-icon {
+  transform: rotate(45deg);
+}
+
+@keyframes v-fab-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
 /* ─── WhatsApp FAB (mobile) ─── */
 .v-wpp-fab {
   position: fixed;
@@ -1023,6 +1170,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 12px 32px rgba(43, 29, 21, 0.3);
+  animation: v-fab-in 0.5s var(--ease-out-quint) 1.2s both;
 }
 
 /* ════════════════════════════════════════

@@ -35,7 +35,7 @@ export default function Problem() {
         </SectionHeading>
 
         <div className="v-problem-grid" style={{ marginTop: 56 }}>
-          <div>
+          <div data-reveal data-reveal-stagger>
             {problems.map(({ num, title, text }) => (
               <div key={title} className="v-problem-item">
                 <span className="v-serif v-lead-num" aria-hidden>
@@ -49,7 +49,7 @@ export default function Problem() {
             ))}
           </div>
 
-          <div className="v-card" style={{ padding: 32 }}>
+          <div className="v-card" style={{ padding: 32 }} data-reveal>
             <Eyebrow>Receita mensal ilustrativa — apto 2Q Jardim Oceania</Eyebrow>
             <div className="v-bar-chart" style={{ marginTop: 28, marginBottom: 16 }}>
               {bars.map((bar) => (

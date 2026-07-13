@@ -50,7 +50,7 @@ export default function Neighborhoods() {
           </SectionHeading>
         </div>
 
-        <div className="v-nb-table">
+        <div className="v-nb-table" data-reveal data-reveal-stagger>
           {neighborhoods.map((nb) => (
             <div key={nb.name} className="v-nb-row">
               <div className="v-serif v-nb-name">

@@ -50,7 +50,7 @@ export default function HowItWorks() {
           Do diagnóstico à receita otimizada, em 3 etapas.
         </SectionHeading>
 
-        <div className="v-steps-cols" style={{ marginTop: 56 }}>
+        <div className="v-steps-cols" style={{ marginTop: 56 }} data-reveal data-reveal-stagger>
           {steps.map(({ num, Icon, title, desc, items }) => (
             <div key={num}>
               <div className="v-step-icon">

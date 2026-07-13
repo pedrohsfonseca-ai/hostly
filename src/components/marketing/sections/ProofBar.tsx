@@ -12,7 +12,7 @@ export default function ProofBar() {
     <section id="numeros" style={{ background: "#FFFDF9", padding: "72px 0" }}>
       <div className="v-container">
         <p className="v-proof-title">A Valora em números</p>
-        <div className="v-proof-grid">
+        <div className="v-proof-grid" data-reveal data-reveal-stagger>
           {metrics.map(({ num, label, sub, Icon }) => (
             <div key={label} className="v-proof-item">
               <div className="v-proof-icon">

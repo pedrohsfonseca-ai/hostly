@@ -9,7 +9,7 @@ export default function FinalCTA() {
       style={{ background: "#FAF6F1" }}
     >
       <div className="v-container">
-        <div className="v-cta-card">
+        <div className="v-cta-card" data-reveal>
           <h2
             className="v-serif v-h2"
             style={{ fontSize: "clamp(28px, 2.8vw, 42px)" }}
