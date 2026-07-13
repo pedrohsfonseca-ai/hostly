@@ -1,19 +1,18 @@
-import { TrendingUp, Award, Eye } from "lucide-react";
 import { Eyebrow, GoldLine, SectionHeading } from "../ui";
 
 const problems = [
   {
-    Icon: TrendingUp,
+    num: "01",
     title: "Precificação estática = perda estrutural de receita",
     text: "Em João Pessoa, a diferença entre o Réveillon e maio é de 8×. Uma diária fixa desperdiça o pico — e não salva o vale. O resultado: RevPAR até 50% abaixo do potencial.",
   },
   {
-    Icon: Award,
+    num: "02",
     title: "Imóvel sem identidade = avaliação medíocre = ADR baixo, para sempre",
     text: "Fotos amadoras, amenidades genéricas e listing padrão resultam em avaliações 4.2–4.5. A diferença de 0,1 no rating impacta em média +R$ 15/noite no ADR. Acumula.",
   },
   {
-    Icon: Eye,
+    num: "03",
     title: "Sem visibilidade real — só o repasse no final do mês",
     text: "A maioria dos proprietários não sabe qual foi sua ocupação, seu ADR vs mercado ou quantas noites ficaram vazias. Você não pode otimizar o que não mede.",
   },
@@ -37,11 +36,11 @@ export default function Problem() {
 
         <div className="v-problem-grid" style={{ marginTop: 72 }}>
           <div>
-            {problems.map(({ Icon, title, text }) => (
+            {problems.map(({ num, title, text }) => (
               <div key={title} className="v-problem-item">
-                <div className="v-icon-box">
-                  <Icon size={20} strokeWidth={1.5} />
-                </div>
+                <span className="v-serif v-lead-num" aria-hidden>
+                  {num}
+                </span>
                 <div>
                   <p className="v-problem-title">{title}</p>
                   <p className="v-problem-text">{text}</p>
@@ -56,11 +55,12 @@ export default function Problem() {
               {bars.map((bar) => (
                 <div key={bar.label} className="v-bar-wrap">
                   <span
-                    className={bar.active ? "v-serif" : undefined}
+                    className="v-serif"
                     style={{
-                      fontSize: bar.active ? 15 : 12,
-                      fontWeight: bar.active ? 500 : 400,
+                      fontSize: bar.active ? 26 : 19,
+                      fontWeight: 500,
                       color: bar.active ? "#B8794E" : "#5F4B3D",
+                      lineHeight: 1,
                     }}
                   >
                     {bar.val}

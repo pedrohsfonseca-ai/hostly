@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { Eyebrow, GoldLine, SectionHeading } from "../ui";
+import { SectionHeading } from "../ui";
 
 const yes = [
   "Tem apartamento, studio ou casa em João Pessoa",
@@ -21,12 +21,10 @@ export default function ForWhom() {
   return (
     <section id="para-quem" className="v-section" style={{ background: "#F5EEE7" }}>
       <div className="v-container">
-        <Eyebrow>Para quem é a Valora</Eyebrow>
-        <GoldLine />
-        <SectionHeading style={{ maxWidth: 600 }}>
+        <SectionHeading style={{ maxWidth: 640 }}>
           Não gerenciamos todos os imóveis.
           <br />
-          Gerenciamos os que querem ser os melhores.
+          Gerenciamos os que querem ser <em>os melhores</em>.
         </SectionHeading>
 
         <div className="v-grid-2" style={{ marginTop: 64 }}>

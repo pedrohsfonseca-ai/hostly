@@ -1,4 +1,4 @@
-import { Eyebrow, GoldLine, SectionHeading } from "../ui";
+import { SectionHeading } from "../ui";
 
 const testimonials = [
   {
@@ -19,32 +19,25 @@ export default function Testimonials() {
   return (
     <section id="depoimentos" className="v-section" style={{ background: "#FAF6F1" }}>
       <div className="v-container">
-        <Eyebrow>Proprietários Valora</Eyebrow>
-        <GoldLine />
+        {/* Abertura com aspas gigantes em vez da fórmula eyebrow/linha */}
+        <div aria-hidden className="v-serif v-test-mark" style={{ marginBottom: 24 }}>
+          {"“"}
+        </div>
         <SectionHeading style={{ maxWidth: 560 }}>
           Quem já entendeu que rentabilidade se constrói com método.
         </SectionHeading>
 
-        <div className="v-grid-3" style={{ marginTop: 64 }}>
-          {testimonials.map((t) => (
-            <figure key={t.author} className="v-card" style={{ padding: "40px 36px", margin: 0 }}>
-              <div
-                aria-hidden
-                className="v-serif"
-                style={{
-                  fontSize: "4rem",
-                  color: "#DBAB87",
-                  lineHeight: 0.7,
-                  marginBottom: 16,
-                  opacity: 0.6,
-                }}
-              >
-                {"“"}
-              </div>
+        <div className="v-test-grid" style={{ marginTop: 64 }}>
+          {testimonials.map((t, i) => (
+            <figure
+              key={t.author}
+              className={`v-card${i === 1 ? " v-test-offset" : ""}`}
+              style={{ padding: "40px 36px", margin: 0 }}
+            >
               <blockquote
                 className="v-serif"
                 style={{
-                  fontSize: "1rem",
+                  fontSize: "1.15rem",
                   fontStyle: "italic",
                   color: "#5F4B3D",
                   lineHeight: 1.7,
@@ -66,30 +59,6 @@ export default function Testimonials() {
               </figcaption>
             </figure>
           ))}
-
-          <div
-            style={{
-              border: "1px dashed #D8C6B7",
-              borderRadius: 18,
-              padding: "40px 36px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "#F5EEE7",
-            }}
-          >
-            <p
-              style={{
-                fontSize: 10,
-                letterSpacing: "0.15em",
-                textTransform: "uppercase",
-                color: "#B8794E",
-                textAlign: "center",
-              }}
-            >
-              Depoimento a adicionar
-            </p>
-          </div>
         </div>
       </div>
     </section>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
-import { Eyebrow, GoldLine, SectionHeading } from "../ui";
+import { Eyebrow, SectionHeading } from "../ui";
 import { WHATSAPP_URL } from "../data";
 
 const faqs = [
@@ -36,12 +36,15 @@ export default function FAQ() {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   return (
-    <section id="faq" className="v-section" style={{ background: "#F5EEE7" }}>
+    <section
+      id="faq"
+      className="v-section"
+      style={{ background: "#F5EEE7", paddingBottom: 168 }}
+    >
       <div className="v-container">
         <div style={{ marginBottom: 56 }}>
           <Eyebrow>Perguntas frequentes</Eyebrow>
-          <GoldLine />
-          <SectionHeading style={{ maxWidth: 560 }}>
+          <SectionHeading style={{ maxWidth: 560, marginTop: 16 }}>
             Tire suas dúvidas antes de conversar.
           </SectionHeading>
         </div>

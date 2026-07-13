@@ -1,4 +1,4 @@
-import { Eyebrow, GoldLine, SectionHeading } from "../ui";
+import { Eyebrow, SectionHeading } from "../ui";
 
 const comparisons = [
   {
@@ -54,11 +54,10 @@ export default function Results() {
         <div className="v-results-header">
           <div>
             <Eyebrow>Resultados</Eyebrow>
-            <GoldLine />
-            <SectionHeading style={{ maxWidth: 400 }}>
+            <SectionHeading style={{ maxWidth: 400, marginTop: 16 }}>
               Antes e depois.
               <br />
-              Dados reais.
+              <em>Dados reais.</em>
             </SectionHeading>
           </div>
           <p className="v-results-caveat">

@@ -3,7 +3,11 @@ import { WHATSAPP_URL, CITY } from "../data";
 
 export default function FinalCTA() {
   return (
-    <section id="final-cta" className="v-section" style={{ background: "#FAF6F1" }}>
+    <section
+      id="final-cta"
+      className="v-section v-section--overlap"
+      style={{ background: "#FAF6F1" }}
+    >
       <div className="v-container">
         <div className="v-cta-card">
           <Eyebrow>Vamos conversar</Eyebrow>
