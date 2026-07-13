@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { ArrowRight, Play } from "lucide-react";
-import { Eyebrow, Sparkline } from "../ui";
+import { ArrowRight } from "lucide-react";
+import { Sparkline } from "../ui";
 import { WHATSAPP_URL, CITY } from "../data";
 
 function Foliage() {
@@ -25,15 +25,13 @@ export default function Hero() {
       <div className="v-container">
         <div className="v-hero-grid">
           <div className="v-hero-copy">
-            <Eyebrow>João Pessoa · Gestão Boutique de Short Stay</Eyebrow>
-
             <h1 className="v-serif v-h1">
-              Seu imóvel tem mais <em>potencial</em> do que você imagina.
+              Seu imóvel pode render muito mais do que rende hoje.
             </h1>
 
             <p className="v-body" style={{ maxWidth: 420 }}>
               Na Valora, transformamos cada propriedade em um ativo de alta
-              performance — mais rentabilidade para você, mais experiência
+              performance. Mais rentabilidade para você, mais experiência
               para o seu hóspede.
             </p>
 
@@ -46,10 +44,6 @@ export default function Hero() {
               >
                 Fale com um especialista
                 <ArrowRight size={14} strokeWidth={1.5} />
-              </a>
-              <a href="#how" className="v-btn v-btn--secondary">
-                <Play size={12} strokeWidth={1.5} fill="currentColor" />
-                Como funciona
               </a>
             </div>
 
