@@ -158,6 +158,9 @@
 
 /* ─── Nav ─── */
 .v-nav {
+  /* só desktop — controlado aqui, não via utilitários, para não depender
+     de classes que podem não ser geradas no build */
+  display: none;
   position: fixed;
   top: 0;
   left: 0;
@@ -166,6 +169,9 @@
   height: 88px;
   background: transparent;
   transition: background 0.3s, box-shadow 0.3s;
+}
+@media (min-width: 1024px) {
+  .v-nav { display: block; }
 }
 .v-nav.is-scrolled {
   background: rgba(250, 246, 241, 0.97);
@@ -302,47 +308,6 @@
   box-shadow: 0 32px 80px rgba(69, 48, 33, 0.14);
 }
 
-/* Pista de scroll — linha que respira, ancorada ao fim da dobra */
-.v-scroll-cue {
-  position: absolute;
-  left: 0;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--v-muted);
-  text-decoration: none;
-  transition: color 0.2s var(--ease-out-quart);
-}
-.v-scroll-cue:hover {
-  color: var(--v-beige-text);
-}
-.v-scroll-cue-line {
-  position: relative;
-  display: block;
-  width: 40px;
-  height: 1px;
-  background: var(--v-border);
-  overflow: hidden;
-}
-.v-scroll-cue-line::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--v-beige-text);
-  transform-origin: left;
-  animation: v-cue 2.4s var(--ease-out-quart) infinite;
-}
-@keyframes v-cue {
-  0%        { transform: scaleX(0); transform-origin: left; }
-  45%       { transform: scaleX(1); transform-origin: left; }
-  55%       { transform: scaleX(1); transform-origin: right; }
-  100%      { transform: scaleX(0); transform-origin: right; }
-}
 .v-float-card {
   position: absolute;
   right: -28px;
@@ -431,9 +396,7 @@
   .v-hero-media .v-img,
   .v-float-card,
   .v-spark-path,
-  .v-scroll-cue-line::after,
   .v-wpp-fab { animation: none; }
-  .v-scroll-cue-line::after { transform: scaleX(1); }
   .v-faq-a-wrap,
   .v-faq-icon,
   .v-kit-card,
@@ -1227,6 +1190,10 @@ button[aria-expanded="true"] .v-faq-icon {
 @media (max-width: 1024px) {
   /* header some abaixo do breakpoint lg — hero não precisa compensar a altura fixa */
   .v-hero { padding-top: 0; }
+  .v-hero-grid {
+    min-height: calc(100vh - 76px);
+    min-height: calc(100svh - 76px);
+  }
   .v-dark-section { grid-template-columns: 1fr; }
   .v-dark-content { padding: 64px 48px; }
 }
@@ -1240,8 +1207,6 @@ button[aria-expanded="true"] .v-faq-icon {
   }
   .v-hero-media { height: 440px; }
   .v-float-card { right: 16px; bottom: -32px; }
-  /* sem altura fixa de dobra no mobile, a pista de scroll perde a função */
-  .v-scroll-cue { display: none; }
   .v-texture::before { background-size: 64px 64px; }
   .v-grid-3 { grid-template-columns: 1fr; }
   .v-problem-grid { grid-template-columns: 1fr; gap: 48px; }

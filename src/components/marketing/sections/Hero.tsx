@@ -64,10 +64,6 @@ export default function Hero() {
             </div>
           </div>
 
-          <a href="#numeros" className="v-scroll-cue">
-            <span className="v-scroll-cue-line" aria-hidden />
-            Role para ver os números
-          </a>
         </div>
       </div>
     </section>

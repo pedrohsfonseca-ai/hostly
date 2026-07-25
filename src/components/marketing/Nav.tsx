@@ -14,7 +14,7 @@ export default function Nav() {
   }, []);
 
   return (
-    <header className={`v-nav hidden lg:block${scrolled ? " is-scrolled" : ""}`}>
+    <header className={`v-nav${scrolled ? " is-scrolled" : ""}`}>
       <div className="v-nav-inner">
         <Link href="/" className="v-nav-logo">
           VALORA
