@@ -34,22 +34,6 @@ export function WppIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-export function Sparkline() {
-  return (
-    <svg viewBox="0 0 120 36" style={{ width: "100%", height: 36 }} aria-hidden>
-      <path
-        className="v-spark-path"
-        d="M0 32 L18 26 L36 28 L54 18 L72 13 L90 7 L120 2"
-        stroke="#B8794E"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </svg>
-  );
-}
-
 /* CTA flutuante de WhatsApp — só visível em mobile (CRO) */
 export function WhatsAppFab() {
   return (

@@ -1,7 +1,64 @@
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { Eyebrow, Sparkline } from "../ui";
-import { WHATSAPP_URL } from "../data";
+import { ArrowRight, MapPin } from "lucide-react";
+import { Eyebrow } from "../ui";
+import {
+  WHATSAPP_URL,
+  HERO_IMAGE,
+  HERO_IMAGE_ALT,
+  HERO_SHOWCASE as sc,
+} from "../data";
+
+/** Cards em camadas sobre a foto — identificação, performance e antes/depois. */
+function Showcase() {
+  return (
+    <>
+      <div className="v-sc-stack">
+        <div className="v-sc-id">
+          <div className="v-sc-id-head">
+            <MapPin size={13} strokeWidth={1.8} />
+            <span className="v-sc-id-bairro">{sc.bairro}</span>
+          </div>
+          <p className="v-sc-id-line">{sc.tipologia}</p>
+          <p className="v-sc-id-line">{sc.inicio}</p>
+        </div>
+
+        <div className="v-sc-perf">
+          <p className="v-sc-perf-label">{sc.performanceLabel}</p>
+          <div className="v-serif v-sc-perf-num">{sc.performance}</div>
+          <p className="v-sc-perf-sub">{sc.performanceSub}</p>
+        </div>
+      </div>
+
+      <div className="v-sc-connector" aria-hidden />
+
+      <div className="v-sc-compare">
+        <div>
+          <p className="v-sc-compare-label">{sc.antesLabel}</p>
+          <p className="v-serif v-sc-compare-val">
+            {sc.antes}
+            <span className="v-sc-compare-unit">{sc.unidade}</span>
+          </p>
+          <p className="v-sc-compare-metric">{sc.metrica}</p>
+        </div>
+
+        <div className="v-sc-arrow" aria-hidden>
+          <ArrowRight size={14} strokeWidth={1.5} />
+        </div>
+
+        <div>
+          <p className="v-sc-compare-label">{sc.depoisLabel}</p>
+          <p className="v-serif v-sc-compare-val v-sc-compare-val--after">
+            {sc.depois}
+            <span className="v-sc-compare-unit">{sc.unidade}</span>
+          </p>
+          <p className="v-sc-compare-metric">{sc.metrica}</p>
+        </div>
+
+        <p className="v-sc-nota">{sc.nota}</p>
+      </div>
+    </>
+  );
+}
 
 export default function Hero() {
   return (
@@ -41,8 +98,8 @@ export default function Hero() {
           <div className="v-hero-media-wrap">
             <div className="v-hero-media">
               <Image
-                src="https://images.unsplash.com/photo-1600210492493-0946911123ea?auto=format&fit=crop&w=1400&q=85"
-                alt="Interior de apartamento de alto padrão gerido pela Valora"
+                src={HERO_IMAGE}
+                alt={HERO_IMAGE_ALT}
                 fill
                 className="v-img"
                 sizes="(max-width: 900px) 100vw, 55vw"
@@ -50,20 +107,8 @@ export default function Hero() {
               />
             </div>
 
-            <div className="v-float-card">
-              <p className="v-float-label">
-                Performance média
-                <br />
-                dos imóveis geridos
-              </p>
-              <div className="v-serif v-float-num">+26%</div>
-              <p className="v-float-sub">de retorno vs média da região</p>
-              <div className="v-float-spark">
-                <Sparkline />
-              </div>
-            </div>
+            <Showcase />
           </div>
-
         </div>
       </div>
     </section>

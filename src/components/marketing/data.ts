@@ -15,6 +15,30 @@ export const PHONE_DISPLAY = "+55 83 99999-9999";
 export const PHONE_TEL = "+5583999999999";
 export const CITY = "João Pessoa, PB";
 
+// TODO: trocar pela foto real de um imóvel da carteira (basta alterar aqui).
+// Aceita caminho local — ex.: "/hero-imovel.jpg" com o arquivo em /public
+export const HERO_IMAGE =
+  "https://images.unsplash.com/photo-1600210492493-0946911123ea?auto=format&fit=crop&w=1400&q=85";
+export const HERO_IMAGE_ALT =
+  "Interior de apartamento de alto padrão gerido pela Valora";
+
+/** Vitrine do hero — dados ILUSTRATIVOS, não de um imóvel real. */
+export const HERO_SHOWCASE = {
+  bairro: "Cabo Branco",
+  tipologia: "Apartamento · 2 quartos",
+  inicio: "Gestão iniciada em Mar/2025",
+  performanceLabel: "Performance média da carteira",
+  performance: "+26%",
+  performanceSub: "de receita mensal",
+  antesLabel: "Antes da Valora",
+  antes: "R$ 6.800",
+  depoisLabel: "Com a gestão Valora",
+  depois: "R$ 8.570",
+  unidade: "/mês",
+  metrica: "receita média",
+  nota: "Exemplo ilustrativo · resultados variam por imóvel",
+};
+
 export const NAV_LINKS = [
   { label: "Como funciona", href: "#how" },
   { label: "Resultados", href: "#results" },
