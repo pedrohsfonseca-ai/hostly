@@ -901,52 +901,6 @@
   letter-spacing: 0.06em;
 }
 
-/* ─── Bairros — rate card editorial ─── */
-.v-nb-table {
-  border-top: 1px solid var(--v-border);
-}
-.v-nb-row {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1.8fr;
-  gap: 24px;
-  align-items: baseline;
-  padding: 28px 0;
-  border-bottom: 1px solid var(--v-border);
-}
-.v-nb-name {
-  font-size: 1.5rem;
-  font-weight: 500;
-  color: var(--v-text);
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.v-nb-marker {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--v-beige-text);
-  flex-shrink: 0;
-  transform: translateY(-2px);
-}
-.v-nb-metric {
-  font-size: 13px;
-  color: var(--v-body);
-}
-.v-nb-metric strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--v-beige-text);
-  margin-bottom: 2px;
-}
-.v-nb-tag {
-  font-size: 12px;
-  color: var(--v-muted);
-  line-height: 1.6;
-  text-align: right;
-}
-
 /* ─── Para quem é ─── */
 .v-fw-card {
   border: 1px solid var(--v-border);
@@ -1261,13 +1215,6 @@
   transform: translateY(-5px);
   box-shadow: 0 24px 48px rgba(69, 48, 33, 0.09);
 }
-.v-nb-row {
-  transition: background 0.25s ease;
-}
-.v-nb-row:hover {
-  background: var(--v-surface);
-}
-
 /* FAQ — expansão suave via grid-template-rows */
 .v-faq-a-wrap {
   display: grid;
@@ -1360,15 +1307,6 @@ button[aria-expanded="true"] .v-faq-icon {
   .v-steps-cols > div:first-child { padding-top: 0; }
   .v-test-grid { grid-template-columns: 1fr; }
   .v-test-offset { margin-top: 0; }
-  .v-nb-row {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 12px;
-  }
-  .v-nb-name { grid-column: 1 / -1; }
-  .v-nb-tag {
-    grid-column: 1 / -1;
-    text-align: left;
-  }
   .v-footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
   .v-footer-watermark { font-size: 220px; }
 }

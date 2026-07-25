@@ -41,6 +41,5 @@ export const HERO_SHOWCASE = {
 export const NAV_LINKS = [
   { label: "Como funciona", href: "#how" },
   { label: "Resultados", href: "#results" },
-  { label: "Bairros", href: "#neighborhoods" },
   { label: "FAQ", href: "#faq" },
 ];

@@ -7,7 +7,6 @@ import Transformation from "@/components/marketing/sections/Transformation";
 import HowItWorks from "@/components/marketing/sections/HowItWorks";
 import Results from "@/components/marketing/sections/Results";
 import WhyValora from "@/components/marketing/sections/WhyValora";
-import Neighborhoods from "@/components/marketing/sections/Neighborhoods";
 import ForWhom from "@/components/marketing/sections/ForWhom";
 import Testimonials from "@/components/marketing/sections/Testimonials";
 import FAQ from "@/components/marketing/sections/FAQ";
@@ -29,7 +28,6 @@ export default function LandingPage() {
         <HowItWorks />
         <Results />
         <WhyValora />
-        <Neighborhoods />
         <ForWhom />
         <Testimonials />
         <FAQ />

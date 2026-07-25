@@ -10,7 +10,6 @@ import {
 const navLinks = [
   { label: "Como funciona", href: "#how" },
   { label: "Resultados", href: "#results" },
-  { label: "Bairros", href: "#neighborhoods" },
   { label: "Depoimentos", href: "#depoimentos" },
   { label: "FAQ", href: "#faq" },
 ];
