@@ -216,39 +216,10 @@
 .v-nav-link:hover {
   color: var(--v-beige-text);
 }
-.v-menu-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  border: 1px solid var(--v-border);
-  background: var(--v-surface);
-  color: var(--v-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.v-nav-drawer {
-  background: var(--v-cream);
-  border-top: 1px solid var(--v-border);
-  padding: 24px 48px 32px;
-}
-.v-nav-drawer a {
-  display: block;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--v-border);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--v-text);
-  text-decoration: none;
-}
-
 /* ─── Hero ─── */
 .v-hero {
   background: var(--v-cream);
-  padding-top: 88px;
+  padding-top: 88px; /* compensa o header fixo — só existe em desktop (lg+) */
   overflow: hidden;
   position: relative;
 }
@@ -1177,7 +1148,8 @@ button[aria-expanded="true"] .v-faq-icon {
    Responsividade
    ════════════════════════════════════════ */
 @media (max-width: 1024px) {
-  .v-nav-links { display: none; }
+  /* header some abaixo do breakpoint lg — hero não precisa compensar a altura fixa */
+  .v-hero { padding-top: 0; }
   .v-dark-section { grid-template-columns: 1fr; }
   .v-dark-content { padding: 64px 48px; }
 }
