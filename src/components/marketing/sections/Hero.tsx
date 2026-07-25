@@ -72,8 +72,8 @@ export default function Hero() {
                 <br />
                 dos imóveis geridos
               </p>
-              <div className="v-serif v-float-num">+96%</div>
-              <p className="v-float-sub">RevPAR vs gestão estática</p>
+              <div className="v-serif v-float-num">+26%</div>
+              <p className="v-float-sub">de retorno vs média da região</p>
               <Sparkline />
             </div>
           </div>
