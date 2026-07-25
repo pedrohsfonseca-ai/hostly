@@ -270,8 +270,8 @@
 }
 .v-hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  gap: 64px;
+  grid-template-columns: 1fr 0.95fr;
+  gap: 88px;
   align-items: center;
   /* cabe na primeira tela e ainda deixa a próxima dobra espiar (~76px),
      sinalizando que há conteúdo abaixo */
@@ -303,8 +303,8 @@
   position: relative;
   border-radius: 10px;
   overflow: hidden;
-  height: 480px;
-  height: clamp(360px, 56svh, 520px);
+  height: 440px;
+  height: clamp(330px, 50svh, 470px);
   box-shadow: 0 32px 80px rgba(69, 48, 33, 0.14);
 }
 
@@ -316,9 +316,10 @@
 /* Bloco esquerdo: identificação + performance, empilhados como uma peça só */
 .v-sc-stack {
   position: absolute;
-  left: -44px;
-  top: 46px;
-  width: 232px;
+  /* sangra menos para a esquerda — é o que abre respiro para a coluna de texto */
+  left: -28px;
+  top: 40px;
+  width: 214px;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(69, 48, 33, 0.15);
@@ -366,12 +367,12 @@
    neste tamanho, ainda mais em branco sobre terracota */
 .v-sc-perf-num {
   font-family: 'Satoshi', 'Montserrat', sans-serif;
-  font-size: 46px;
+  font-size: 42px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1;
   color: var(--v-white);
-  margin: 10px 0 6px;
+  margin: 9px 0 5px;
 }
 .v-sc-perf-sub {
   font-size: 12px;
@@ -381,16 +382,16 @@
 /* Card inferior: antes → depois */
 .v-sc-compare {
   position: absolute;
-  right: -30px;
-  bottom: -38px;
+  right: -26px;
+  bottom: -34px;
   /* largura suficiente para os dois rótulos caberem em uma linha —
      é o que mantém as colunas simétricas e a seta centrada */
-  width: 424px;
+  width: 412px;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 14px;
-  padding: 20px 26px;
+  gap: 12px;
+  padding: 18px 24px;
   background: rgba(255, 253, 249, 0.96);
   backdrop-filter: blur(12px);
   border: 1px solid var(--v-border);
@@ -400,15 +401,15 @@
 .v-sc-compare-label {
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--v-muted);
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   white-space: nowrap;
 }
 .v-sc-compare-val {
   font-family: 'Satoshi', 'Montserrat', sans-serif;
-  font-size: 27px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1;
@@ -444,10 +445,12 @@
 /* Conector em L ligando o bloco esquerdo ao card de comparação */
 .v-sc-connector {
   position: absolute;
-  left: -14px;
-  top: 300px;
-  width: 96px;
-  height: 118px;
+  left: -12px;
+  /* ancorado pela base: acompanha o card comparativo mesmo com a
+     altura da foto variando por clamp */
+  bottom: 60px;
+  width: 80px;
+  height: 78px;
   border-left: 1px solid var(--v-beige);
   border-bottom: 1px solid var(--v-beige);
   border-bottom-left-radius: 16px;
