@@ -36,7 +36,6 @@ export const HERO_SHOWCASE = {
   depois: "R$ 8.570",
   unidade: "/mês",
   metrica: "receita média",
-  nota: "Exemplo ilustrativo · resultados variam por imóvel",
 };
 
 export const NAV_LINKS = [

@@ -24,7 +24,7 @@ function Showcase() {
 
         <div className="v-sc-perf">
           <p className="v-sc-perf-label">{sc.performanceLabel}</p>
-          <div className="v-serif v-sc-perf-num">{sc.performance}</div>
+          <div className="v-sc-perf-num">{sc.performance}</div>
           <p className="v-sc-perf-sub">{sc.performanceSub}</p>
         </div>
       </div>
@@ -34,7 +34,7 @@ function Showcase() {
       <div className="v-sc-compare">
         <div>
           <p className="v-sc-compare-label">{sc.antesLabel}</p>
-          <p className="v-serif v-sc-compare-val">
+          <p className="v-sc-compare-val">
             {sc.antes}
             <span className="v-sc-compare-unit">{sc.unidade}</span>
           </p>
@@ -47,14 +47,12 @@ function Showcase() {
 
         <div>
           <p className="v-sc-compare-label">{sc.depoisLabel}</p>
-          <p className="v-serif v-sc-compare-val v-sc-compare-val--after">
+          <p className="v-sc-compare-val v-sc-compare-val--after">
             {sc.depois}
             <span className="v-sc-compare-unit">{sc.unidade}</span>
           </p>
           <p className="v-sc-compare-metric">{sc.metrica}</p>
         </div>
-
-        <p className="v-sc-nota">{sc.nota}</p>
       </div>
     </>
   );

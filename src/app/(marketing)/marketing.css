@@ -362,9 +362,13 @@
   color: rgba(255, 253, 249, 0.82);
   line-height: 1.5;
 }
+/* sans em bold: a serif de alto contraste perde os traços finos
+   neste tamanho, ainda mais em branco sobre terracota */
 .v-sc-perf-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
   font-size: 46px;
-  font-weight: 500;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1;
   color: var(--v-white);
   margin: 10px 0 6px;
@@ -377,14 +381,16 @@
 /* Card inferior: antes → depois */
 .v-sc-compare {
   position: absolute;
-  right: -26px;
-  bottom: -42px;
-  width: 356px;
+  right: -30px;
+  bottom: -38px;
+  /* largura suficiente para os dois rótulos caberem em uma linha —
+     é o que mantém as colunas simétricas e a seta centrada */
+  width: 424px;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 18px;
-  padding: 22px 26px 18px;
+  gap: 14px;
+  padding: 20px 26px;
   background: rgba(255, 253, 249, 0.96);
   backdrop-filter: blur(12px);
   border: 1px solid var(--v-border);
@@ -394,14 +400,17 @@
 .v-sc-compare-label {
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--v-muted);
   margin-bottom: 8px;
+  white-space: nowrap;
 }
 .v-sc-compare-val {
-  font-size: 26px;
-  font-weight: 500;
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1;
   color: var(--v-body);
   white-space: nowrap;
@@ -430,15 +439,6 @@
   justify-content: center;
   color: var(--v-beige-text);
   flex-shrink: 0;
-}
-.v-sc-nota {
-  grid-column: 1 / -1;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--v-border);
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  color: var(--v-muted);
 }
 
 /* Conector em L ligando o bloco esquerdo ao card de comparação */
@@ -1399,8 +1399,10 @@ button[aria-expanded="true"] .v-faq-icon {
   .v-sc-id { padding: 15px 16px 13px; }
   .v-sc-perf { padding: 15px 16px 17px; }
   .v-sc-perf-num { font-size: 34px; }
-  .v-sc-compare { gap: 12px; padding: 18px 20px 16px; }
-  .v-sc-compare-val { font-size: 21px; }
+  .v-sc-compare { gap: 12px; padding: 18px 20px; }
+  .v-sc-compare-val { font-size: 22px; }
+  /* em telas estreitas o rótulo precisa poder quebrar, senão estoura */
+  .v-sc-compare-label { white-space: normal; }
   .v-hero-ctas .v-btn { width: 100%; }
   .v-proof-grid { grid-template-columns: 1fr 1fr; }
   .v-proof-item { padding: 28px 20px; }
