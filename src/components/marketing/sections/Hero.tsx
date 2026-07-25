@@ -1,27 +1,11 @@
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Eyebrow, Sparkline } from "../ui";
-import { WHATSAPP_URL, CITY } from "../data";
-
-function Foliage() {
-  return (
-    <svg
-      className="v-hero-foliage"
-      viewBox="0 0 400 400"
-      fill="currentColor"
-      aria-hidden
-    >
-      <path d="M60 220 Q120 60 240 40 Q190 160 90 230 Z" />
-      <path d="M140 260 Q230 140 340 150 Q280 250 160 290 Z" />
-      <path d="M20 320 Q80 220 190 210 Q140 300 50 340 Z" />
-    </svg>
-  );
-}
+import { WHATSAPP_URL } from "../data";
 
 export default function Hero() {
   return (
-    <section id="hero" className="v-hero">
-      <Foliage />
+    <section id="hero" className="v-hero v-texture">
       <div className="v-container">
         <div className="v-hero-grid">
           <div className="v-hero-copy">
@@ -50,7 +34,7 @@ export default function Hero() {
             </div>
 
             <p className="v-hero-note">
-              Diagnóstico gratuito · Sem compromisso · {CITY}
+              Diagnóstico gratuito · Sem compromisso
             </p>
           </div>
 
@@ -74,9 +58,16 @@ export default function Hero() {
               </p>
               <div className="v-serif v-float-num">+26%</div>
               <p className="v-float-sub">de retorno vs média da região</p>
-              <Sparkline />
+              <div className="v-float-spark">
+                <Sparkline />
+              </div>
             </div>
           </div>
+
+          <a href="#numeros" className="v-scroll-cue">
+            <span className="v-scroll-cue-line" aria-hidden />
+            Role para ver os números
+          </a>
         </div>
       </div>
     </section>

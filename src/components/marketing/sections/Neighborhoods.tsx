@@ -40,7 +40,11 @@ const neighborhoods = [
 
 export default function Neighborhoods() {
   return (
-    <section id="neighborhoods" className="v-section" style={{ background: "#FAF6F1" }}>
+    <section
+      id="neighborhoods"
+      className="v-section v-texture v-texture--soft"
+      style={{ background: "#FAF6F1" }}
+    >
       <div className="v-container">
         <div style={{ maxWidth: 560, marginBottom: 48 }}>
           <Eyebrow>Onde atuamos</Eyebrow>

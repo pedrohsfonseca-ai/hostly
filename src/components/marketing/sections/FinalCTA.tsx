@@ -5,7 +5,7 @@ export default function FinalCTA() {
   return (
     <section
       id="final-cta"
-      className="v-section v-section--overlap"
+      className="v-section v-section--overlap v-texture v-texture--soft"
       style={{ background: "#FAF6F1" }}
     >
       <div className="v-container">

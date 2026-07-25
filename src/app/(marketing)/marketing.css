@@ -223,27 +223,55 @@
   overflow: hidden;
   position: relative;
 }
-.v-hero-foliage {
+/* Textura de fundo — grid arquitetônico + blooms quentes.
+   Tudo em CSS (zero requests), em pseudo-elementos que não recebem eventos. */
+.v-texture {
+  position: relative;
+  isolation: isolate;
+}
+.v-texture::before,
+.v-texture::after {
+  content: '';
   position: absolute;
-  top: -60px;
-  left: -80px;
-  width: 460px;
-  height: auto;
-  color: var(--v-brown);
-  opacity: 0.07;
-  filter: blur(16px);
-  transform: rotate(-12deg);
+  inset: 0;
   pointer-events: none;
+  z-index: -1;
+}
+/* grid de planta baixa, esmaecido nas bordas */
+.v-texture::before {
+  background-image:
+    linear-gradient(var(--v-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--v-border) 1px, transparent 1px);
+  background-size: 88px 88px;
+  background-position: center;
+  opacity: 0.4;
+  -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 42%, #000 15%, transparent 78%);
+  mask-image: radial-gradient(ellipse 78% 68% at 50% 42%, #000 15%, transparent 78%);
+}
+/* blooms quentes que dão profundidade ao creme */
+.v-texture::after {
+  background:
+    radial-gradient(ellipse 46% 52% at 8% 12%, rgba(219, 171, 135, 0.22), transparent 68%),
+    radial-gradient(ellipse 40% 46% at 92% 78%, rgba(184, 121, 78, 0.12), transparent 70%);
+}
+/* variante discreta para as seções internas */
+.v-texture--soft::before {
+  opacity: 0.24;
+  background-size: 104px 104px;
+}
+.v-texture--soft::after {
+  background: radial-gradient(ellipse 52% 58% at 84% 16%, rgba(219, 171, 135, 0.14), transparent 72%);
 }
 .v-hero-grid {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
   gap: 64px;
   align-items: center;
-  /* a primeira dobra cabe SEMPRE na primeira tela */
-  min-height: calc(100vh - 88px);
-  min-height: calc(100svh - 88px);
-  padding: 16px 0 72px;
+  /* cabe na primeira tela e ainda deixa a próxima dobra espiar (~76px),
+     sinalizando que há conteúdo abaixo */
+  min-height: calc(100vh - 88px - 76px);
+  min-height: calc(100svh - 88px - 76px);
+  padding: 8px 0 56px;
   position: relative;
 }
 .v-hero-copy {
@@ -267,11 +295,53 @@
 }
 .v-hero-media {
   position: relative;
-  border-radius: 6px;
+  border-radius: 10px;
   overflow: hidden;
   height: 480px;
-  height: clamp(360px, 56svh, 500px);
+  height: clamp(360px, 56svh, 520px);
   box-shadow: 0 32px 80px rgba(69, 48, 33, 0.14);
+}
+
+/* Pista de scroll — linha que respira, ancorada ao fim da dobra */
+.v-scroll-cue {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  text-decoration: none;
+  transition: color 0.2s var(--ease-out-quart);
+}
+.v-scroll-cue:hover {
+  color: var(--v-beige-text);
+}
+.v-scroll-cue-line {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 1px;
+  background: var(--v-border);
+  overflow: hidden;
+}
+.v-scroll-cue-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--v-beige-text);
+  transform-origin: left;
+  animation: v-cue 2.4s var(--ease-out-quart) infinite;
+}
+@keyframes v-cue {
+  0%        { transform: scaleX(0); transform-origin: left; }
+  45%       { transform: scaleX(1); transform-origin: left; }
+  55%       { transform: scaleX(1); transform-origin: right; }
+  100%      { transform: scaleX(0); transform-origin: right; }
 }
 .v-float-card {
   position: absolute;
@@ -304,7 +374,12 @@
   font-size: 10px;
   color: var(--v-muted);
   letter-spacing: 0.04em;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
+}
+.v-float-spark {
+  border-top: 1px solid var(--v-border);
+  padding-top: 10px;
+  margin-top: 12px;
 }
 
 /* ─── Marquee ─── */
@@ -356,7 +431,9 @@
   .v-hero-media .v-img,
   .v-float-card,
   .v-spark-path,
+  .v-scroll-cue-line::after,
   .v-wpp-fab { animation: none; }
+  .v-scroll-cue-line::after { transform: scaleX(1); }
   .v-faq-a-wrap,
   .v-faq-icon,
   .v-kit-card,
@@ -1163,6 +1240,9 @@ button[aria-expanded="true"] .v-faq-icon {
   }
   .v-hero-media { height: 440px; }
   .v-float-card { right: 16px; bottom: -32px; }
+  /* sem altura fixa de dobra no mobile, a pista de scroll perde a função */
+  .v-scroll-cue { display: none; }
+  .v-texture::before { background-size: 64px 64px; }
   .v-grid-3 { grid-template-columns: 1fr; }
   .v-problem-grid { grid-template-columns: 1fr; gap: 48px; }
   .v-steps-cols { grid-template-columns: 1fr; }

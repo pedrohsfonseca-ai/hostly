@@ -42,7 +42,11 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section id="how" className="v-section" style={{ background: "#FAF6F1" }}>
+    <section
+      id="how"
+      className="v-section v-texture v-texture--soft"
+      style={{ background: "#FAF6F1" }}
+    >
       <div className="v-container">
         <Eyebrow>Como funciona</Eyebrow>
         <GoldLine />

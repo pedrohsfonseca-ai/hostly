@@ -26,7 +26,11 @@ const bars = [
 
 export default function Problem() {
   return (
-    <section id="problema" className="v-section" style={{ background: "#FAF6F1" }}>
+    <section
+      id="problema"
+      className="v-section v-texture v-texture--soft"
+      style={{ background: "#FAF6F1" }}
+    >
       <div className="v-container">
         <Eyebrow>O que você está deixando na mesa</Eyebrow>
         <GoldLine />
