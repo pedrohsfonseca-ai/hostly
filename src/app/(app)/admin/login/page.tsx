@@ -38,8 +38,8 @@ export default function AdminLoginPage() {
         return;
       }
       setError("Email ou senha incorretos");
-    } catch {
-      setError("Erro ao entrar. Tente novamente.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao entrar. Tente novamente.");
     }
     setLoading(false);
   }

@@ -37,8 +37,10 @@ export default function LoginPage() {
         setError("Email ou senha incorretos");
         setLoading(false);
       }
-    } catch {
-      setError("Erro ao entrar. Tente novamente.");
+    } catch (err) {
+      // A mensagem do servidor é útil (ex.: senha nunca configurada);
+      // engoli-la deixava o utilizador sem pista nenhuma.
+      setError(err instanceof Error ? err.message : "Erro ao entrar. Tente novamente.");
       setLoading(false);
     }
   }

@@ -16,7 +16,7 @@ import {
 import {
   fetchProprietarios, fetchImoveis, fetchRepassesMensais, fetchReservas,
   fetchDocumentos, fetchDespesasByImoveis, insertDocumento, deleteDocumento,
-  createProprietario, updateProprietario,
+  createProprietario, updateProprietario, updateProprietarioSenha,
   fetchProprietarioTarefaTemplates, insertTarefa,
   getLastNMonths, today,
   type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow,
@@ -173,10 +173,11 @@ interface PropForm {
   telefone: string;
   taxa_gestora: string;
   conta_bancaria: string;
+  senha: string;
 }
 
 const EMPTY_FORM: PropForm = {
-  nome: "", email: "", telefone: "", taxa_gestora: "20", conta_bancaria: "",
+  nome: "", email: "", telefone: "", taxa_gestora: "20", conta_bancaria: "", senha: "",
 };
 
 function ProprietarioModal({
@@ -200,6 +201,7 @@ function ProprietarioModal({
         telefone: editing.telefone ?? "",
         taxa_gestora: String(editing.taxaGestora),
         conta_bancaria: editing.contaBancaria ?? "",
+        senha: "",
       });
     } else {
       setForm(EMPTY_FORM);
@@ -221,6 +223,10 @@ function ProprietarioModal({
       setError("Taxa gestora deve ser entre 0 e 100.");
       return;
     }
+    if (form.senha.trim() && form.senha.trim().length < 8) {
+      setError("A senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -232,8 +238,11 @@ function ProprietarioModal({
       };
       if (editing) {
         await updateProprietario(editing.id, payload);
+        if (form.senha.trim()) {
+          await updateProprietarioSenha(editing.id, form.senha);
+        }
       } else {
-        const newId = await createProprietario(payload);
+        const newId = await createProprietario({ ...payload, senha: form.senha || undefined });
         // Apply onboarding templates for new owner
         const templates = await fetchProprietarioTarefaTemplates();
         const activeTemplates = templates.filter((t) => t.ativo);
@@ -338,6 +347,28 @@ function ProprietarioModal({
                 />
               </div>
             </div>
+          </div>
+
+          {/* Acesso ao painel — não existia. Sem este campo, a única forma
+              de dar senha a um proprietário era editar a tabela no Supabase
+              à mão, e escrever texto puro ali quebra o login em silêncio. */}
+          <div className="rounded-lg border border-border bg-muted/30 p-4">
+            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              {editing ? "Definir nova senha" : "Senha de acesso"}
+            </label>
+            <input
+              type="password"
+              value={form.senha}
+              onChange={(e) => setForm((f) => ({ ...f, senha: e.target.value }))}
+              placeholder={editing ? "Deixe vazio para manter a atual" : "Mínimo 8 caracteres"}
+              autoComplete="new-password"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {editing
+                ? "Só é gravada se preencher. A senha é hasheada — nunca fica legível na base."
+                : "O proprietário usa este email e senha para entrar em /login."}
+            </p>
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}

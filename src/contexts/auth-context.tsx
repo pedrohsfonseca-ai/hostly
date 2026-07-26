@@ -49,7 +49,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      // 409 = conta existe mas a senha nunca foi configurada. Propaga a
+      // mensagem em vez de devolver o genérico "email ou senha incorretos".
+      if (res.status === 409) {
+        const { error } = await res.json().catch(() => ({ error: "" }));
+        throw new Error(error || "Senha não configurada para esta conta.");
+      }
+      return false;
+    }
     const { owner } = (await res.json()) as { owner: ProprietarioRow };
     if (!owner) return false;
     setCurrentOwner(owner);

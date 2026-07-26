@@ -2,6 +2,14 @@ import { supabase } from './supabase'
 import bcrypt from 'bcryptjs'
 import { isDemoMode, makeDemoReservas, makeDemoDespesas } from './demo-data'
 
+/** A conta existe, mas a senha gravada não é um hash bcrypt. */
+export class SenhaNaoConfiguradaError extends Error {
+  constructor() {
+    super('Senha não configurada para esta conta. A gestora precisa defini-la pelo painel.')
+    this.name = 'SenhaNaoConfiguradaError'
+  }
+}
+
 /* ─── Client-side in-memory cache (TTL: 3 min) ─────────────── */
 const CACHE_TTL = 3 * 60 * 1000
 const _cache = new Map<string, { data: unknown; ts: number }>()
@@ -118,7 +126,10 @@ export async function fetchAdminByCredentials(email: string, senha: string) {
     .limit(1)
   if (error || !data || data.length === 0) return null
   const a = data[0]
-  const ok = await bcrypt.compare(senha, (a.senha ?? '') as string)
+  if (!isSenhaUtilizavel(a.senha)) {
+    throw new SenhaNaoConfiguradaError()
+  }
+  const ok = await bcrypt.compare(senha, a.senha as string)
   if (!ok) return null
   return {
     id: a.id as string,
@@ -175,7 +186,13 @@ export async function fetchProprietarioByCredentials(email: string, senha: strin
     .limit(1)
   if (error || !data || data.length === 0) return null
   const p = data[0]
-  const ok = await bcrypt.compare(senha, (p.senha ?? '') as string)
+  // A conta existe mas a coluna `senha` não guarda um hash bcrypt — quase
+  // sempre porque alguém escreveu a senha em texto puro direto no Supabase.
+  // Sem isto, o utilizador vê "senha incorreta" para sempre, sem pista.
+  if (!isSenhaUtilizavel(p.senha)) {
+    throw new SenhaNaoConfiguradaError()
+  }
+  const ok = await bcrypt.compare(senha, p.senha as string)
   if (!ok) return null
   return {
     id: p.id as string,
@@ -869,11 +886,40 @@ export async function createProprietario(data: {
   telefone?: string
   taxa_gestora: number
   conta_bancaria?: string
+  /** Senha em texto puro — é hasheada aqui, nunca gravada como veio. */
+  senha?: string
 }): Promise<string> {
-  const { data: result, error } = await supabase.from('proprietarios').insert(data).select('id').single()
+  const { senha, ...campos } = data
+  const payload: Record<string, unknown> = { ...campos }
+  if (senha?.trim()) payload.senha = await bcrypt.hash(senha.trim(), 12)
+
+  const { data: result, error } = await supabase.from('proprietarios').insert(payload).select('id').single()
   if (error) throw error
   invalidateCache('proprietarios', 'imoveis')
   return result.id as string
+}
+
+/**
+ * Define a senha de um proprietário (reset pela gestora — não pede a senha
+ * antiga, ao contrário de updateAdminSenha).
+ *
+ * Existe porque a interface NUNCA permitiu definir a senha de um
+ * proprietário: `createProprietario` e `updateProprietario` não tinham o
+ * campo. O único caminho era editar a tabela no Supabase à mão — e escrever
+ * a senha em texto puro ali faz o `bcrypt.compare` do login devolver sempre
+ * false, com a mensagem enganosa "email ou senha incorretos".
+ */
+export async function updateProprietarioSenha(id: string, novaSenha: string): Promise<void> {
+  const limpa = novaSenha.trim()
+  if (limpa.length < 8) throw new Error('A senha deve ter pelo menos 8 caracteres.')
+  const hash = await bcrypt.hash(limpa, 12)
+  const { error } = await supabase.from('proprietarios').update({ senha: hash }).eq('id', id)
+  if (error) throw error
+}
+
+/** True se a coluna `senha` guarda um hash bcrypt utilizável. */
+export function isSenhaUtilizavel(valor: unknown): boolean {
+  return typeof valor === 'string' && /^\$2[aby]\$\d{2}\$.{53}$/.test(valor)
 }
 
 export async function updateProprietario(id: string, data: {
