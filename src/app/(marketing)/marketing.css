@@ -516,6 +516,7 @@
   .v-nav-link::after,
   .v-btn svg { transition: none; }
   .v-anim .v-gap-bar { transform: scaleX(1); transition: none; }
+  .v-anim .v-tl::before { transform: scaleX(1); transition: none; }
   .v-anim .v-gap-val,
   .v-anim .v-gap-baseline,
   .v-anim .v-gap-delta {
@@ -874,31 +875,10 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
 }
-/* ════════════════════════════════════════
-   TEMPORÁRIO — variantes da dobra "Como funciona"
-   ════════════════════════════════════════ */
-.v-variant-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 24px;
-  padding: 6px 14px;
-  border: 1px dashed var(--v-beige-text);
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--v-beige-text);
-}
-.v-variant-tag span {
-  font-weight: 700;
-  padding-right: 10px;
-  border-right: 1px solid var(--v-border);
-}
-
-/* ── A: linha do tempo horizontal ── */
+/* ─── Como funciona — linha do tempo ─── */
 .v-tl {
+  list-style: none;
+  padding: 0;
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -952,120 +932,19 @@
   margin-bottom: 22px;
 }
 
-/* ── B: stepper editorial em linhas ── */
-.v-stepper {
-  margin-top: 56px;
-  border-top: 1px solid var(--v-border);
+/* trilho se desenha da esquerda quando a dobra entra na tela */
+.v-anim .v-tl::before {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.1s var(--ease-out-quint) 0.15s;
 }
-.v-stepper-row {
-  display: grid;
-  grid-template-columns: 132px 1fr 1fr;
-  gap: 48px;
-  align-items: start;
-  padding: 44px 0;
-  border-bottom: 1px solid var(--v-border);
-  transition: background 0.3s var(--ease-out-quart);
+.v-anim .v-tl.is-in::before {
+  transform: scaleX(1);
 }
-.v-stepper-row:hover {
-  background: rgba(255, 253, 249, 0.6);
-}
-.v-stepper-num {
-  font-family: 'Satoshi', 'Montserrat', sans-serif;
-  font-size: 82px;
-  font-weight: 700;
-  letter-spacing: -0.05em;
-  line-height: 0.82;
-  color: var(--v-beige);
-}
-.v-stepper-title {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--v-text);
-  margin-bottom: 12px;
-}
-.v-stepper-desc {
-  font-size: 14px;
-  color: var(--v-body);
-  line-height: 1.7;
-}
-.v-stepper-list {
-  padding-top: 4px;
-}
-
-/* ── C: escada com destino em terracota ── */
-.v-stair {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-  margin-top: 64px;
-  align-items: start;
-}
-.v-stair-card {
-  background: var(--v-surface);
-  border: 1px solid var(--v-border);
-  border-radius: 18px;
-  padding: 32px 30px 34px;
-  box-shadow: 0 12px 32px rgba(69, 48, 33, 0.04);
-}
-/* degraus: cada card desce um pouco mais que o anterior */
-.v-stair-card:nth-child(2) { margin-top: 34px; }
-.v-stair-card:nth-child(3) { margin-top: 68px; }
-
-.v-stair-card--dest {
-  background: linear-gradient(158deg, #B8794E 0%, #A2673F 100%);
-  border-color: transparent;
-  box-shadow: 0 20px 48px rgba(69, 48, 33, 0.16);
-}
-.v-stair-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 22px;
-}
-.v-stair-num {
-  font-family: 'Satoshi', 'Montserrat', sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--v-beige-text);
-}
-.v-stair-rule {
-  flex: 1;
-  height: 1px;
-  background: var(--v-border);
-}
-.v-stair-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--v-text);
-  margin-bottom: 12px;
-}
-.v-stair-desc {
-  font-size: 14px;
-  color: var(--v-body);
-  line-height: 1.7;
-  margin-bottom: 22px;
-}
-/* inversão de cores no card de destino */
-.v-stair-card--dest .v-stair-num  { color: rgba(255, 253, 249, 0.9); }
-.v-stair-card--dest .v-stair-rule { background: rgba(255, 253, 249, 0.35); }
-.v-stair-card--dest .v-stair-title { color: var(--v-white); }
-.v-stair-card--dest .v-stair-desc  { color: rgba(255, 253, 249, 0.88); }
-.v-stair-card--dest .v-step-list li {
-  color: rgba(255, 253, 249, 0.88);
-  border-bottom-color: rgba(255, 253, 249, 0.22);
-}
-.v-stair-card--dest .v-step-list li::before { color: rgba(255, 253, 249, 0.75); }
 
 @media (max-width: 1024px) {
   .v-tl { grid-template-columns: 1fr; gap: 40px; }
   .v-tl::before { display: none; }
-  .v-stepper-row { grid-template-columns: 96px 1fr; row-gap: 24px; gap: 32px; }
-  .v-stepper-num { font-size: 62px; }
-  .v-stepper-list { grid-column: 2; }
-  .v-stair { grid-template-columns: 1fr; gap: 18px; }
-  .v-stair-card:nth-child(2),
-  .v-stair-card:nth-child(3) { margin-top: 0; }
 }
 
 /* ─── Kits com fotografia ─── */
@@ -1084,36 +963,7 @@
   padding: 28px 32px 36px;
 }
 
-/* ─── Etapas — colunas editoriais ─── */
-.v-steps-cols {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.v-steps-cols > div {
-  padding: 0 40px;
-}
-.v-steps-cols > div:first-child {
-  padding-left: 0;
-}
-.v-steps-cols > div:last-child {
-  padding-right: 0;
-}
-.v-steps-cols > div + div {
-  border-left: 1px solid var(--v-border);
-}
-.v-step-icon {
-  color: var(--v-beige-text);
-  margin-bottom: 16px;
-}
-.v-step-num {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--v-beige-text);
-  margin-bottom: 10px;
-}
-
-/* ─── Etapas (Como funciona) ─── */
+/* ─── Checklist das etapas ─── */
 .v-step-list {
   list-style: none;
   padding: 0;
@@ -1668,15 +1518,6 @@ button[aria-expanded="true"] .v-faq-icon {
   .v-sc-connector { display: none; }
   .v-texture::before { background-size: 64px 64px; }
   .v-grid-3 { grid-template-columns: 1fr; }
-  .v-steps-cols { grid-template-columns: 1fr; }
-  .v-steps-cols > div {
-    padding: 32px 0;
-    border-left: none !important;
-  }
-  .v-steps-cols > div + div {
-    border-top: 1px solid var(--v-border);
-  }
-  .v-steps-cols > div:first-child { padding-top: 0; }
   .v-test-grid { grid-template-columns: 1fr; }
   .v-test-offset { margin-top: 0; }
   .v-footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
