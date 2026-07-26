@@ -23,16 +23,6 @@ const kits = [
   },
 ];
 
-const circuit = [
-  { label: "Imóvel Valora", hi: true },
-  { label: "Experiência superior", hi: false },
-  { label: "Avaliações 4.9+", hi: false },
-  { label: "Melhor ranking Airbnb", hi: false },
-  { label: "Mais reservas", hi: false },
-  { label: "ADR maior", hi: false },
-  { label: "Mais retorno para você", hi: true },
-];
-
 export default function Transformation() {
   return (
     <section id="transformacao" className="v-section" style={{ background: "#F5EEE7" }}>
@@ -51,7 +41,7 @@ export default function Transformation() {
           </p>
         </div>
 
-        <div className="v-grid-3" style={{ marginBottom: 56 }} data-reveal data-reveal-stagger>
+        <div className="v-grid-3" data-reveal data-reveal-stagger>
           {kits.map(({ name, desc, img, alt }) => (
             <div key={name} className="v-kit-card">
               <div className="v-kit-media">
@@ -70,21 +60,6 @@ export default function Transformation() {
                 <p style={{ fontSize: 14, color: "#5F4B3D", lineHeight: 1.7 }}>{desc}</p>
               </div>
             </div>
-          ))}
-        </div>
-
-        <div className="v-circuit" data-reveal>
-          {circuit.map((step, i) => (
-            <span key={step.label} style={{ display: "inline-flex", alignItems: "baseline" }}>
-              <span className={`v-circuit-step${step.hi ? " highlight" : ""}`}>
-                {step.label}
-              </span>
-              {i < circuit.length - 1 && (
-                <span className="v-circuit-arrow" aria-hidden>
-                  →
-                </span>
-              )}
-            </span>
           ))}
         </div>
       </div>

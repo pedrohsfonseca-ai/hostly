@@ -874,34 +874,6 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
 }
-/* ─── Circuito — linha tipográfica editorial ─── */
-.v-circuit {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  padding: 36px 0 0;
-  border-top: 1px solid var(--v-border);
-  row-gap: 10px;
-}
-.v-circuit-step {
-  font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(17px, 1.6vw, 22px);
-  font-style: italic;
-  font-weight: 400;
-  color: var(--v-muted);
-  white-space: nowrap;
-}
-.v-circuit-step.highlight {
-  color: var(--v-beige-text);
-  font-weight: 600;
-}
-.v-circuit-arrow {
-  color: var(--v-beige);
-  padding: 0 16px;
-  font-size: 15px;
-  flex-shrink: 0;
-}
-
 /* ─── Kits com fotografia ─── */
 .v-kit-card {
   background: var(--v-surface);
