@@ -4,7 +4,12 @@ import Marquee from "@/components/marketing/sections/Marquee";
 import ProofBar from "@/components/marketing/sections/ProofBar";
 import Problem from "@/components/marketing/sections/Problem";
 import Transformation from "@/components/marketing/sections/Transformation";
-import HowItWorks from "@/components/marketing/sections/HowItWorks";
+// TEMPORÁRIO: três variantes da dobra — some quando uma for eleita
+import {
+  HowA,
+  HowB,
+  HowC,
+} from "@/components/marketing/sections/HowItWorksVariants";
 import Results from "@/components/marketing/sections/Results";
 import WhyValora from "@/components/marketing/sections/WhyValora";
 import ForWhom from "@/components/marketing/sections/ForWhom";
@@ -25,7 +30,9 @@ export default function LandingPage() {
         <ProofBar />
         <Problem />
         <Transformation />
-        <HowItWorks />
+        <HowA />
+        <HowB />
+        <HowC />
         <Results />
         <WhyValora />
         <ForWhom />

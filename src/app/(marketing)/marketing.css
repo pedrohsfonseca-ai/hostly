@@ -874,6 +874,200 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
 }
+/* ════════════════════════════════════════
+   TEMPORÁRIO — variantes da dobra "Como funciona"
+   ════════════════════════════════════════ */
+.v-variant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 6px 14px;
+  border: 1px dashed var(--v-beige-text);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-beige-text);
+}
+.v-variant-tag span {
+  font-weight: 700;
+  padding-right: 10px;
+  border-right: 1px solid var(--v-border);
+}
+
+/* ── A: linha do tempo horizontal ── */
+.v-tl {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 56px;
+  margin-top: 64px;
+}
+/* trilho que atravessa os nós */
+.v-tl::before {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: 21px;
+  right: 21px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--v-beige-text) 0%,
+    var(--v-beige) 50%,
+    var(--v-border) 100%
+  );
+}
+.v-tl-col {
+  position: relative;
+}
+.v-tl-node {
+  position: relative;
+  z-index: 1;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--v-brown);
+  color: var(--v-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 0 6px var(--v-cream);
+}
+.v-tl-title {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--v-text);
+  margin: 26px 0 10px;
+}
+.v-tl-desc {
+  font-size: 14px;
+  color: var(--v-body);
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+/* ── B: stepper editorial em linhas ── */
+.v-stepper {
+  margin-top: 56px;
+  border-top: 1px solid var(--v-border);
+}
+.v-stepper-row {
+  display: grid;
+  grid-template-columns: 132px 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+  padding: 44px 0;
+  border-bottom: 1px solid var(--v-border);
+  transition: background 0.3s var(--ease-out-quart);
+}
+.v-stepper-row:hover {
+  background: rgba(255, 253, 249, 0.6);
+}
+.v-stepper-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 82px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.82;
+  color: var(--v-beige);
+}
+.v-stepper-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--v-text);
+  margin-bottom: 12px;
+}
+.v-stepper-desc {
+  font-size: 14px;
+  color: var(--v-body);
+  line-height: 1.7;
+}
+.v-stepper-list {
+  padding-top: 4px;
+}
+
+/* ── C: escada com destino em terracota ── */
+.v-stair {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 64px;
+  align-items: start;
+}
+.v-stair-card {
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  border-radius: 18px;
+  padding: 32px 30px 34px;
+  box-shadow: 0 12px 32px rgba(69, 48, 33, 0.04);
+}
+/* degraus: cada card desce um pouco mais que o anterior */
+.v-stair-card:nth-child(2) { margin-top: 34px; }
+.v-stair-card:nth-child(3) { margin-top: 68px; }
+
+.v-stair-card--dest {
+  background: linear-gradient(158deg, #B8794E 0%, #A2673F 100%);
+  border-color: transparent;
+  box-shadow: 0 20px 48px rgba(69, 48, 33, 0.16);
+}
+.v-stair-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.v-stair-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--v-beige-text);
+}
+.v-stair-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--v-border);
+}
+.v-stair-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--v-text);
+  margin-bottom: 12px;
+}
+.v-stair-desc {
+  font-size: 14px;
+  color: var(--v-body);
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+/* inversão de cores no card de destino */
+.v-stair-card--dest .v-stair-num  { color: rgba(255, 253, 249, 0.9); }
+.v-stair-card--dest .v-stair-rule { background: rgba(255, 253, 249, 0.35); }
+.v-stair-card--dest .v-stair-title { color: var(--v-white); }
+.v-stair-card--dest .v-stair-desc  { color: rgba(255, 253, 249, 0.88); }
+.v-stair-card--dest .v-step-list li {
+  color: rgba(255, 253, 249, 0.88);
+  border-bottom-color: rgba(255, 253, 249, 0.22);
+}
+.v-stair-card--dest .v-step-list li::before { color: rgba(255, 253, 249, 0.75); }
+
+@media (max-width: 1024px) {
+  .v-tl { grid-template-columns: 1fr; gap: 40px; }
+  .v-tl::before { display: none; }
+  .v-stepper-row { grid-template-columns: 96px 1fr; row-gap: 24px; gap: 32px; }
+  .v-stepper-num { font-size: 62px; }
+  .v-stepper-list { grid-column: 2; }
+  .v-stair { grid-template-columns: 1fr; gap: 18px; }
+  .v-stair-card:nth-child(2),
+  .v-stair-card:nth-child(3) { margin-top: 0; }
+}
+
 /* ─── Kits com fotografia ─── */
 .v-kit-card {
   background: var(--v-surface);
