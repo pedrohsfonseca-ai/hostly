@@ -1,101 +1,96 @@
 import { Eyebrow, SectionHeading } from "../ui";
 
-const comparisons = [
+type Metric = {
+  label: string;
+  before: string;
+  after: string;
+  beforeN: number;
+  afterN: number;
+};
+
+const cases: {
+  tipo: string;
+  bairro: string;
+  uplift: string;
+  metrics: Metric[];
+}[] = [
   {
-    property: "Apartamento 2 quartos · Jardim Oceania",
-    before: { receita: "R$ 82.320", revpar: "R$ 226", ocup: "54%" },
-    after: { receita: "R$ 161.286", revpar: "R$ 442", ocup: "70%" },
-    uplift: "RevPAR +96%",
+    tipo: "Apartamento 2 quartos",
+    bairro: "Jardim Oceania",
+    uplift: "+96%",
+    metrics: [
+      { label: "Receita anual", before: "R$ 82.320", after: "R$ 161.286", beforeN: 82320, afterN: 161286 },
+      { label: "RevPAR", before: "R$ 226", after: "R$ 442", beforeN: 226, afterN: 442 },
+      { label: "Ocupação", before: "54%", after: "70%", beforeN: 54, afterN: 70 },
+    ],
   },
   {
-    property: "Studio 1 quarto · Manaíra",
-    before: { receita: "R$ 48.000", revpar: "R$ 128", ocup: "55%" },
-    after: { receita: "R$ 80.615", revpar: "R$ 215", ocup: "70%" },
-    uplift: "RevPAR +68%",
+    tipo: "Studio 1 quarto",
+    bairro: "Manaíra",
+    uplift: "+68%",
+    metrics: [
+      { label: "Receita anual", before: "R$ 48.000", after: "R$ 80.615", beforeN: 48000, afterN: 80615 },
+      { label: "RevPAR", before: "R$ 128", after: "R$ 215", beforeN: 128, afterN: 215 },
+      { label: "Ocupação", before: "55%", after: "70%", beforeN: 55, afterN: 70 },
+    ],
   },
   {
-    property: "Casa 4 quartos com piscina · Bessa",
-    before: { receita: "R$ 111.200", revpar: "R$ 305", ocup: "38%" },
-    after: { receita: "R$ 278.755", revpar: "R$ 763", ocup: "57%" },
-    uplift: "RevPAR +150%",
+    tipo: "Casa 4 quartos com piscina",
+    bairro: "Bessa",
+    uplift: "+150%",
+    metrics: [
+      { label: "Receita anual", before: "R$ 111.200", after: "R$ 278.755", beforeN: 111200, afterN: 278755 },
+      { label: "RevPAR", before: "R$ 305", after: "R$ 763", beforeN: 305, afterN: 763 },
+      { label: "Ocupação", before: "38%", after: "57%", beforeN: 38, afterN: 57 },
+    ],
   },
 ];
 
-function MetricRows({
-  data,
-  gold = false,
-}: {
-  data: { receita: string; revpar: string; ocup: string };
-  gold?: boolean;
-}) {
-  const rows = [
-    ["Receita Anual", data.receita],
-    ["RevPAR", data.revpar],
-    ["Ocupação", data.ocup],
-  ];
-  return (
-    <>
-      {rows.map(([label, val]) => (
-        <div key={label} className="v-comp-row">
-          <p className="v-comp-row-label">{label}</p>
-          <p className={`v-serif v-comp-row-val${gold ? " v-comp-row-val--gold" : ""}`}>
-            {val}
-          </p>
-        </div>
-      ))}
-    </>
-  );
-}
+/** Quanto da barra final o cenário "antes" já ocupava. */
+const pct = (m: Metric) => Math.round((m.beforeN / m.afterN) * 100);
 
 export default function Results() {
   return (
     <section id="results" className="v-section" style={{ background: "#F5EEE7" }}>
       <div className="v-container">
-        <div className="v-results-header">
-          <div>
-            <Eyebrow>Resultados</Eyebrow>
-            <SectionHeading style={{ maxWidth: 400, marginTop: 16 }}>
-              Antes e depois.
-              <br />
-              <em>Dados reais.</em>
-            </SectionHeading>
-          </div>
-          <p className="v-results-caveat">
-            Simulações baseadas em dados de mercado AirDNA/Airbtics 2026 para
-            João Pessoa. Resultados individuais variam.
-          </p>
-        </div>
+        <Eyebrow>Resultados</Eyebrow>
+        <SectionHeading style={{ maxWidth: 460, marginTop: 16 }}>
+          Antes e depois.
+          <br />
+          <em>Dados reais.</em>
+        </SectionHeading>
 
-        <div className="v-grid-3" data-reveal data-reveal-stagger>
-          {comparisons.map((comp) => (
-            <div key={comp.property} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <p
-                style={{
-                  fontSize: 9,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "#7A6A5D",
-                  paddingBottom: 10,
-                  borderBottom: "1px solid #E8D8CB",
-                  marginBottom: 2,
-                }}
-              >
-                {comp.property}
-              </p>
+        <div className="v-res-grid" data-reveal data-reveal-stagger>
+          {cases.map((c) => (
+            <article key={c.bairro} className="v-res-card">
+              <header className="v-res-head">
+                <div>
+                  <h3 className="v-res-tipo">{c.tipo}</h3>
+                  <p className="v-res-bairro">{c.bairro}</p>
+                </div>
+                <span className="v-res-chip">RevPAR {c.uplift}</span>
+              </header>
 
-              <div className="v-comp-before">
-                <p className="v-comp-tag v-comp-tag--before">Antes — gestão estática</p>
-                <MetricRows data={comp.before} />
-              </div>
-
-              <div className="v-comp-after">
-                <p className="v-comp-tag v-comp-tag--after">Depois — Valora</p>
-                <MetricRows data={comp.after} gold />
-                <span className="v-uplift">{comp.uplift}</span>
-              </div>
-            </div>
+              {c.metrics.map((m) => (
+                <div key={m.label} className="v-ext-row">
+                  <div className="v-ext-top">
+                    <span className="v-ext-label">{m.label}</span>
+                    <span className="v-ext-after">{m.after}</span>
+                  </div>
+                  <div className="v-ext-track">
+                    <div className="v-ext-fill" style={{ width: `${pct(m)}%` }} />
+                  </div>
+                  <span className="v-ext-before">antes {m.before}</span>
+                </div>
+              ))}
+            </article>
           ))}
         </div>
+
+        <p className="v-res-nota">
+          Simulações baseadas em dados de mercado AirDNA/Airbtics 2026 para
+          João Pessoa. Resultados individuais variam.
+        </p>
       </div>
     </section>
   );
