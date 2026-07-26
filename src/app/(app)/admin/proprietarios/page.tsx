@@ -552,7 +552,7 @@ export default function ProprietariosPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader breadcrumb="Gestão" title="Proprietários" description="Painel de performance e repasses" />
         <div className="flex-1 flex items-center justify-center">
           <PageLoader />
@@ -562,7 +562,7 @@ export default function ProprietariosPage() {
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         breadcrumb="Gestão"
         title="Proprietários"
@@ -582,7 +582,7 @@ export default function ProprietariosPage() {
         editing={editing}
       />
 
-      <main className="flex-1 overflow-auto p-6 space-y-6">
+      <main className="min-h-0 flex-1 overflow-auto p-6 space-y-6">
 
         {proprietarios.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">

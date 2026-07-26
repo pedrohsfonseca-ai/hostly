@@ -142,7 +142,7 @@ function ProximasTarefasWidget({ tarefas, onVerTodas }: { tarefas: TarefaRow[]; 
           </button>
         </div>
       </CardHeader>
-      <CardContent className="px-3 pb-4 flex-1 overflow-auto space-y-3">
+      <CardContent className="px-3 pb-4 min-h-0 flex-1 overflow-auto space-y-3">
         {dias.map((dia) => {
           const tarefasDia = tarefas.filter((t) => t.data === dia);
           if (tarefasDia.length === 0) return null;
@@ -263,7 +263,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         breadcrumb="Operação"
         title="Dashboard"
@@ -271,7 +271,7 @@ export default function AdminDashboard() {
         actions={<NovaReservaDialog imoveis={imoveis} onSuccess={loadData} />}
       />
 
-      <main className="flex-1 overflow-auto p-6 space-y-5">
+      <main className="min-h-0 flex-1 overflow-auto p-6 space-y-5">
 
         {/* ── Números do mês ──────────────────────────────────
             Eram quatro cards clonados com ícone no canto. Dois deles
@@ -326,7 +326,7 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
           <div className="lg:col-span-3 flex flex-col gap-4 h-full">
             {/* Faturamento chart */}
-            <Card className="border-border shadow-none flex flex-col flex-1">
+            <Card className="border-border shadow-none flex min-h-0 flex-1 flex-col">
               <CardHeader className="pb-0 px-5 pt-5 shrink-0">
                 <div className="flex items-center justify-between">
                   <div>

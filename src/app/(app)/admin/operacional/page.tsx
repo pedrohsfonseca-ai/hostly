@@ -507,14 +507,14 @@ export default function OperacionalPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-full">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         title="Operacional"
         description="Reservas, imóveis e proprietários"
         breadcrumb="Operação"
       />
 
-      <div className="flex-1 p-6">
+      <main className="min-h-0 flex-1 overflow-auto p-6">
         {/* ── Tabs ── */}
         <div className="flex items-center gap-1 border-b border-border mb-5">
           {(["reservas", "imoveis", "proprietarios"] as const).map((t) => (
@@ -701,7 +701,7 @@ export default function OperacionalPage() {
             )}
           </div>
         )}
-      </div>
+      </main>
 
       {/* ─── DRAWER RESERVA ─── */}
       {selectedReservaId && selectedReserva && (

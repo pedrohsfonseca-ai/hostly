@@ -623,14 +623,14 @@ export default function ConfiguracoesPage() {
   const ativas = templates.filter((t) => t.ativo).length;
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         breadcrumb="Sistema"
         title="Configurações"
         description="Gerencie as configurações operacionais da plataforma"
       />
 
-      <main className="flex-1 overflow-auto p-6 space-y-5 max-w-3xl">
+      <main className="min-h-0 flex-1 overflow-auto p-6 space-y-5 max-w-3xl">
 
         {/* Gestão de Admins */}
         {currentAdmin && <AdminsCard currentAdminId={currentAdmin.id} />}

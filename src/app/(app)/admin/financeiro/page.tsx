@@ -267,7 +267,7 @@ export default function FinanceiroPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader breadcrumb="Gestão" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
         <main className="flex-1 flex items-center justify-center">
           <PageLoader />
@@ -278,7 +278,7 @@ export default function FinanceiroPage() {
 
   if (error) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader breadcrumb="Gestão" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
         <main className="flex-1 flex items-center justify-center">
           <div className="text-center space-y-2">
@@ -292,14 +292,14 @@ export default function FinanceiroPage() {
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         breadcrumb="Gestão"
         title="Financeiro & Analytics"
         description="Métricas de performance, despesas e previsão de receita"
       />
 
-      <main className="flex-1 overflow-auto p-6 space-y-5">
+      <main className="min-h-0 flex-1 overflow-auto p-6 space-y-5">
 
         {/* ── Tab bar ── */}
         <div className="flex items-center gap-1 border-b border-border mb-2">

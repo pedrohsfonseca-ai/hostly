@@ -916,7 +916,7 @@ export default function ReservasPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader breadcrumb="Operação" title="Reservas" description="Gestão e acompanhamento de todas as reservas" />
         <PageLoader />
       </div>
@@ -925,7 +925,7 @@ export default function ReservasPage() {
 
   if (error) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader breadcrumb="Operação" title="Reservas" description="Gestão e acompanhamento de todas as reservas" />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center space-y-2">
@@ -938,7 +938,7 @@ export default function ReservasPage() {
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         breadcrumb="Operação"
         title="Reservas"
@@ -948,7 +948,7 @@ export default function ReservasPage() {
 
       {selected && <ReservaDetail reserva={selected} imovelData={selectedImovel} imoveis={imoveis} onClose={() => setSelected(null)} onUpdate={loadData} />}
 
-      <main className="flex-1 overflow-auto p-6 space-y-4">
+      <main className="min-h-0 flex-1 overflow-auto p-6 space-y-4">
         {/* Summary bar */}
         <div className="rounded-lg border border-border bg-card px-6 py-5">
           <StatGrid cols={4}>

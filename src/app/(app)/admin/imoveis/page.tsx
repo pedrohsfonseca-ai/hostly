@@ -961,7 +961,7 @@ export default function ImoveisPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader
           breadcrumb="Gestão"
           title="Portfólio de Imóveis"
@@ -976,7 +976,7 @@ export default function ImoveisPage() {
 
   if (error) {
     return (
-      <div className="flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <PageHeader
           breadcrumb="Gestão"
           title="Portfólio de Imóveis"
@@ -994,7 +994,7 @@ export default function ImoveisPage() {
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         breadcrumb="Gestão"
         title="Portfólio de Imóveis"
@@ -1002,7 +1002,7 @@ export default function ImoveisPage() {
         actions={<AdicionarImovelDialog proprietarios={proprietarios} onSuccess={load} />}
       />
 
-      <main className="flex-1 overflow-auto p-6 space-y-5">
+      <main className="min-h-0 flex-1 overflow-auto p-6 space-y-5">
         <SummaryBar metricsMap={metricsMap} count={imoveis.length} />
 
         {/* Filters bar */}

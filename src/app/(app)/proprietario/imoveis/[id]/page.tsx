@@ -298,7 +298,7 @@ export default function ImovelDetailPage() {
 
   /* ─── Render ──────────────────────────────────────────────── */
   return (
-    <div className="flex flex-col flex-1 overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
 
       {/* ── Ficha do ativo ──────────────────────────────────────
           Era uma pilha de cards sobre o imóvel, aberta por um hero com
