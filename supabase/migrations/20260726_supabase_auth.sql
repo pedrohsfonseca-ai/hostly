@@ -53,7 +53,46 @@ AS $$
   SELECT EXISTS (SELECT 1 FROM admins WHERE user_id = auth.uid());
 $$;
 
--- ── 3. Senha antiga ───────────────────────────────────────────────────
+-- ── 3. Ligação automática auth.users → perfil ─────────────────────────
+-- Sem isto, cada utilizador criado (painel do Supabase, convite ou API)
+-- teria de ser ligado à mão. Com o trigger, criar o utilizador basta.
+CREATE OR REPLACE FUNCTION public.ligar_utilizador_ao_perfil()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE admins
+     SET user_id = NEW.id
+   WHERE lower(email) = lower(NEW.email) AND user_id IS NULL;
+
+  -- Só tenta proprietários se não era admin — uma pessoa não é as duas.
+  IF NOT FOUND THEN
+    UPDATE proprietarios
+       SET user_id = NEW.id
+     WHERE lower(email) = lower(NEW.email) AND user_id IS NULL;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ligar_utilizador_ao_perfil ON auth.users;
+CREATE TRIGGER trg_ligar_utilizador_ao_perfil
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.ligar_utilizador_ao_perfil();
+
+-- ── 4. Fechar as funções ao papel `anon` ──────────────────────────────
+-- Nenhuma precisa de estar aberta a visitantes: `e_admin` só corre dentro
+-- de políticas de RLS, e `papel_do_utilizador` só é chamada depois de haver
+-- sessão.
+REVOKE EXECUTE ON FUNCTION public.e_admin()                 FROM anon, public;
+REVOKE EXECUTE ON FUNCTION public.papel_do_utilizador(uuid) FROM anon, public;
+GRANT  EXECUTE ON FUNCTION public.e_admin()                 TO authenticated;
+GRANT  EXECUTE ON FUNCTION public.papel_do_utilizador(uuid) TO authenticated;
+
+-- ── 5. Senha antiga ───────────────────────────────────────────────────
 -- A coluna `senha` fica para trás. NÃO é removida aqui de propósito: só
 -- depois de confirmar que todos os utilizadores entram pelo Supabase Auth.
 -- Para remover, quando for seguro:

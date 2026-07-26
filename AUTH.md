@@ -2,19 +2,27 @@
 
 Substitui o login caseiro que comparava hashes bcrypt em código nosso.
 
+## Estado
+
+| Passo | |
+|---|---|
+| 1. Migração SQL | **✅ aplicada** no projeto `seayqrhjdfvvlezhbqzo` |
+| 2. Trigger de ligação automática | **✅ aplicado e testado** |
+| 3. service_role no `.env.local` | ⬜ falta você |
+| 4. SMTP + Redirect URLs | ⬜ falta você (só no painel) |
+| 5. Criar os 4 utilizadores | ⬜ depende do 3 ou 4 |
+| 6. Políticas de RLS | ⬜ depois do 5 — ver no fim |
+
 ## Passos para ativar (nesta ordem)
 
-### 1. Aplicar a migração SQL
+### 1. Migração SQL — FEITO
 
-No Supabase → **SQL Editor**, cole e execute:
+Já aplicada. Adicionou `user_id` em `admins` e `proprietarios`, as funções
+`papel_do_utilizador()` e `e_admin()`, e um **trigger em `auth.users`** que
+liga cada novo utilizador ao perfil correspondente pelo email — testado com
+um utilizador temporário, que foi removido.
 
-```
-supabase/migrations/20260726_supabase_auth.sql
-```
-
-Adiciona `user_id` em `admins` e `proprietarios`, e as funções
-`papel_do_utilizador()` e `e_admin()` (esta última já preparada para as
-políticas de RLS).
+Na prática: **basta criar o utilizador; a ligação acontece sozinha.**
 
 ### 2. Adicionar a service_role ao `.env.local`
 
@@ -40,15 +48,22 @@ Configure também **Authentication → URL Configuration**:
 
 Sem isso, os links de convite e de recuperação não voltam para a aplicação.
 
-### 4. Migrar os utilizadores existentes
+### 4. Criar os 4 utilizadores
+
+Duas formas — escolha uma.
+
+**a) Pelo painel do Supabase** (não precisa da service_role)
+Authentication → Users → *Add user* → *Send invite*, para cada um dos 4
+emails de `admins` e `proprietarios`. O trigger liga sozinho.
+
+**b) Pelo script** (precisa do passo 2)
 
 ```bash
 node scripts/migrar-para-supabase-auth.mjs --dry-run   # confere o plano
 node scripts/migrar-para-supabase-auth.mjs             # executa
 ```
 
-Cria os 2 admins e 2 proprietários em `auth.users`, liga cada linha por
-`user_id` e envia a cada um um convite para **criar a própria senha**.
+Nos dois casos cada pessoa recebe um convite para **criar a própria senha**.
 
 As senhas antigas não vêm junto: os hashes do sistema anterior não são
 reaproveitáveis aqui, e os dos proprietários estavam em texto puro.
