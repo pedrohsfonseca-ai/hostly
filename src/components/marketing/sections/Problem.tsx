@@ -19,9 +19,9 @@ const problems = [
 ];
 
 const bars = [
-  { label: "Gestão estática", val: "R$ 6,8k", height: 72, active: false },
-  { label: "Sazonal manual", val: "R$ 10,4k", height: 110, active: false },
-  { label: "Valora", val: "R$ 13,4k", height: 155, active: true },
+  { label: "Gestão estática", val: "R$ 6.800", pct: 50.7, tone: "base" },
+  { label: "Sazonal manual", val: "R$ 10.400", pct: 77.6, tone: "mid" },
+  { label: "Com a Valora", val: "R$ 13.400", pct: 100, tone: "top" },
 ];
 
 export default function Problem() {
@@ -34,54 +34,73 @@ export default function Problem() {
       <div className="v-container">
         <Eyebrow>O que você está deixando na mesa</Eyebrow>
         <GoldLine />
-        <SectionHeading style={{ maxWidth: 680 }}>
+        <SectionHeading style={{ maxWidth: 720 }}>
           Imóveis de temporada sem gestão profissional perdem dinheiro todo mês.
         </SectionHeading>
 
-        <div className="v-problem-grid" style={{ marginTop: 56 }}>
-          <div data-reveal data-reveal-stagger>
-            {problems.map(({ num, title, text }) => (
-              <div key={title} className="v-problem-item">
-                <span className="v-serif v-lead-num" aria-hidden>
-                  {num}
+        <div className="v-prob-grid">
+          <ol className="v-prob-list" data-reveal data-reveal-stagger>
+            {problems.map((p) => (
+              <li key={p.num} className="v-prob-item">
+                <span className="v-serif v-prob-num" aria-hidden>
+                  {p.num}
                 </span>
                 <div>
-                  <p className="v-problem-title">{title}</p>
-                  <p className="v-problem-text">{text}</p>
+                  <h3 className="v-prob-title">{p.title}</h3>
+                  <p className="v-prob-text">{p.text}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
 
-          <div className="v-card" style={{ padding: 32 }} data-reveal>
-            <Eyebrow>Receita mensal ilustrativa — apto 2Q Jardim Oceania</Eyebrow>
-            <div className="v-bar-chart" style={{ marginTop: 28, marginBottom: 16 }}>
-              {bars.map((bar) => (
-                <div key={bar.label} className="v-bar-wrap">
-                  <span
-                    className="v-serif"
-                    style={{
-                      fontSize: bar.active ? 26 : 19,
-                      fontWeight: 500,
-                      color: bar.active ? "#B8794E" : "#5F4B3D",
-                      lineHeight: 1,
-                    }}
-                  >
-                    {bar.val}
-                  </span>
-                  <div className="v-bar" style={{ height: bar.height }}>
-                    <div className={`v-bar-fill${bar.active ? " active" : ""}`} />
+          <div className="v-chart" data-reveal>
+            <p className="v-chart-title">
+              Receita mensal — apto 2Q, Jardim Oceania
+            </p>
+
+            <div className="v-gap-chart">
+              <div className="v-gap-baseline" style={{ left: "50.7%" }} aria-hidden>
+                <span>base</span>
+              </div>
+
+              {bars.map((b) => (
+                <div key={b.label} className="v-gap-row">
+                  <span className="v-gap-label">{b.label}</span>
+                  <div className="v-gap-track">
+                    <div
+                      className={`v-gap-bar v-gap-bar--${b.tone}`}
+                      style={{ width: `${b.pct}%` }}
+                    />
                   </div>
-                  <span
-                    className="v-bar-label"
-                    style={bar.active ? { color: "#B8794E", fontWeight: 700 } : undefined}
-                  >
-                    {bar.label}
-                  </span>
+                  <span className="v-gap-val">{b.val}</span>
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 9, color: "#7A6A5D", letterSpacing: "0.04em" }}>
+
+            <div className="v-gap-delta">
+              <div>
+                <p
+                  className="v-gap-delta-num"
+                  data-countup="6600"
+                  data-prefix="+R$ "
+                >
+                  +R$ 6.600
+                </p>
+                <p className="v-gap-delta-label">por mês vs gestão estática</p>
+              </div>
+              <div className="v-gap-delta-year">
+                <p
+                  className="v-gap-delta-num v-gap-delta-num--sm"
+                  data-countup="79200"
+                  data-prefix="R$ "
+                >
+                  R$ 79.200
+                </p>
+                <p className="v-gap-delta-label">ao ano</p>
+              </div>
+            </div>
+
+            <p className="v-chart-note">
               Médias anuais baseadas em dados AirDNA/Airbtics 2026.
             </p>
           </div>
