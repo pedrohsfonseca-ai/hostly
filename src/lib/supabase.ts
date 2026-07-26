@@ -1,9 +1,17 @@
-import { createClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@supabase/ssr'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co'
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co'
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+/**
+ * Cliente de browser.
+ *
+ * `createBrowserClient` do @supabase/ssr guarda a sessão em COOKIE, não em
+ * localStorage — é o que permite o middleware e as rotas de servidor lerem
+ * a mesma sessão. Trocar isto por `createClient` volta a isolar a sessão no
+ * browser e o middleware deixa de ver o utilizador.
+ */
+export const supabase = createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 // Types
 export type Proprietario = {

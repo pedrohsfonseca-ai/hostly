@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { ValoraLogo } from "@/components/brand/valora-logo";
@@ -18,6 +19,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Lido do window em vez de useSearchParams: este último obriga a envolver
+  // a página inteira num <Suspense>, e o aviso é acessório.
+  const [redefinida, setRedefinida] = useState(false);
+  useEffect(() => {
+    setRedefinida(new URLSearchParams(window.location.search).get("redefinida") === "1");
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -122,6 +129,12 @@ export default function LoginPage() {
               />
             </Field>
 
+            {redefinida && !error && (
+              <p className="text-sm font-medium text-success">
+                Senha alterada. Entre com a nova senha.
+              </p>
+            )}
+
             {error && (
               <p role="alert" className="text-sm font-medium text-danger">
                 {error}
@@ -143,12 +156,17 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-8 text-sm text-muted-foreground">
-            Sem acesso?{" "}
-            <span className="font-medium text-brand-accent">
-              Fale com a sua gestora.
-            </span>
-          </p>
+          <div className="mt-8 flex flex-col gap-2">
+            <Link
+              href="/esqueci-senha"
+              className="text-sm font-medium text-brand-accent hover:text-brand-accent-hover"
+            >
+              Esqueci minha senha
+            </Link>
+            <p className="text-sm text-muted-foreground">
+              Ainda sem acesso? Fale com a sua gestora.
+            </p>
+          </div>
         </div>
       </main>
     </div>

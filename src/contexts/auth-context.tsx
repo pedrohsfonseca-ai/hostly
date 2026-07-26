@@ -2,20 +2,28 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { type ProprietarioRow } from "@/lib/queries";
+
+import { supabase } from "@/lib/supabase";
+import { fetchProprietarioByUserId, type ProprietarioRow } from "@/lib/queries";
+
+/**
+ * Sessão do proprietário — Supabase Auth.
+ *
+ * Antes: o perfil inteiro era guardado em localStorage com um carimbo de
+ * validade de 7 dias, e a "sessão" era esse objeto. Quem escrevesse a chave
+ * certa no localStorage entrava. Agora a sessão é um JWT gerido pelo
+ * Supabase, guardado em cookie e verificado pelo proxy antes de a página
+ * sequer renderizar.
+ */
 
 interface AuthContextType {
   currentOwner: ProprietarioRow | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
-
-const STORAGE_KEY   = "hostly_owner_id";
-const EXPIRY_KEY    = "hostly_owner_expiry";
-const SESSION_MS    = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentOwner, setCurrentOwner] = useState<ProprietarioRow | null>(null);
@@ -23,53 +31,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const storedData = localStorage.getItem(STORAGE_KEY);
-    const expiry     = localStorage.getItem(EXPIRY_KEY);
-    const valid      = storedData && expiry && Date.now() < parseInt(expiry, 10);
-    if (valid) {
-      try {
-        const parsed: ProprietarioRow = JSON.parse(storedData!);
-        if (parsed?.id) setCurrentOwner(parsed);
-      } catch {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(EXPIRY_KEY);
+    let ativo = true;
+
+    async function carregarPerfil(userId: string | undefined) {
+      if (!userId) {
+        if (ativo) setCurrentOwner(null);
+        return;
       }
-    } else {
-      // Sessão expirada ou inexistente — limpa silenciosamente
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(EXPIRY_KEY);
+      const perfil = await fetchProprietarioByUserId(userId);
+      if (ativo) setCurrentOwner(perfil);
     }
-    setIsLoading(false);
+
+    supabase.auth
+      .getUser()
+      .then(({ data }) => carregarPerfil(data.user?.id))
+      .finally(() => {
+        if (ativo) setIsLoading(false);
+      });
+
+    // Mantém o perfil em dia com refresh de token, logout noutra aba, etc.
+    const { data: sub } = supabase.auth.onAuthStateChange((_evento, sessao) => {
+      carregarPerfil(sessao?.user?.id);
+    });
+
+    return () => {
+      ativo = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
-    // Credenciais verificadas no servidor — o hash nunca chega ao browser.
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+  const login = useCallback(async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
     });
-    if (!res.ok) {
-      // 409 = conta existe mas a senha nunca foi configurada. Propaga a
-      // mensagem em vez de devolver o genérico "email ou senha incorretos".
-      if (res.status === 409) {
-        const { error } = await res.json().catch(() => ({ error: "" }));
-        throw new Error(error || "Senha não configurada para esta conta.");
-      }
-      return false;
+    if (error || !data.user) return false;
+
+    const perfil = await fetchProprietarioByUserId(data.user.id);
+    if (!perfil) {
+      // Autenticou, mas não há proprietário ligado a este utilizador —
+      // provavelmente é um admin a usar a porta errada.
+      await supabase.auth.signOut();
+      throw new Error("Esta conta não é de proprietário. Use o painel da gestora.");
     }
-    const { owner } = (await res.json()) as { owner: ProprietarioRow };
-    if (!owner) return false;
-    setCurrentOwner(owner);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(owner));
-    localStorage.setItem(EXPIRY_KEY, String(Date.now() + SESSION_MS));
+    setCurrentOwner(perfil);
     return true;
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
     setCurrentOwner(null);
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(EXPIRY_KEY);
     router.push("/login");
   }, [router]);
 

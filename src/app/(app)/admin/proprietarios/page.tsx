@@ -16,7 +16,7 @@ import {
 import {
   fetchProprietarios, fetchImoveis, fetchRepassesMensais, fetchReservas,
   fetchDocumentos, fetchDespesasByImoveis, insertDocumento, deleteDocumento,
-  createProprietario, updateProprietario, updateProprietarioSenha,
+  createProprietario, updateProprietario,
   fetchProprietarioTarefaTemplates, insertTarefa,
   getLastNMonths, today,
   type ProprietarioRow, type ReservaRow, type RepasseRow, type ImoveiRow,
@@ -173,11 +173,10 @@ interface PropForm {
   telefone: string;
   taxa_gestora: string;
   conta_bancaria: string;
-  senha: string;
 }
 
 const EMPTY_FORM: PropForm = {
-  nome: "", email: "", telefone: "", taxa_gestora: "20", conta_bancaria: "", senha: "",
+  nome: "", email: "", telefone: "", taxa_gestora: "20", conta_bancaria: "",
 };
 
 function ProprietarioModal({
@@ -192,6 +191,33 @@ function ProprietarioModal({
   const [form, setForm] = useState<PropForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [convidando, setConvidando] = useState(false);
+  const [convite, setConvite] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+
+  async function enviarConvite() {
+    if (!editing) return;
+    setConvidando(true);
+    setConvite(null);
+    try {
+      const res = await fetch("/api/admin/convidar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proprietarioId: editing.id, email: form.email.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Falha ao enviar convite.");
+      setConvite({
+        tipo: "ok",
+        texto: json.reenviado
+          ? "Já existia conta — enviámos um link para redefinir a senha."
+          : "Convite enviado. O proprietário recebe um email para criar a senha.",
+      });
+    } catch (err) {
+      setConvite({ tipo: "erro", texto: err instanceof Error ? err.message : "Falha ao enviar convite." });
+    } finally {
+      setConvidando(false);
+    }
+  }
 
   useEffect(() => {
     if (editing) {
@@ -201,12 +227,12 @@ function ProprietarioModal({
         telefone: editing.telefone ?? "",
         taxa_gestora: String(editing.taxaGestora),
         conta_bancaria: editing.contaBancaria ?? "",
-        senha: "",
       });
     } else {
       setForm(EMPTY_FORM);
     }
     setError("");
+    setConvite(null);
   }, [editing, open]);
 
   if (!open) return null;
@@ -223,10 +249,6 @@ function ProprietarioModal({
       setError("Taxa gestora deve ser entre 0 e 100.");
       return;
     }
-    if (form.senha.trim() && form.senha.trim().length < 8) {
-      setError("A senha deve ter pelo menos 8 caracteres.");
-      return;
-    }
     setSaving(true);
     try {
       const payload = {
@@ -238,11 +260,8 @@ function ProprietarioModal({
       };
       if (editing) {
         await updateProprietario(editing.id, payload);
-        if (form.senha.trim()) {
-          await updateProprietarioSenha(editing.id, form.senha);
-        }
       } else {
-        const newId = await createProprietario({ ...payload, senha: form.senha || undefined });
+        const newId = await createProprietario(payload);
         // Apply onboarding templates for new owner
         const templates = await fetchProprietarioTarefaTemplates();
         const activeTemplates = templates.filter((t) => t.ativo);
@@ -349,26 +368,40 @@ function ProprietarioModal({
             </div>
           </div>
 
-          {/* Acesso ao painel — não existia. Sem este campo, a única forma
-              de dar senha a um proprietário era editar a tabela no Supabase
-              à mão, e escrever texto puro ali quebra o login em silêncio. */}
+          {/* Acesso ao painel.
+              A gestora NÃO define a senha: envia um convite e o proprietário
+              cria a dele. Uma senha inventada aqui teria de viajar por
+              WhatsApp para chegar ao dono — deixando de ser secreta. */}
           <div className="rounded-lg border border-border bg-muted/30 p-4">
-            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-              {editing ? "Definir nova senha" : "Senha de acesso"}
-            </label>
-            <input
-              type="password"
-              value={form.senha}
-              onChange={(e) => setForm((f) => ({ ...f, senha: e.target.value }))}
-              placeholder={editing ? "Deixe vazio para manter a atual" : "Mínimo 8 caracteres"}
-              autoComplete="new-password"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {editing
-                ? "Só é gravada se preencher. A senha é hasheada — nunca fica legível na base."
-                : "O proprietário usa este email e senha para entrar em /login."}
-            </p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Acesso ao painel</p>
+            {editing ? (
+              <>
+                <p className="text-[13px] text-foreground">
+                  Envie um convite para {form.email || "este proprietário"} criar a própria senha.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2.5"
+                  disabled={convidando}
+                  onClick={enviarConvite}
+                >
+                  {convidando ? "Enviando…" : "Enviar convite de acesso"}
+                </Button>
+                {convite && (
+                  <p className={cn("mt-2 text-xs font-medium",
+                    convite.tipo === "erro" ? "text-danger" : "text-success")}>
+                    {convite.texto}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-[13px] text-muted-foreground">
+                Depois de salvar, você poderá enviar o convite de acesso — o
+                proprietário define a própria senha por email.
+              </p>
+            )}
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}

@@ -8,6 +8,7 @@ import {
   ChartBar,
   FileText,
   FileBarChart,
+  UserCog,
   LogOut,
   ChevronDown,
 } from "lucide-react";
@@ -133,7 +134,14 @@ export function OwnerSidebar() {
           </DropdownMenuTrigger>
           {/* Sem selector de tema: o painel do proprietário é light-only
               por decisão de produto (ver .force-light em globals.css). */}
-          <DropdownMenuContent align="end" side="top" className="w-48">
+          <DropdownMenuContent align="end" side="top" className="w-52">
+            <DropdownMenuItem
+              className="gap-2"
+              render={<Link href="/proprietario/conta" />}
+            >
+              <UserCog className="h-3.5 w-3.5" />
+              Minha conta
+            </DropdownMenuItem>
             <DropdownMenuItem
               className="gap-2 text-destructive focus:text-destructive"
               onClick={logout}

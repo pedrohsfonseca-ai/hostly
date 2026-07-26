@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { ValoraLogo } from "@/components/brand/valora-logo";
@@ -98,9 +99,17 @@ export default function AdminLoginPage() {
           </Button>
         </form>
 
-        <p className="mt-7 text-xs text-muted-foreground">
-          Acesso restrito à equipa da gestora.
-        </p>
+        <div className="mt-7 flex flex-col gap-1.5">
+          <Link
+            href="/esqueci-senha"
+            className="text-sm font-medium text-brand-accent hover:text-brand-accent-hover"
+          >
+            Esqueci minha senha
+          </Link>
+          <p className="text-xs text-muted-foreground">
+            Acesso restrito à equipa da gestora.
+          </p>
+        </div>
       </div>
     </div>
   );

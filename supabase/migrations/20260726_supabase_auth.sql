@@ -1,0 +1,70 @@
+-- ═══════════════════════════════════════════════════════════════════════
+-- Migração para Supabase Auth
+--
+-- Antes: `admins.senha` e `proprietarios.senha` guardavam hashes bcrypt
+-- comparados por código nosso. Não havia token, sessão real, nem qualquer
+-- forma de recuperar a senha — e o login de admin baixava os hashes para o
+-- browser com a chave pública.
+--
+-- Depois: as credenciais vivem em `auth.users` (Supabase Auth). As tabelas
+-- de domínio continuam a existir, porque guardam dados de negócio e são
+-- alvo de várias foreign keys; passam a apontar para o utilizador por
+-- `user_id`.
+--
+-- Aplicar no SQL Editor do Supabase. É idempotente.
+-- ═══════════════════════════════════════════════════════════════════════
+
+-- ── 1. Ligação com auth.users ─────────────────────────────────────────
+ALTER TABLE admins
+  ADD COLUMN IF NOT EXISTS user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE;
+
+ALTER TABLE proprietarios
+  ADD COLUMN IF NOT EXISTS user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_admins_user_id        ON admins(user_id);
+CREATE INDEX IF NOT EXISTS idx_proprietarios_user_id ON proprietarios(user_id);
+
+-- ── 2. Papel do utilizador ────────────────────────────────────────────
+-- O papel é derivado de qual tabela contém o user_id — sem custom claims,
+-- sem duplicar estado. SECURITY DEFINER para poder ser chamada de dentro
+-- de políticas de RLS sem recursão.
+CREATE OR REPLACE FUNCTION public.papel_do_utilizador(uid UUID)
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM admins        WHERE user_id = uid) THEN 'admin'
+    WHEN EXISTS (SELECT 1 FROM proprietarios WHERE user_id = uid) THEN 'proprietario'
+    ELSE NULL
+  END;
+$$;
+
+-- Conveniência para políticas de RLS: o utilizador autenticado é admin?
+CREATE OR REPLACE FUNCTION public.e_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (SELECT 1 FROM admins WHERE user_id = auth.uid());
+$$;
+
+-- ── 3. Senha antiga ───────────────────────────────────────────────────
+-- A coluna `senha` fica para trás. NÃO é removida aqui de propósito: só
+-- depois de confirmar que todos os utilizadores entram pelo Supabase Auth.
+-- Para remover, quando for seguro:
+--
+--   ALTER TABLE admins        DROP COLUMN senha;
+--   ALTER TABLE proprietarios DROP COLUMN senha;
+--
+-- Enquanto existir, ela é lixo sensível — em `proprietarios` está em texto
+-- puro. Remova assim que a migração estiver validada.
+
+COMMENT ON COLUMN admins.senha IS
+  'OBSOLETO — substituído por auth.users. Remover após validar a migração.';
+COMMENT ON COLUMN proprietarios.senha IS
+  'OBSOLETO — continha texto puro. Remover após validar a migração.';

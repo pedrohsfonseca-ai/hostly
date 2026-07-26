@@ -1,14 +1,6 @@
 import { supabase } from './supabase'
-import bcrypt from 'bcryptjs'
 import { isDemoMode, makeDemoReservas, makeDemoDespesas } from './demo-data'
 
-/** A conta existe, mas a senha gravada não é um hash bcrypt. */
-export class SenhaNaoConfiguradaError extends Error {
-  constructor() {
-    super('Senha não configurada para esta conta. A gestora precisa defini-la pelo painel.')
-    this.name = 'SenhaNaoConfiguradaError'
-  }
-}
 
 /* ─── Client-side in-memory cache (TTL: 3 min) ─────────────── */
 const CACHE_TTL = 3 * 60 * 1000
@@ -118,27 +110,39 @@ export function fetchProprietarios() {
 
 export type ProprietarioRow = Awaited<ReturnType<typeof fetchProprietarios>>[number]
 
-export async function fetchAdminByCredentials(email: string, senha: string) {
+/** Perfil do proprietário a partir do utilizador autenticado. */
+export async function fetchProprietarioByUserId(userId: string): Promise<ProprietarioRow | null> {
   const { data, error } = await supabase
-    .from('admins')
-    .select('id, nome, email, senha')
-    .ilike('email', email.trim())
-    .limit(1)
-  if (error || !data || data.length === 0) return null
-  const a = data[0]
-  if (!isSenhaUtilizavel(a.senha)) {
-    throw new SenhaNaoConfiguradaError()
-  }
-  const ok = await bcrypt.compare(senha, a.senha as string)
-  if (!ok) return null
+    .from('proprietarios')
+    .select('id, nome, email, telefone, taxa_gestora, conta_bancaria, imoveis(id)')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error || !data) return null
   return {
-    id: a.id as string,
-    nome: a.nome as string,
-    email: a.email as string,
+    id: data.id as string,
+    nome: data.nome as string,
+    email: data.email as string,
+    telefone: (data.telefone ?? '') as string,
+    taxaGestora: data.taxa_gestora as number,
+    contaBancaria: (data.conta_bancaria ?? '') as string,
+    avatar: getAvatar(data.nome as string),
+    imoveisIds: ((data.imoveis as any[]) ?? []).map((im: any) => im.id as string),
   }
 }
 
-export type AdminRow = NonNullable<Awaited<ReturnType<typeof fetchAdminByCredentials>>>
+/** Perfil do admin a partir do utilizador autenticado. */
+export async function fetchAdminByUserId(userId: string) {
+  const { data, error } = await supabase
+    .from('admins')
+    .select('id, nome, email')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error || !data) return null
+  return { id: data.id as string, nome: data.nome as string, email: data.email as string }
+}
+
+
+export type { AdminRow } from '@/contexts/admin-auth-context'
 
 export async function fetchAdmins() {
   const { data, error } = await supabase
@@ -154,57 +158,9 @@ export async function fetchAdmins() {
   }))
 }
 
-export async function createAdmin(nome: string, email: string, senha: string): Promise<void> {
-  const hash = await bcrypt.hash(senha.trim(), 12)
-  const { error } = await supabase.from('admins').insert([{ nome: nome.trim(), email: email.trim().toLowerCase(), senha: hash }])
-  if (error) throw error
-}
 
-export async function updateAdminSenha(id: string, senhaAtual: string, novaSenha: string): Promise<void> {
-  const { data, error } = await supabase.from('admins').select('senha').eq('id', id).single()
-  if (error || !data) throw new Error('Admin não encontrado')
-  const ok = await bcrypt.compare(senhaAtual, (data.senha ?? '') as string)
-  if (!ok) throw new Error('Senha atual incorrecta')
-  const hash = await bcrypt.hash(novaSenha.trim(), 12)
-  const { error: updErr } = await supabase.from('admins').update({ senha: hash }).eq('id', id)
-  if (updErr) throw updErr
-}
 
-export async function deleteAdmin(id: string): Promise<void> {
-  // garante que fica pelo menos 1 admin
-  const { count } = await supabase.from('admins').select('id', { count: 'exact', head: true })
-  if ((count ?? 0) <= 1) throw new Error('Não é possível remover o único admin')
-  const { error } = await supabase.from('admins').delete().eq('id', id)
-  if (error) throw error
-}
 
-export async function fetchProprietarioByCredentials(email: string, senha: string): Promise<ProprietarioRow | null> {
-  const { data, error } = await supabase
-    .from('proprietarios')
-    .select('*, imoveis(id)')
-    .ilike('email', email.trim())
-    .limit(1)
-  if (error || !data || data.length === 0) return null
-  const p = data[0]
-  // A conta existe mas a coluna `senha` não guarda um hash bcrypt — quase
-  // sempre porque alguém escreveu a senha em texto puro direto no Supabase.
-  // Sem isto, o utilizador vê "senha incorreta" para sempre, sem pista.
-  if (!isSenhaUtilizavel(p.senha)) {
-    throw new SenhaNaoConfiguradaError()
-  }
-  const ok = await bcrypt.compare(senha, p.senha as string)
-  if (!ok) return null
-  return {
-    id: p.id as string,
-    nome: p.nome as string,
-    email: p.email as string,
-    telefone: (p.telefone ?? '') as string,
-    taxaGestora: p.taxa_gestora as number,
-    contaBancaria: (p.conta_bancaria ?? '') as string,
-    avatar: getAvatar(p.nome as string),
-    imoveisIds: ((p.imoveis as any[]) ?? []).map((im: any) => im.id as string),
-  }
-}
 
 export function fetchReservas() {
   return withCache('reservas', async () => {
@@ -886,14 +842,8 @@ export async function createProprietario(data: {
   telefone?: string
   taxa_gestora: number
   conta_bancaria?: string
-  /** Senha em texto puro — é hasheada aqui, nunca gravada como veio. */
-  senha?: string
 }): Promise<string> {
-  const { senha, ...campos } = data
-  const payload: Record<string, unknown> = { ...campos }
-  if (senha?.trim()) payload.senha = await bcrypt.hash(senha.trim(), 12)
-
-  const { data: result, error } = await supabase.from('proprietarios').insert(payload).select('id').single()
+  const { data: result, error } = await supabase.from('proprietarios').insert(data).select('id').single()
   if (error) throw error
   invalidateCache('proprietarios', 'imoveis')
   return result.id as string
@@ -909,18 +859,8 @@ export async function createProprietario(data: {
  * a senha em texto puro ali faz o `bcrypt.compare` do login devolver sempre
  * false, com a mensagem enganosa "email ou senha incorretos".
  */
-export async function updateProprietarioSenha(id: string, novaSenha: string): Promise<void> {
-  const limpa = novaSenha.trim()
-  if (limpa.length < 8) throw new Error('A senha deve ter pelo menos 8 caracteres.')
-  const hash = await bcrypt.hash(limpa, 12)
-  const { error } = await supabase.from('proprietarios').update({ senha: hash }).eq('id', id)
-  if (error) throw error
-}
 
 /** True se a coluna `senha` guarda um hash bcrypt utilizável. */
-export function isSenhaUtilizavel(valor: unknown): boolean {
-  return typeof valor === 'string' && /^\$2[aby]\$\d{2}\$.{53}$/.test(valor)
-}
 
 export async function updateProprietario(id: string, data: {
   nome?: string

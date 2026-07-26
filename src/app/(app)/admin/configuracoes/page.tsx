@@ -9,7 +9,7 @@ import {
   ToggleLeft, ToggleRight, ShieldCheck, KeyRound, UserPlus, Eye, EyeOff,
 } from "lucide-react";
 import {
-  fetchAdmins, createAdmin, updateAdminSenha, deleteAdmin,
+  fetchAdmins,
   fetchProprietarioTarefaTemplates, insertProprietarioTarefaTemplate,
   updateProprietarioTarefaTemplate, deleteProprietarioTarefaTemplate,
   fetchReservaTarefaTemplates, insertReservaTarefaTemplate,
@@ -25,6 +25,7 @@ import {
   type TarefaCategoria,
 } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/lib/supabase";
 import { PageLoader } from "@/components/ui/loader";
 import { cn } from "@/lib/utils";
 
@@ -66,18 +67,23 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
   useEffect(() => { load() }, [])
 
   async function handleCreateAdmin() {
-    if (!novoNome.trim() || !novoEmail.trim() || !novaSenha.trim()) {
-      setMsg({ type: "err", text: "Preenche todos os campos." }); return
-    }
-    if (novaSenha.length < 8) {
-      setMsg({ type: "err", text: "Senha deve ter pelo menos 8 caracteres." }); return
+    // A gestora não define a senha de ninguém: convida, e a pessoa cria a
+    // dela por email. Ver src/app/api/admin/admins/route.ts.
+    if (!novoNome.trim() || !novoEmail.trim()) {
+      setMsg({ type: "err", text: "Preenche nome e email." }); return
     }
     setSaving(true); setMsg(null)
     try {
-      await createAdmin(novoNome, novoEmail, novaSenha)
+      const res = await fetch("/api/admin/admins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome: novoNome, email: novoEmail }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? "Erro ao convidar admin.")
       await load(); reset()
-      setMsg({ type: "ok", text: "Admin criado com sucesso." })
-    } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao criar admin." }) }
+      setMsg({ type: "ok", text: "Convite enviado. A pessoa define a senha por email." })
+    } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao convidar admin." }) }
     finally { setSaving(false) }
   }
 
@@ -93,7 +99,20 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
     }
     setSaving(true); setMsg(null)
     try {
-      await updateAdminSenha(currentAdminId, senhaAtual, senhaNova)
+      const { data: sessao } = await supabase.auth.getUser()
+      const email = sessao.user?.email
+      if (!email) throw new Error("Sessão expirada. Entre novamente.")
+
+      // updateUser não pede a senha atual — confirmamos reautenticando,
+      // senão quem apanhasse a sessão aberta trocava a senha do dono.
+      const { error: erroAtual } = await supabase.auth.signInWithPassword({
+        email, password: senhaAtual,
+      })
+      if (erroAtual) throw new Error("Senha atual incorreta.")
+
+      const { error } = await supabase.auth.updateUser({ password: senhaNova })
+      if (error) throw new Error(error.message)
+
       reset(); setMsg({ type: "ok", text: "Senha alterada com sucesso." })
     } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao alterar senha." }) }
     finally { setSaving(false) }
@@ -102,7 +121,10 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
   async function handleDelete(id: string, nome: string) {
     if (!confirm(`Remover admin "${nome}"? Esta acção não pode ser desfeita.`)) return
     try {
-      await deleteAdmin(id); await load()
+      const res = await fetch(`/api/admin/admins?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? "Erro ao remover admin.")
+      await load()
     } catch (e: any) { setMsg({ type: "err", text: e.message ?? "Erro ao remover admin." }) }
   }
 
