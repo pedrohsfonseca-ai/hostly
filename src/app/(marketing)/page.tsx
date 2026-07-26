@@ -2,7 +2,11 @@ import Nav from "@/components/marketing/Nav";
 import Hero from "@/components/marketing/sections/Hero";
 import Marquee from "@/components/marketing/sections/Marquee";
 import ProofBar from "@/components/marketing/sections/ProofBar";
-import Problem from "@/components/marketing/sections/Problem";
+// TEMPORÁRIO: duas variantes do gráfico — some quando uma for eleita
+import {
+  ProblemA,
+  ProblemB,
+} from "@/components/marketing/sections/ProblemVariants";
 import Transformation from "@/components/marketing/sections/Transformation";
 import HowItWorks from "@/components/marketing/sections/HowItWorks";
 import Results from "@/components/marketing/sections/Results";
@@ -23,7 +27,8 @@ export default function LandingPage() {
         <Hero />
         <Marquee />
         <ProofBar />
-        <Problem />
+        <ProblemA />
+        <ProblemB />
         <Transformation />
         <HowItWorks />
         <Results />
