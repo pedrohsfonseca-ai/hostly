@@ -1,12 +1,7 @@
 import Nav from "@/components/marketing/Nav";
 import Hero from "@/components/marketing/sections/Hero";
 import Marquee from "@/components/marketing/sections/Marquee";
-// TEMPORÁRIO: três variantes para escolha — some quando uma for eleita
-import {
-  ProofBarV1,
-  ProofBarV2,
-  ProofBarV3,
-} from "@/components/marketing/sections/ProofBarVariants";
+import ProofBar from "@/components/marketing/sections/ProofBar";
 import Problem from "@/components/marketing/sections/Problem";
 import Transformation from "@/components/marketing/sections/Transformation";
 import HowItWorks from "@/components/marketing/sections/HowItWorks";
@@ -27,9 +22,7 @@ export default function LandingPage() {
       <main>
         <Hero />
         <Marquee />
-        <ProofBarV1 />
-        <ProofBarV2 />
-        <ProofBarV3 />
+        <ProofBar />
         <Problem />
         <Transformation />
         <HowItWorks />
