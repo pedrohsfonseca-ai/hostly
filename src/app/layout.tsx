@@ -1,31 +1,15 @@
 import type { Metadata } from "next";
-import { Inter, Montserrat, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/components/theme-provider";
-import { AuthProvider } from "@/contexts/auth-context";
-import { AdminAuthProvider } from "@/contexts/admin-auth-context";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
-
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+/**
+ * Layout raiz enxuto de propósito: providers, Tailwind e as fontes do
+ * app vivem em (app)/layout.tsx. A landing em (marketing) é destino de
+ * tráfego pago e não deve pagar por nada disso no caminho crítico.
+ */
 
 export const metadata: Metadata = {
   title: "Valora — Gestão de Patrimônio Imobiliário",
-  description: "Plataforma de gestão de ativos imobiliários com operação de temporada",
+  description:
+    "Plataforma de gestão de ativos imobiliários com operação de temporada",
 };
 
 export default function RootLayout({
@@ -34,19 +18,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="pt-BR"
-      suppressHydrationWarning
-      className={`${inter.variable} ${montserrat.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-          <AdminAuthProvider>
-            <AuthProvider>
-              <TooltipProvider>{children}</TooltipProvider>
-            </AuthProvider>
-          </AdminAuthProvider>
-        </ThemeProvider>
+    <html lang="pt-BR" suppressHydrationWarning style={{ height: "100%" }}>
+      <body
+        style={{
+          minHeight: "100%",
+          margin: 0,
+          WebkitFontSmoothing: "antialiased",
+          MozOsxFontSmoothing: "grayscale",
+        }}
+      >
+        {children}
       </body>
     </html>
   );

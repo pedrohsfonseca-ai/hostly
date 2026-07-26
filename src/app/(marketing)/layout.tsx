@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display } from "next/font/google";
+import { Playfair_Display, Montserrat } from "next/font/google";
 import "./marketing.css";
 
 const playfair = Playfair_Display({
@@ -7,6 +7,17 @@ const playfair = Playfair_Display({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
+  display: "swap",
+});
+
+/**
+ * Peso 400 incluído: `.v-body` usa 400 e, sem ele carregado, o corpo de
+ * texto era sintetizado a partir do 500 — mais pesado que o desenhado.
+ */
+const montserrat = Montserrat({
+  variable: "--font-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -28,5 +39,9 @@ export default function MarketingLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className={`${playfair.variable} v-sans`}>{children}</div>;
+  return (
+    <div className={`${playfair.variable} ${montserrat.variable} v-sans`}>
+      {children}
+    </div>
+  );
 }

@@ -59,8 +59,16 @@ export default function Problem() {
             </p>
 
             <div className="v-gap-chart">
-              <div className="v-gap-baseline" style={{ left: "50.7%" }} aria-hidden>
-                <span>base</span>
+              {/* espelha a grade das linhas para a marca cair exatamente
+                  sobre o topo da barra de base, em qualquer breakpoint */}
+              <div className="v-gap-rule" aria-hidden>
+                <span />
+                <div className="v-gap-rule-track">
+                  <span className="v-gap-rule-line" style={{ left: "50.7%" }}>
+                    base
+                  </span>
+                </div>
+                <span />
               </div>
 
               {bars.map((b) => (

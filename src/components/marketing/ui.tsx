@@ -12,15 +12,13 @@ export function GoldLine() {
 
 export function SectionHeading({
   children,
-  light = false,
   style,
 }: {
   children: React.ReactNode;
-  light?: boolean;
   style?: React.CSSProperties;
 }) {
   return (
-    <h2 className={`v-serif v-h2${light ? " v-h2--light" : ""}`} style={style}>
+    <h2 className="v-serif v-h2" style={style}>
       {children}
     </h2>
   );

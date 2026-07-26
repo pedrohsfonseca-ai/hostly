@@ -29,10 +29,7 @@ export default function ForWhom() {
 
         <div className="v-grid-2" style={{ marginTop: 48 }} data-reveal data-reveal-stagger>
           <div className="v-fw-card v-fw-card--yes">
-            <h3
-              className="v-serif"
-              style={{ fontSize: "1.3rem", fontWeight: 500, color: "#2B1D15", marginBottom: 24 }}
-            >
+            <h3 className="v-card-title v-fw-title">
               A Valora é para você se…
             </h3>
             <ul className="v-fw-list">
@@ -50,10 +47,7 @@ export default function ForWhom() {
           </div>
 
           <div className="v-fw-card v-fw-card--no">
-            <h3
-              className="v-serif"
-              style={{ fontSize: "1.3rem", fontWeight: 500, color: "#2B1D15", marginBottom: 24 }}
-            >
+            <h3 className="v-card-title v-fw-title">
               Pode não ser o momento certo se…
             </h3>
             <ul className="v-fw-list">

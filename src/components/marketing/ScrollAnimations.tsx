@@ -3,12 +3,6 @@
 import { useEffect } from "react";
 
 /**
- * Scroll reveals com um único IntersectionObserver.
- * O estado escondido só existe sob a classe `.v-anim` (adicionada aqui):
- * sem JS — crawlers, Facebook in-app browser, JS desligado — a página
- * renderiza completa. Elementos já visíveis no load nunca são escondidos.
- */
-/**
  * Anima um número de 0 até o alvo. O valor final já vem renderizado no
  * HTML, então sem JS (ou com reduced-motion) o texto correto permanece.
  */
@@ -31,6 +25,12 @@ function countUp(el: HTMLElement) {
   requestAnimationFrame(frame);
 }
 
+/**
+ * Scroll reveals com um único IntersectionObserver.
+ * O estado escondido só existe sob a classe `.v-anim` (adicionada aqui):
+ * sem JS — crawlers, navegador in-app do Facebook, JS desligado — a
+ * página renderiza completa.
+ */
 export default function ScrollAnimations() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -42,19 +42,18 @@ export default function ScrollAnimations() {
       document.querySelectorAll<HTMLElement>("[data-reveal]")
     );
 
-    els.forEach((el) => {
-      if (el.hasAttribute("data-reveal-stagger")) {
-        Array.from(el.children).forEach((child, i) => {
-          (child as HTMLElement).style.transitionDelay = `${i * 80}ms`;
-        });
-      }
-      // já está no viewport? nunca esconder — protege o above-the-fold
-      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) {
-        el.classList.add("is-in");
-      }
-    });
+    // Passo 1 — só leituras. Medir tudo de uma vez evita reflow forçado
+    // a cada iteração (o loop antigo intercalava leitura e escrita).
+    const limit = window.innerHeight * 1.4;
+    const jaVisivel = els.map((el) => el.getBoundingClientRect().top < limit);
 
-    root.classList.add("v-anim");
+    // Passo 2 — só escritas, e fora do commit de hidratação.
+    requestAnimationFrame(() => {
+      els.forEach((el, i) => {
+        if (jaVisivel[i]) el.classList.add("is-in");
+      });
+      root.classList.add("v-anim");
+    });
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -71,8 +70,8 @@ export default function ScrollAnimations() {
       { rootMargin: "0px 0px -8% 0px", threshold: 0.1 }
     );
 
-    els.forEach((el) => {
-      if (!el.classList.contains("is-in")) io.observe(el);
+    els.forEach((el, i) => {
+      if (!jaVisivel[i]) io.observe(el);
     });
 
     return () => io.disconnect();

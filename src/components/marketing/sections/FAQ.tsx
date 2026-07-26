@@ -39,7 +39,7 @@ export default function FAQ() {
     <section
       id="faq"
       className="v-section"
-      style={{ background: "#F5EEE7", paddingBottom: 168 }}
+      style={{ background: "#FFFDF9", paddingBottom: 168 }}
     >
       <div className="v-container">
         <div style={{ marginBottom: 56 }}>
