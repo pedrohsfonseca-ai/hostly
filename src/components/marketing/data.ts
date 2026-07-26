@@ -38,6 +38,19 @@ export const HERO_SHOWCASE = {
   metrica: "receita média",
 };
 
+/** Faixa de números — o destaque alinha com o +26% do hero. */
+export const PROOF_HERO = {
+  num: "+26%",
+  label: "Receita vs gestão estática",
+  sub: "Média da carteira",
+};
+
+export const PROOF_METRICS = [
+  { num: "4+", label: "Imóveis gerenciados", sub: "Portfolio em crescimento" },
+  { num: "R$ 380", label: "ADR médio", sub: "Acima da média de João Pessoa" },
+  { num: "4.9", star: true, label: "Rating médio", sub: "Padrão Guest Favorite" },
+];
+
 export const NAV_LINKS = [
   { label: "Como funciona", href: "#how" },
   { label: "Resultados", href: "#results" },

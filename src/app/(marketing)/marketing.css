@@ -580,6 +580,189 @@
   margin-top: 3px;
 }
 
+/* ════════════════════════════════════════
+   TEMPORÁRIO — variantes da faixa de números
+   ════════════════════════════════════════ */
+.v-pb-wrap {
+  background: var(--v-surface);
+  padding: 72px 0;
+}
+.v-pb-wrap--alt {
+  background: var(--v-cream);
+}
+.v-variant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  padding: 6px 14px;
+  border: 1px dashed var(--v-beige-text);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-beige-text);
+}
+.v-variant-tag span {
+  font-weight: 700;
+  padding-right: 10px;
+  border-right: 1px solid var(--v-border);
+}
+
+/* rótulos compartilhados */
+.v-pb-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-text);
+  margin-top: 10px;
+}
+.v-pb-sub {
+  font-size: 12px;
+  color: var(--v-muted);
+  margin-top: 4px;
+}
+.v-pb-star {
+  color: var(--v-beige-text);
+  margin-left: 4px;
+  display: inline-flex;
+  transform: translateY(-6px);
+}
+
+/* ── V1: painel terracota + apoio ── */
+.v-pb1 {
+  display: grid;
+  grid-template-columns: 0.72fr 1.28fr;
+  gap: 0;
+  border: 1px solid var(--v-border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.v-pb1-hero {
+  background: linear-gradient(158deg, #B8794E 0%, #A2673F 100%);
+  color: var(--v-white);
+  padding: 40px 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.v-pb1-hero-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 253, 249, 0.85);
+}
+.v-pb1-hero-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 76px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  margin: 14px 0 8px;
+}
+.v-pb1-hero-sub {
+  font-size: 13px;
+  color: rgba(255, 253, 249, 0.85);
+}
+.v-pb1-rest {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--v-surface);
+}
+.v-pb1-item {
+  padding: 40px 30px;
+  border-right: 1px solid var(--v-border);
+}
+.v-pb1-item:last-child {
+  border-right: none;
+}
+.v-pb1-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--v-text);
+}
+
+/* ── V2: hierarquia sem painel ── */
+.v-pb2 {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  align-items: end;
+  gap: 40px;
+  border-top: 1px solid var(--v-border);
+  border-bottom: 1px solid var(--v-border);
+  padding: 44px 0;
+}
+.v-pb2-hero {
+  padding-right: 40px;
+  border-right: 1px solid var(--v-border);
+}
+.v-pb2-hero-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 84px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  color: var(--v-beige-text);
+}
+.v-pb2-num {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--v-text);
+}
+
+/* ── V3: narrativa ── */
+.v-pb3 {
+  font-size: clamp(20px, 2.1vw, 30px);
+  line-height: 1.6;
+  color: var(--v-body);
+  max-width: 20ch;
+  max-width: 900px;
+  font-weight: 400;
+}
+.v-pb3 em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1.5em;
+  color: var(--v-beige-text);
+  letter-spacing: -0.02em;
+  padding: 0 2px;
+}
+
+@media (max-width: 1024px) {
+  .v-pb1 { grid-template-columns: 1fr; }
+  .v-pb1-hero { padding: 34px 30px; }
+  .v-pb1-hero-num { font-size: 62px; }
+  .v-pb2 { grid-template-columns: 1fr 1fr; row-gap: 36px; }
+  .v-pb2-hero {
+    grid-column: 1 / -1;
+    padding-right: 0;
+    border-right: none;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--v-border);
+  }
+}
+
+@media (max-width: 640px) {
+  .v-pb1-rest { grid-template-columns: 1fr; }
+  .v-pb1-item {
+    border-right: none;
+    border-bottom: 1px solid var(--v-border);
+    padding: 28px 24px;
+  }
+  .v-pb1-item:last-child { border-bottom: none; }
+  .v-pb2 { grid-template-columns: 1fr; }
+  .v-pb2-hero-num { font-size: 64px; }
+}
+
 /* ─── Grelhas genéricas ─── */
 .v-grid-2 {
   display: grid;
