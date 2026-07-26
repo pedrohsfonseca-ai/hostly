@@ -562,11 +562,13 @@
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--v-beige-text);
+  color: var(--v-beige);
   margin-bottom: 44px;
 }
+/* faixa negativa: marrom de fundo, dados em claro. O painel do +26%
+   é a peça mais clara, para seguir sendo o topo da hierarquia. */
 .v-pb-wrap {
-  background: var(--v-surface);
+  background: var(--v-brown);
   padding: 88px 0;
 }
 @media (max-width: 768px) {
@@ -577,16 +579,16 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--v-text);
+  color: var(--v-white);
   margin-top: 10px;
 }
 .v-pb-sub {
   font-size: 12px;
-  color: var(--v-muted);
+  color: rgba(245, 245, 245, 0.58);
   margin-top: 4px;
 }
 .v-pb-star {
-  color: var(--v-beige-text);
+  color: var(--v-beige);
   margin-left: 4px;
   display: inline-flex;
   transform: translateY(-6px);
@@ -596,13 +598,13 @@
   display: grid;
   grid-template-columns: 0.72fr 1.28fr;
   gap: 0;
-  border: 1px solid var(--v-border);
+  border: 1px solid rgba(219, 171, 135, 0.28);
   border-radius: 18px;
   overflow: hidden;
 }
+/* painel claro contra o marrom — inverte a relação anterior */
 .v-pb-hero {
-  background: linear-gradient(158deg, #B8794E 0%, #A2673F 100%);
-  color: var(--v-white);
+  background: var(--v-surface);
   padding: 40px 38px;
   display: flex;
   flex-direction: column;
@@ -613,7 +615,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 253, 249, 0.85);
+  color: var(--v-muted);
 }
 .v-pb-hero-num {
   font-family: var(--font-sans), sans-serif;
@@ -622,19 +624,20 @@
   letter-spacing: -0.035em;
   line-height: 1;
   margin: 14px 0 8px;
+  color: var(--v-beige-text);
 }
 .v-pb-hero-sub {
   font-size: 13px;
-  color: rgba(255, 253, 249, 0.85);
+  color: var(--v-muted);
 }
 .v-pb-rest {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: var(--v-surface);
+  background: transparent;
 }
 .v-pb-item {
   padding: 40px 30px;
-  border-right: 1px solid var(--v-border);
+  border-right: 1px solid rgba(219, 171, 135, 0.22);
 }
 .v-pb-item:last-child {
   border-right: none;
@@ -645,7 +648,7 @@
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1;
-  color: var(--v-text);
+  color: var(--v-white);
 }
 
 @media (max-width: 1024px) {
@@ -658,7 +661,7 @@
   .v-pb-rest { grid-template-columns: 1fr; }
   .v-pb-item {
     border-right: none;
-    border-bottom: 1px solid var(--v-border);
+    border-bottom: 1px solid rgba(219, 171, 135, 0.22);
     padding: 28px 24px;
   }
   .v-pb-item:last-child { border-bottom: none; }
