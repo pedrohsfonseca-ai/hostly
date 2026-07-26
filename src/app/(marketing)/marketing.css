@@ -512,7 +512,6 @@
   .v-faq-a-wrap,
   .v-faq-icon,
   .v-kit-card,
-  .v-test-grid .v-card,
   .v-nav-link::after,
   .v-btn svg { transition: none; }
   .v-anim .v-gap-bar { transform: scaleX(1); transition: none; }
@@ -1259,23 +1258,6 @@
   color: var(--v-body);
 }
 
-/* ─── Depoimentos assimétricos ─── */
-.v-test-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  max-width: 980px;
-}
-.v-test-offset {
-  margin-top: 56px;
-}
-.v-test-mark {
-  font-size: 5rem;
-  color: var(--v-beige);
-  line-height: 0.7;
-  opacity: 0.6;
-}
-
 /* ─── CTA final — sobreposto à secção anterior ─── */
 .v-section--overlap {
   padding-top: 0;
@@ -1475,12 +1457,10 @@
 .v-nav-link:hover::after {
   transform: scaleX(1);
 }
-.v-kit-card,
-.v-test-grid .v-card {
+.v-kit-card {
   transition: transform 0.35s var(--ease-out-quart), box-shadow 0.35s var(--ease-out-quart);
 }
-.v-kit-card:hover,
-.v-test-grid .v-card:hover {
+.v-kit-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 24px 48px rgba(69, 48, 33, 0.09);
 }
@@ -1564,8 +1544,6 @@ button[aria-expanded="true"] .v-faq-icon {
   .v-sc-connector { display: none; }
   .v-texture::before { background-size: 64px 64px; }
   .v-grid-3 { grid-template-columns: 1fr; }
-  .v-test-grid { grid-template-columns: 1fr; }
-  .v-test-offset { margin-top: 0; }
   .v-footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
   .v-footer-watermark { font-size: 220px; }
 }
