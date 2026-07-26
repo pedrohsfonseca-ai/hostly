@@ -947,6 +947,307 @@
   .v-tl::before { display: none; }
 }
 
+/* ════════════════════════════════════════
+   TEMPORÁRIO — variantes da dobra "Resultados"
+   ════════════════════════════════════════ */
+.v-variant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 6px 14px;
+  border: 1px dashed var(--v-beige-text);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-beige-text);
+}
+.v-variant-tag span {
+  font-weight: 700;
+  padding-right: 10px;
+  border-right: 1px solid var(--v-border);
+}
+
+/* comuns às três */
+.v-res-nota {
+  font-size: 10px;
+  color: var(--v-muted);
+  line-height: 1.6;
+  max-width: 620px;
+  margin-top: 28px;
+}
+.v-res-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 48px;
+}
+.v-res-card {
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+  border-radius: 18px;
+  padding: 26px 26px 28px;
+  box-shadow: 0 12px 32px rgba(69, 48, 33, 0.04);
+}
+.v-res-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--v-border);
+}
+.v-res-tipo {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--v-text);
+  line-height: 1.3;
+}
+.v-res-bairro {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  margin-top: 4px;
+}
+.v-res-chip {
+  flex-shrink: 0;
+  background: var(--v-beige-text);
+  color: var(--v-surface);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ── A: trilhos comparativos ── */
+.v-dumb-legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.v-dumb-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--v-muted);
+}
+.v-dumb-key::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+.v-dumb-key--antes::before  { background: #D8C6B7; }
+.v-dumb-key--depois::before { background: var(--v-beige-text); }
+
+.v-dumb-row + .v-dumb-row {
+  margin-top: 22px;
+}
+.v-dumb-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  margin-bottom: 14px;
+}
+.v-dumb-track {
+  position: relative;
+  height: 10px;
+  margin: 0 5px 10px;
+}
+.v-dumb-track::before {
+  content: '';
+  position: absolute;
+  inset: 4px -5px;
+  height: 2px;
+  background: var(--v-cream-2);
+  border-radius: 2px;
+}
+.v-dumb-line {
+  position: absolute;
+  top: 4px;
+  height: 2px;
+  background: var(--v-beige-text);
+  border-radius: 2px;
+}
+.v-dumb-dot {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 999px;
+}
+.v-dumb-dot--antes  { background: #D8C6B7; }
+.v-dumb-dot--depois { background: var(--v-beige-text); }
+.v-dumb-vals {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+}
+.v-dumb-antes {
+  font-size: 13px;
+  color: var(--v-muted);
+}
+.v-dumb-depois {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--v-text);
+}
+
+/* ── B: barras de extensão ── */
+.v-ext-row + .v-ext-row {
+  margin-top: 20px;
+}
+.v-ext-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.v-ext-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+.v-ext-after {
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--v-text);
+}
+.v-ext-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #B8794E 0%, #C98D5F 100%);
+  position: relative;
+  overflow: hidden;
+}
+/* a porção "antes" cobre o início da barra */
+.v-ext-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #E5D3C2;
+  border-radius: 999px;
+}
+.v-ext-before {
+  display: block;
+  font-size: 11px;
+  color: var(--v-muted);
+  margin-top: 7px;
+}
+
+/* ── C: factsheet editorial ── */
+.v-fs {
+  margin-top: 48px;
+}
+.v-fs-head,
+.v-fs-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1.25fr 1fr 1fr auto;
+  gap: 24px;
+  align-items: center;
+}
+.v-fs-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--v-border);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+.v-fs-row {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--v-border);
+  transition: background 0.25s var(--ease-out-quart);
+}
+.v-fs-row:hover {
+  background: rgba(255, 253, 249, 0.7);
+}
+.v-fs-imovel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v-fs-tipo {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--v-text);
+  line-height: 1.3;
+}
+.v-fs-bairro {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+.v-fs-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+}
+.v-fs-cell-label {
+  display: none; /* só aparece no mobile, onde a grade colapsa */
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  width: 100%;
+  font-family: 'Satoshi', 'Montserrat', sans-serif;
+}
+.v-fs-antes {
+  font-size: 13px;
+  color: var(--v-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--v-border);
+}
+.v-fs-seta {
+  color: var(--v-beige);
+  font-size: 12px;
+}
+.v-fs-depois {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--v-text);
+}
+
+@media (max-width: 1024px) {
+  .v-res-grid { grid-template-columns: 1fr; }
+  .v-fs-head { display: none; }
+  .v-fs-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 24px 0;
+  }
+  .v-fs-imovel { grid-column: 1 / -1; }
+  .v-fs-cell-label { display: block; }
+  .v-res-chip { justify-self: start; }
+}
+
+@media (max-width: 560px) {
+  .v-fs-row { grid-template-columns: 1fr; }
+}
+
 /* ─── Kits com fotografia ─── */
 .v-kit-card {
   background: var(--v-surface);
