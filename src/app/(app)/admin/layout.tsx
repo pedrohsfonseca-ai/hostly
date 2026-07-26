@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { useAdminAuth } from "@/contexts/admin-auth-context";
+import { PageLoader } from "@/components/ui/loader";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { isAdminLogged, isLoading } = useAdminAuth();
@@ -26,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground border-t-transparent" />
+        <PageLoader />
       </div>
     );
   }
@@ -36,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="flex flex-col min-h-screen overflow-hidden">
+      <SidebarInset className="flex h-screen flex-col overflow-hidden">
         {children}
       </SidebarInset>
     </SidebarProvider>

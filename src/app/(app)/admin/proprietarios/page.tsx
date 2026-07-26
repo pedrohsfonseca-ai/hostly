@@ -9,8 +9,8 @@ import {
   ResponsiveContainer, Cell,
 } from "recharts";
 import {
-  ChevronDown, TrendingUp, Wallet, Receipt,
-  ArrowDownRight, Plus, X, Pencil, Phone, Mail, Percent, CreditCard,
+  ChevronDown, TrendingUp, 
+   Plus, X, Pencil, Phone, Mail, Percent, CreditCard,
   FileText, Trash2, Download, Upload, FolderOpen,
 } from "lucide-react";
 import {
@@ -38,6 +38,9 @@ const RelatorioDownloadButton = dynamic(
   )}
 );
 import { supabase } from "@/lib/supabase";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { Button } from "@/components/ui/button";
+import { PageLoader } from "@/components/ui/loader";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/format-utils";
 
@@ -125,27 +128,24 @@ function Dropdown({
 }
 
 /* ─── KPI Card ────────────────────────────────────────────── */
-function KpiCard({ label, value, sub, icon: Icon, highlight }: {
+/**
+ * Era o exemplar mais puro do clichê: label pequeno, número 2xl bold e o
+ * ícone dentro de um quadrado colorido de 36px. E a página inteira usava
+ * uma escala tipográfica própria (text-sm para títulos de seção, menor
+ * que os valores) — invertendo a hierarquia.
+ */
+function KpiCard({ label, value, sub, highlight }: {
   label: string; value: string; sub?: string;
-  icon: React.ElementType; highlight?: boolean;
+  icon?: React.ElementType; highlight?: boolean;
 }) {
   return (
-    <Card className={cn("shadow-none border-border", highlight && "bg-success-soft/60 border-success/30")}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium mb-1">{label}</p>
-            <p className={cn("text-2xl font-bold tracking-tight", highlight ? "text-success" : "text-foreground")}>
-              {value}
-            </p>
-            {sub && <p className="mt-1 text-[11px] text-muted-foreground">{sub}</p>}
-          </div>
-          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", highlight ? "bg-success-soft" : "bg-accent")}>
-            <Icon className={cn("h-4 w-4", highlight ? "text-success" : "text-muted-foreground")} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <Stat
+      label={label}
+      value={value}
+      size="sm"
+      emphasis={highlight ? "inverted" : "default"}
+      footer={sub ? <span className="text-xs text-muted-foreground">{sub}</span> : undefined}
+    />
   );
 }
 
@@ -553,9 +553,9 @@ export default function ProprietariosPage() {
   if (loading) {
     return (
       <div className="flex flex-col flex-1">
-        <PageHeader title="Proprietários" description="Painel de performance e repasses" />
+        <PageHeader breadcrumb="Gestão" title="Proprietários" description="Painel de performance e repasses" />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-sm text-muted-foreground">Carregando...</div>
+          <PageLoader />
         </div>
       </div>
     );
@@ -564,16 +564,14 @@ export default function ProprietariosPage() {
   return (
     <div className="flex flex-col flex-1">
       <PageHeader
+        breadcrumb="Gestão"
         title="Proprietários"
         description="Painel de performance e repasses"
         actions={
-          <button
-            onClick={() => { setEditing(null); setModalOpen(true); }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background hover:opacity-80 transition-opacity"
-          >
+          <Button onClick={() => { setEditing(null); setModalOpen(true); }}>
             <Plus className="h-3.5 w-3.5" />
             Novo Proprietário
-          </button>
+          </Button>
         }
       />
 
@@ -666,14 +664,16 @@ export default function ProprietariosPage() {
               <>
                 {/* ── KPIs ── */}
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground mb-3">
+                  <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">
                     Resumo do Mês — {mesLabel(selectedMes)}
                   </h2>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <KpiCard label="Receita Bruta" value={fmt(totalBruto)} sub={`${propImoveis.length} imóve${propImoveis.length > 1 ? "is" : "l"}`} icon={TrendingUp} />
-                    <KpiCard label="Despesas" value={fmt(totalDespesas)} sub="limpeza + fixas" icon={Receipt} />
-                    <KpiCard label="Taxa Gestora" value={fmt(totalTaxa)} sub={`${prop.taxaGestora}% sobre receita`} icon={ArrowDownRight} />
-                    <KpiCard label="Repasse Líquido" value={fmt(totalRepasse)} sub={`Dia 10 de ${proximoMes}`} icon={Wallet} highlight />
+                  <div className="rounded-lg border border-border bg-card px-6 py-5">
+                    <StatGrid cols={4}>
+                      <KpiCard label="Receita Bruta" value={fmt(totalBruto)} sub={`${propImoveis.length} imóve${propImoveis.length > 1 ? "is" : "l"}`} />
+                      <KpiCard label="Despesas" value={fmt(totalDespesas)} sub="limpeza + fixas" />
+                      <KpiCard label="Taxa Gestora" value={fmt(totalTaxa)} sub={`${prop.taxaGestora}% sobre receita`} />
+                      <KpiCard label="Repasse Líquido" value={fmt(totalRepasse)} sub={`Dia 10 de ${proximoMes}`} />
+                    </StatGrid>
                   </div>
                 </div>
 
@@ -681,7 +681,7 @@ export default function ProprietariosPage() {
                 <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
                   {/* Calendar */}
                   <div className="xl:col-span-2">
-                    <h2 className="text-sm font-semibold text-foreground mb-3">Calendário de Ocupação</h2>
+                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Calendário de Ocupação</h2>
                     <Card className="shadow-none border-border">
                       <CardContent className="p-4">
                         <div className="grid grid-cols-7 mb-1">
@@ -724,7 +724,7 @@ export default function ProprietariosPage() {
 
                   {/* Extrato */}
                   <div className="xl:col-span-3">
-                    <h2 className="text-sm font-semibold text-foreground mb-3">Extrato do Mês</h2>
+                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Extrato do Mês</h2>
                     <Card className="shadow-none border-border">
                       <CardContent className="p-0">
                         <div className="divide-y divide-border">
@@ -792,15 +792,15 @@ export default function ProprietariosPage() {
                 {/* ── Histórico ── */}
                 {history.length > 0 && (
                   <div>
-                    <h2 className="text-sm font-semibold text-foreground mb-3">Histórico de Repasses</h2>
+                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Histórico de Repasses</h2>
                     <Card className="shadow-none border-border mb-4">
                       <CardContent className="p-5">
                         <div className="h-52">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={history} barSize={36} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                              <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-                              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickFormatter={fmtAxis} width={40} />
+                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                              <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+                              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickFormatter={fmtAxis} width={40} />
                               <Tooltip content={<BarTooltip />} />
                               <Bar dataKey="repasse" name="Repasse líquido" radius={[4, 4, 0, 0]}>
                                 {history.map((entry) => (
@@ -862,7 +862,7 @@ export default function ProprietariosPage() {
             {prop && (
               <div className="mt-2">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold text-foreground">Documentos</h2>
+                  <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Documentos</h2>
                   <button
                     onClick={() => { setUploadOpen((v) => !v); setUploadError(""); }}
                     className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted/50 transition-colors"

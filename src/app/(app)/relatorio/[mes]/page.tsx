@@ -7,14 +7,11 @@ import {
   Building2,
   ArrowUpRight,
   ArrowDownRight,
-  TrendingUp,
   Star,
   CheckCircle2,
   Clock,
   Printer,
   ArrowLeft,
-  BedDouble,
-  Wallet,
 } from "lucide-react";
 import {
   BarChart,
@@ -66,25 +63,17 @@ const RelatorioDownloadButton = dynamic(
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/format-utils";
 import Link from "next/link";
+import { ValoraLogo } from "@/components/brand/valora-logo";
+import { Button } from "@/components/ui/button";
+import { MonthSelect } from "@/components/financeiro/month-select";
+import { DRETable } from "@/components/financeiro/dre-table";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { PageLoader } from "@/components/ui/loader";
 
 /* ─── Helpers ─────────────────────────────────────────────── */
 
 function fmtPct(v: number) {
   return `${v}%`;
-}
-
-function DeltaBadge({ value }: { value: number | null | undefined }) {
-  if (value == null) return null;
-  const up = value >= 0;
-  return (
-    <span className={cn(
-      "inline-flex items-center gap-0.5 text-[11px] font-medium",
-      up ? "text-success" : "text-danger"
-    )}>
-      {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-      {up ? "+" : ""}{value}%
-    </span>
-  );
 }
 
 /* ─── Report Page ─────────────────────────────────────────── */
@@ -102,7 +91,9 @@ export default function RelatorioPage() {
   const [imoveis, setImoveis] = useState<ImoveiRow[]>([]);
   const [despesas, setDespesas] = useState<DespesaOwnerRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [observacoes, setObservacoes] = useState("");
+  // Comentário da gestora (escrito no print view, em /admin/proprietarios).
+  // Aqui é somente-leitura.
+  const [observacoes] = useState("");
 
   useEffect(() => {
     if (!authLoading && !currentOwner) {
@@ -143,7 +134,7 @@ export default function RelatorioPage() {
 
   const mesOptions = getMesOptions();
   const currentMesLabel = mesOptions.find((m) => m.value === mes)?.label ?? mesLabel(mes);
-  const [mesNome, mesAno] = currentMesLabel.split(" de ");
+  const [mesNome] = currentMesLabel.split(" de ");
 
   const kpis = useMemo(
     () => owner ? computeOwnerKPIs(repasses, owner, mes) : null,
@@ -184,8 +175,8 @@ export default function RelatorioPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-card">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-success border-t-transparent" />
+      <div className="force-light flex min-h-screen items-center justify-center bg-card">
+        <PageLoader />
       </div>
     );
   }
@@ -237,27 +228,50 @@ export default function RelatorioPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-muted print:bg-card">
+    <div className="force-light min-h-screen bg-muted print:bg-card">
       {/* ─── Controls bar (hidden on print) ─── */}
-      <div className="no-print sticky top-0 z-50 flex items-center justify-between bg-card border-b border-border px-6 py-3 shadow-sm">
-        <div className="flex items-center gap-3">
+      <div className="no-print sticky top-0 z-50 flex items-center justify-between gap-4 border-b border-border bg-card px-6 py-3">
+        <div className="flex items-center gap-4">
           <Link
             href="/proprietario"
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             Voltar ao painel
           </Link>
-          <span className="text-text-tertiary">|</span>
-          <div className="flex items-center gap-1 font-heading tracking-[0.18em]">
-            <span className="text-sm font-semibold text-highlight">V</span>
-            <span className="text-sm font-semibold text-foreground">ALORA</span>
-          </div>
+          <span aria-hidden className="h-4 w-px bg-border" />
+          <ValoraLogo size={18} on="light" />
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">
-            Relatório de <span className="font-medium text-foreground capitalize">{currentMesLabel}</span> — {owner.nome}
-          </span>
+
+        {/* Estes botões existiam no código e nunca eram renderizados: a
+            página do relatório não tinha como imprimir nem baixar. */}
+        <div className="flex items-center gap-2">
+          <MonthSelect
+            options={mesOptions}
+            value={mes}
+            onChange={(m) => router.push(`/relatorio/${m}`)}
+            size="sm"
+          />
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Imprimir
+          </Button>
+          <RelatorioDownloadButton
+            filename={`Valora-relatorio-${mes}-${owner.nome.split(" ")[0]}.pdf`}
+            ownerNome={owner.nome}
+            mes={mes}
+            mesLabel={currentMesLabel}
+            kpis={kpis}
+            delta={delta}
+            properties={properties}
+            dre={dre}
+            history={history}
+            nextRepasse={nextRepasse}
+            upcoming={upcomingReservations}
+            despesas={despesas}
+            reservas={reservas}
+            observacoes={observacoes}
+          />
         </div>
       </div>
 
@@ -268,19 +282,23 @@ export default function RelatorioPage() {
         <div className="bg-card print:min-h-screen px-12 pt-12 pb-10">
 
           {/* Cover Header */}
-          <div className="flex items-start justify-between mb-10">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-text-tertiary mb-1">Prestação de Contas</p>
-              <h1 className="text-3xl font-bold text-foreground capitalize">{currentMesLabel}</h1>
+          {/* Capa: o ícone genérico dentro de um quadrado colorido saiu —
+              a marca é o wordmark, e o título é serif editorial. */}
+          <div className="mb-10 flex items-start justify-between gap-6 border-b border-border pb-8">
+            <div className="flex flex-col gap-2.5">
+              <span className="eyebrow">Prestação de contas</span>
+              <h1 className="font-display text-4xl font-medium tracking-tight text-foreground first-letter:uppercase">
+                {currentMesLabel}
+              </h1>
+              <p className="text-base text-body">
+                Preparado para <span className="font-semibold text-foreground">{owner.nome}</span>
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <Building2 className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <div>
-                <p className="text-base font-bold text-foreground">Hostly</p>
-                <p className="text-[11px] text-text-tertiary">Gestão de Short Stay</p>
-              </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5 pt-1">
+              <ValoraLogo size={22} on="light" />
+              <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-text-tertiary">
+                Gestão de patrimônio
+              </p>
             </div>
           </div>
 
@@ -318,71 +336,58 @@ export default function RelatorioPage() {
             </div>
           </div>
 
-          {/* KPI Grid */}
-          <div className="grid grid-cols-4 gap-4 mb-8">
-            {[
-              {
-                label: "Receita Bruta",
-                value: fmt(kpis.receitaBruta),
-                delta: delta?.receitaDelta,
-                icon: TrendingUp,
-                color: "text-success",
-                bg: "bg-success-soft",
-              },
-              {
-                label: "Repasse Líquido",
-                value: fmt(kpis.repasse),
-                delta: delta?.repasseDelta,
-                icon: Wallet,
-                color: "text-info",
-                bg: "bg-info-soft",
-              },
-              {
-                label: "Ocupação Média",
-                value: fmtPct(kpis.avgOccupancy),
-                delta: delta?.occupancyDelta,
-                icon: BedDouble,
-                color: "text-info",
-                bg: "bg-info-soft",
-              },
-              {
-                label: "Diária Média",
-                value: fmt(kpis.avgADR),
-                delta: delta?.adrDelta,
-                icon: Star,
-                color: "text-warning",
-                bg: "bg-warning-soft",
-              },
-            ].map((kpi) => (
-              <div key={kpi.label} className="rounded-xl border border-border p-4 bg-card shadow-sm">
-                <div className="flex items-start justify-between mb-3">
-                  <p className="text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
-                  <div className={cn("flex h-7 w-7 items-center justify-center rounded-lg", kpi.bg)}>
-                    <kpi.icon className={cn("h-3.5 w-3.5", kpi.color)} />
-                  </div>
-                </div>
-                <p className="text-xl font-bold text-foreground">{kpi.value}</p>
-                {kpi.delta != null && (
-                  <div className="mt-1">
-                    <DeltaBadge value={kpi.delta} />
-                    <span className="text-[10px] text-text-tertiary ml-1">vs mês anterior</span>
-                  </div>
-                )}
-              </div>
-            ))}
+          {/* Números do mês — filete em vez de quatro caixas com ícone
+              dentro de um quadrado colorido, e sem a fileira redundante
+              de pílulas que repetia métricas logo abaixo. */}
+          <div className="border-y border-border py-7">
+            <StatGrid cols={4}>
+              <Stat
+                label="Receita bruta"
+                value={kpis.receitaBruta}
+                format="currency"
+                size="sm"
+                delta={delta?.receitaDelta}
+                deltaLabel="vs mês anterior"
+              />
+              <Stat
+                label="Repasse líquido"
+                value={kpis.repasse}
+                format="currency"
+                size="sm"
+                delta={delta?.repasseDelta}
+                deltaLabel="vs mês anterior"
+              />
+              <Stat
+                label="Ocupação média"
+                value={kpis.avgOccupancy}
+                format="percent"
+                size="sm"
+                delta={delta?.occupancyDelta}
+                deltaLabel="vs mês anterior"
+              />
+              <Stat
+                label="Diária média"
+                value={kpis.avgADR}
+                format="currency"
+                size="sm"
+                delta={delta?.adrDelta}
+                deltaLabel="vs mês anterior"
+              />
+            </StatGrid>
           </div>
 
-          {/* Secondary KPIs row */}
-          <div className="flex flex-wrap gap-3 mb-2">
+          <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
             {[
               { label: "RevPAR", value: fmt(kpis.avgRevPAR) },
               { label: "Vacância", value: fmtPct(kpis.vacancia) },
-              { label: "Noites Ocupadas", value: `${kpis.noitesOcupadas} noites` },
-              { label: "Taxa de Gestão", value: `${kpis.taxaGestoraPercent}%` },
+              { label: "Noites ocupadas", value: `${kpis.noitesOcupadas}` },
+              { label: "Taxa de gestão", value: `${kpis.taxaGestoraPercent}%` },
             ].map((item) => (
-              <div key={item.label} className="flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5">
-                <span className="text-[11px] text-muted-foreground">{item.label}</span>
-                <span className="text-[11px] font-semibold text-foreground">{item.value}</span>
+              <div key={item.label} className="flex items-baseline gap-2">
+                <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                  {item.label}
+                </span>
+                <span className="nums text-sm font-semibold text-foreground">{item.value}</span>
               </div>
             ))}
           </div>
@@ -390,8 +395,12 @@ export default function RelatorioPage() {
 
         {/* PAGE 2: Performance por Imóvel */}
         <div className="bg-card mt-4 print:mt-0 print:page-break-before px-12 py-10">
-          <h2 className="text-lg font-bold text-foreground mb-1">Performance por Imóvel</h2>
-          <p className="text-sm text-muted-foreground mb-6">Resultado individual de cada imóvel em {currentMesLabel}</p>
+          <div className="mb-6 flex flex-col gap-2">
+            <span className="eyebrow">Portfólio</span>
+            <h2 className="font-display text-2xl font-medium tracking-tight text-foreground">
+              Performance por imóvel
+            </h2>
+          </div>
 
           <div className="space-y-4">
             {properties.map((prop) => (
@@ -469,43 +478,23 @@ export default function RelatorioPage() {
 
         {/* PAGE 3: Demonstrativo Financeiro */}
         <div className="bg-card mt-4 print:mt-0 print:page-break-before px-12 py-10">
-          <h2 className="text-lg font-bold text-foreground mb-1">Demonstrativo Financeiro</h2>
-          <p className="text-sm text-muted-foreground mb-6">Como foi formado o valor do seu repasse em {currentMesLabel}</p>
-
-          {/* DRE Table */}
-          <div className="rounded-xl border border-border overflow-hidden mb-8">
-            {dre.map((linha, i) => (
-              <div
-                key={i}
-                className={cn(
-                  "flex items-center justify-between px-5 py-3 border-b border-border last:border-0",
-                  linha.tipo === "receita" && "bg-success-soft/50",
-                  linha.tipo === "repasse" && "bg-success-soft/60",
-                  linha.tipo === "resultado" && "bg-muted"
-                )}
-              >
-                <p className={cn(
-                  "text-sm",
-                  linha.tipo === "receita" && "font-semibold text-success",
-                  linha.tipo === "despesa" && "text-muted-foreground",
-                  linha.tipo === "resultado" && "font-semibold text-foreground",
-                  linha.tipo === "repasse" && "font-bold text-success"
-                )}>
-                  {linha.item}
-                </p>
-                <p className={cn(
-                  "text-sm font-semibold tabular-nums",
-                  linha.valor >= 0 ? "text-success" : "text-danger",
-                  linha.tipo === "repasse" && "text-base font-bold"
-                )}>
-                  {fmt(linha.valor)}
-                </p>
-              </div>
-            ))}
+          <div className="mb-6 flex flex-col gap-2">
+            <span className="eyebrow">Demonstrativo</span>
+            <h2 className="font-display text-2xl font-medium tracking-tight text-foreground">
+              Como foi formado o seu repasse
+            </h2>
           </div>
 
-          {/* Expense breakdown */}
-          <h3 className="text-sm font-semibold text-foreground mb-4">Detalhamento das Despesas</h3>
+          {/* O DRE inteiro estava pintado de verde — receita, resultado E
+              repasse. Aqui a hierarquia é tipográfica e o clímax é a linha
+              invertida em marrom. */}
+          <div className="mb-8">
+            <DRETable lines={dre} variant="report" showPercent />
+          </div>
+
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            Detalhamento das despesas
+          </h3>
           <div className="space-y-3">
             {despesasCategorias.filter((d) => d.valor > 0).map((cat) => (
               <div key={cat.label}>
@@ -678,7 +667,7 @@ export default function RelatorioPage() {
                 <Building2 className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
               <div>
-                <p className="text-xs font-bold text-foreground">Hostly</p>
+                <p className="text-xs font-bold text-foreground">Valora</p>
                 <p className="text-[10px] text-text-tertiary">Gestão de Short Stay</p>
               </div>
             </div>
@@ -689,29 +678,25 @@ export default function RelatorioPage() {
           </div>
         </div>
 
-        {/* ─── Observações (última secção — entra no PDF) ─── */}
+        {/* ─── Observações da gestora ────────────────────────────
+            Havia aqui um <textarea> editável NESTA rota — mas esta é a
+            página do PROPRIETÁRIO, e a análise do período é comentário da
+            gestora (que a escreve no print view, em /admin/proprietarios).
+            Além disso o texto nunca foi persistido: era estado local. Em
+            vez de um campo que promete guardar e não guarda, a seção só
+            aparece quando há texto.                                      */}
         <div className="bg-card mt-3 px-12 py-10 print:min-h-screen">
-          <div className="flex items-center gap-2 border-l-[3px] border-highlight pl-3 mb-6">
-            <p className="text-[13px] font-semibold text-foreground">Observações e Análise do Período</p>
-            <span className="no-print text-[11px] text-muted-foreground">(opcional)</span>
-          </div>
-          <textarea
-            value={observacoes}
-            onChange={(e) => setObservacoes(e.target.value)}
-            placeholder={`Escreva aqui a sua análise de ${mesNome}:\n\n— Como correu o mês\n— Pontos de destaque por imóvel\n— Próximos passos e acções previstas`}
-            rows={10}
-            className="no-print w-full rounded-lg border border-border bg-background px-4 py-3 text-[13px] text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:ring-1 focus:ring-primary/30 leading-relaxed"
-          />
-          {/* Preview do texto (visível em print, oculto quando textarea está vazio) */}
           {observacoes.trim() && (
-            <p className="hidden print:block text-[12px] text-foreground leading-relaxed whitespace-pre-wrap">
-              {observacoes}
-            </p>
-          )}
-          {!observacoes.trim() && (
-            <p className="no-print text-[11px] text-muted-foreground/60 mt-2">
-              Este texto será incluído como página final no PDF ao clicar em Download.
-            </p>
+            <>
+              <div className="mb-6 flex items-center gap-2 border-l-[3px] border-highlight pl-3">
+                <p className="text-[13px] font-semibold text-foreground">
+                  Observações e análise do período
+                </p>
+              </div>
+              <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-body">
+                {observacoes}
+              </p>
+            </>
           )}
           {/* Assinatura no final */}
           <div className="mt-10 pt-6 border-t border-border flex justify-between items-end">

@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import bcrypt from 'bcryptjs'
+import { isDemoMode, makeDemoReservas, makeDemoDespesas } from './demo-data'
 
 /* ─── Client-side in-memory cache (TTL: 3 min) ─────────────── */
 const CACHE_TTL = 3 * 60 * 1000
@@ -190,6 +191,24 @@ export async function fetchProprietarioByCredentials(email: string, senha: strin
 
 export function fetchReservas() {
   return withCache('reservas', async () => {
+    // Modo demo (só dev, ver src/lib/demo-data.ts): gera histórico sobre os
+    // imóveis reais, para as telas financeiras terem números.
+    if (isDemoMode()) {
+      const imoveis = await fetchImoveis()
+      const demo = makeDemoReservas(imoveis)
+      return demo.map((r) => ({
+        ...r,
+        imovelData: imoveis.find((i) => i.id === r.imovelId) as any,
+        stayCode: null as string | null,
+        codigoConfirmacao: null as string | null,
+        numAdultos: 2 as number | null,
+        numCriancas: 0,
+        comissao: null as number | null,
+        hospedeTelefone: null as string | null,
+        hospedeEmail: null as string | null,
+      }))
+    }
+
     const { data, error } = await supabase
       .from('reservas')
       .select('*, imoveis(id, nome, bairro, cidade, foto, plataforma)')
@@ -474,6 +493,11 @@ export async function insertDespesa(payload: {
 
 export function fetchDespesas() {
   return withCache('despesas', async () => {
+    if (isDemoMode()) {
+      const [imoveis, reservas] = await Promise.all([fetchImoveis(), fetchReservas()])
+      return makeDemoDespesas(imoveis, reservas)
+    }
+
     const { data, error } = await supabase
       .from('despesas')
       .select('*, imoveis(id, nome)')
@@ -495,6 +519,21 @@ export type DespesaRow = Awaited<ReturnType<typeof fetchDespesas>>[number]
 
 /** Despesas dos imóveis de um proprietário, opcionalmente filtradas por mês (YYYY-MM). */
 export async function fetchDespesasByImoveis(imovelIds: string[], mes?: string) {
+  if (isDemoMode()) {
+    const all = await fetchDespesas()
+    return all
+      .filter((d) => imovelIds.includes(d.imovelId) && (!mes || d.data.startsWith(mes)))
+      .sort((a, b) => b.data.localeCompare(a.data))
+      .map((d) => ({
+        id: d.id,
+        imovelId: d.imovelId,
+        categoria: d.categoria,
+        descricao: d.descricao,
+        valor: d.valor,
+        data: d.data,
+      }))
+  }
+
   let q = supabase
     .from('despesas')
     .select('id, imovel_id, categoria, descricao, valor, data')

@@ -1,15 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip as UITooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import Link from "next/link";
 import {
   Area,
   XAxis,
@@ -21,25 +13,26 @@ import {
   ComposedChart,
 } from "recharts";
 import {
-  TrendingUp,
-  DollarSign,
-  Percent,
-  BedDouble,
-  ArrowUpRight,
-  ArrowDownRight,
-  Sparkles,
+  ArrowRight,
   Building2,
-  ChevronDown,
   CalendarDays,
-  BarChart3,
-  Hotel,
-  Info,
-  Wallet,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Users,
+  Star,
 } from "lucide-react";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { Money, Pct } from "@/components/ui/money";
+import { Delta } from "@/components/ui/delta";
+import { SectionHeading, Eyebrow } from "@/components/ui/typography";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageLoader } from "@/components/ui/loader";
+import { Meter } from "@/components/ui/meter";
+import { ChartFrame, ChartTooltip, chartTheme } from "@/components/ui/chart";
+import { DRETable } from "@/components/financeiro/dre-table";
+import { MonthSelect } from "@/components/financeiro/month-select";
+
 import { useAuth } from "@/contexts/auth-context";
 import {
   getMesOptions,
@@ -53,7 +46,6 @@ import {
   computeOwnerNextRepasse,
   computeOwnerUpcomingReservations,
   computeMonthDelta,
-  computeOwnerRentabilidade,
 } from "@/lib/owner-data";
 import {
   fetchProprietarios,
@@ -66,144 +58,33 @@ import {
   type ImoveiRow,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-import { fmt } from "@/lib/format-utils";
 
-const IMOVEL_COLORS = [
-  "bg-chart-1",
-  "bg-chart-2",
-  "bg-chart-3",
-  "bg-chart-4",
-  "bg-chart-5",
-];
-
-/* ─── Dropdown ──────────────────────────────────────────── */
-
-function Dropdown({
-  options,
-  value,
-  onChange,
+/* ─── Faixa de seção ─────────────────────────────────────────
+   O dashboard tinha nove blocos empilhados com peso idêntico, todos
+   Card + CardTitle text-sm. Nada era mais importante do que nada.
+   Aqui cada assunto é uma SEÇÃO, com respiro e fundo alternado —
+   gramática de documento, não de dashboard.                      */
+function Band({
+  tone = "base",
+  children,
+  className,
 }: {
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (v: string) => void;
+  tone?: "base" | "alt";
+  children: React.ReactNode;
+  className?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((o) => o.value === value) ?? options[0];
-
   return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((p) => !p)}
-        className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors"
-      >
-        {selected?.label}
-        <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full z-20 mt-1 min-w-[180px] rounded-lg border border-border bg-popover shadow-lg py-1">
-            {options.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                className={cn(
-                  "w-full px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent",
-                  opt.value === value && "bg-accent/60 font-medium"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+    <section className={cn(tone === "alt" && "bg-surface-2", className)}>
+      <div className="mx-auto max-w-[1120px] px-6 py-14 lg:px-12">{children}</div>
+    </section>
   );
 }
 
-/* ─── Chart Tooltip ─────────────────────────────────────── */
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-lg border border-border bg-popover p-3 shadow-md text-xs">
-      <p className="font-semibold text-foreground mb-1.5">{label}</p>
-      {payload.map((entry: any) => (
-        <div key={entry.dataKey} className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full" style={{ background: entry.color }} />
-          <span className="text-muted-foreground">{entry.name}:</span>
-          <span className="font-medium text-foreground">
-            {entry.dataKey === "ocupacao" ? `${entry.value}%` : fmt(entry.value)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+const STATUS_REPASSE = {
+  pago: { label: "Pago", variant: "success" as const },
+  pendente: { label: "Pendente", variant: "warning" as const },
+  atrasado: { label: "Atrasado", variant: "danger" as const },
 };
-
-/* ─── KPI Card ──────────────────────────────────────────── */
-
-function KpiCard({
-  label,
-  value,
-  delta,
-  deltaLabel,
-  icon: Icon,
-  iconBg,
-  iconColor,
-  tooltip,
-}: {
-  label: string;
-  value: string;
-  delta?: number | null;
-  deltaLabel?: string;
-  icon: React.ElementType;
-  iconBg: string;
-  iconColor: string;
-  tooltip?: string;
-}) {
-  return (
-    <Card className="border-border shadow-none">
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-1">
-              <p className="text-[11px] text-muted-foreground font-medium">{label}</p>
-              {tooltip && (
-                <UITooltip>
-                  <TooltipTrigger className="text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-default">
-                    <Info className="h-3 w-3" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[220px] text-xs leading-relaxed">
-                    {tooltip}
-                  </TooltipContent>
-                </UITooltip>
-              )}
-            </div>
-            <p className="mt-1.5 text-xl font-semibold text-foreground">{value}</p>
-            {delta != null ? (
-              <div className={cn(
-                "mt-1 flex items-center gap-1 text-[11px]",
-                delta >= 0 ? "text-success" : "text-danger"
-              )}>
-                {delta >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                <span>{delta >= 0 ? "+" : ""}{delta}% {deltaLabel ?? "vs mês anterior"}</span>
-              </div>
-            ) : deltaLabel ? (
-              <p className="mt-1 text-[11px] text-muted-foreground">{deltaLabel}</p>
-            ) : null}
-          </div>
-          <div className={cn("flex h-8 w-8 items-center justify-center rounded-md", iconBg)}>
-            <Icon className={cn("h-4 w-4", iconColor)} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-/* ─── Main Dashboard ────────────────────────────────────── */
 
 export default function ProprietarioDashboard() {
   const { currentOwner } = useAuth();
@@ -235,696 +116,525 @@ export default function ProprietarioDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Use fresh Supabase data if loaded, else fall back to session-stored owner
   const owner = useMemo<ProprietarioRow | null>(
-    () => (proprietarios.length > 0
-      ? (proprietarios.find((p) => p.id === currentOwner?.id) ?? currentOwner)
-      : currentOwner),
+    () =>
+      proprietarios.length > 0
+        ? proprietarios.find((p) => p.id === currentOwner?.id) ?? currentOwner
+        : currentOwner,
     [proprietarios, currentOwner]
   );
 
   const mesOptions = getMesOptions();
-  const currentMesLabel = mesOptions.find((m) => m.value === selectedMes)?.label ?? mesLabel(selectedMes);
-  const proximoMes = proximoMesLabel(selectedMes);
+  const currentMesLabel =
+    mesOptions.find((m) => m.value === selectedMes)?.label ?? mesLabel(selectedMes);
+  const mesNome = currentMesLabel.split(" de ")[0];
 
   const kpis = useMemo(
-    () => owner ? computeOwnerKPIs(repasses, owner, selectedMes) : null,
+    () => (owner ? computeOwnerKPIs(repasses, owner, selectedMes) : null),
     [repasses, owner, selectedMes]
   );
   const delta = useMemo(
-    () => owner ? computeMonthDelta(repasses, owner, selectedMes) : null,
+    () => (owner ? computeMonthDelta(repasses, owner, selectedMes) : null),
     [repasses, owner, selectedMes]
   );
   const history = useMemo(
-    () => owner ? computeOwnerHistory(repasses, owner) : [],
+    () => (owner ? computeOwnerHistory(repasses, owner) : []),
     [repasses, owner]
   );
   const dre = useMemo(
-    () => owner ? computeOwnerDRE(repasses, owner, selectedMes) : [],
+    () => (owner ? computeOwnerDRE(repasses, owner, selectedMes) : []),
     [repasses, owner, selectedMes]
   );
   const forecast = useMemo(
-    () => owner ? computeOwnerForecast(reservas, owner, repasses) : null,
+    () => (owner ? computeOwnerForecast(reservas, owner, repasses) : null),
     [reservas, owner, repasses]
   );
   const properties = useMemo(
-    () => owner ? computeOwnerPropertyBreakdown(repasses, imoveis, owner, selectedMes) : [],
+    () => (owner ? computeOwnerPropertyBreakdown(repasses, imoveis, owner, selectedMes) : []),
     [repasses, imoveis, owner, selectedMes]
   );
   const nextRepasse = useMemo(
-    () => owner ? computeOwnerNextRepasse(repasses, owner, selectedMes) : null,
+    () => (owner ? computeOwnerNextRepasse(repasses, owner, selectedMes) : null),
     [repasses, owner, selectedMes]
   );
-  const upcomingReservations = useMemo(
-    () => owner ? computeOwnerUpcomingReservations(reservas, imoveis, owner) : [],
+  const upcoming = useMemo(
+    () => (owner ? computeOwnerUpcomingReservations(reservas, imoveis, owner, 5) : []),
     [reservas, imoveis, owner]
   );
   const numReservas = useMemo(
-    () => owner
-      ? reservas.filter(
-          (r) => owner.imoveisIds.includes(r.imovelId) &&
-            r.checkin.startsWith(selectedMes) &&
-            r.status !== "cancelada" &&
-            r.tipo !== "bloqueio"
-        ).length
-      : 0,
+    () =>
+      owner
+        ? reservas.filter(
+            (r) =>
+              owner.imoveisIds.includes(r.imovelId) &&
+              r.checkin.startsWith(selectedMes) &&
+              r.status !== "cancelada" &&
+              r.tipo !== "bloqueio"
+          ).length
+        : 0,
     [reservas, owner, selectedMes]
   );
 
-  const rentabilidade = owner ? computeOwnerRentabilidade(repasses, imoveis, owner) : null;
-  const [yr, mo] = selectedMes.split("-").map(Number);
-  const diasNoMes = new Date(yr, mo, 0).getDate();
-  const perDay = kpis && kpis.repasse > 0 ? Math.round(kpis.repasse / diasNoMes) : 0;
   const firstName = owner?.nome.split(" ")[0] ?? "";
 
-  if (loading) {
-    return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   if (error) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <p className="text-sm text-destructive">{error}</p>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState
+          icon={Building2}
+          title="Não foi possível carregar o painel"
+          description={error}
+          action={
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              Tentar novamente
+            </Button>
+          }
+        />
       </div>
     );
   }
 
   if (!owner) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center gap-3 text-center px-6">
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
-          <Building2 className="h-7 w-7 text-muted-foreground/50" />
-        </div>
-        <p className="text-sm font-medium text-foreground">Conta não encontrada</p>
-        <p className="text-xs text-muted-foreground max-w-xs">
-          Não foi possível carregar os dados do seu perfil. Tente sair e entrar novamente.
-        </p>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState
+          icon={Building2}
+          title="Conta não encontrada"
+          description="Não foi possível carregar os dados do seu perfil. Tente sair e entrar novamente."
+        />
       </div>
     );
   }
 
   if (!kpis || !forecast) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center gap-3 text-center px-6">
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
-          <Building2 className="h-7 w-7 text-muted-foreground/50" />
-        </div>
-        <p className="text-sm font-medium text-foreground">
-          {owner.imoveisIds.length === 0
-            ? "Nenhum imóvel associado"
-            : "Sem dados disponíveis"}
-        </p>
-        <p className="text-xs text-muted-foreground max-w-xs">
-          {owner.imoveisIds.length === 0
-            ? "A gestora ainda não associou imóveis à sua conta. Em breve estará tudo disponível."
-            : "Os dados do seu painel estarão disponíveis após o primeiro fecho mensal."}
-        </p>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState
+          icon={Building2}
+          title={
+            owner.imoveisIds.length === 0
+              ? "Nenhum imóvel associado"
+              : "Sem dados para este período"
+          }
+          description={
+            owner.imoveisIds.length === 0
+              ? "A gestora ainda não associou imóveis à sua conta."
+              : "Os dados do seu painel ficam disponíveis após o primeiro fecho mensal."
+          }
+        />
       </div>
     );
   }
 
+  const statusCfg = nextRepasse ? STATUS_REPASSE[nextRepasse.status] : null;
+  const totalDespesas = kpis.totalDespesas + kpis.taxaGestora;
+
   return (
-    <div className="flex flex-col flex-1">
+    // min-h-0: sem isto os filhos flex não encolhem abaixo do conteúdo e o
+    // `overflow-auto` do <main> nunca chega a rolar.
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
+        variant="owner"
+        breadcrumb="Painel do proprietário"
         title="Visão Geral"
-        description={`Performance dos seus imóveis — ${currentMesLabel}`}
         actions={
-          <div className="flex items-center gap-3">
-            <Dropdown options={mesOptions} value={selectedMes} onChange={setSelectedMes} />
-            <div className="flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[10px] font-medium text-success">
-              <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-              Atualizado
-            </div>
-          </div>
+          <MonthSelect options={mesOptions} value={selectedMes} onChange={setSelectedMes} />
         }
       />
 
-      <main className="flex-1 overflow-auto p-5 space-y-5">
-        {/* Passive Income Hero Banner */}
-        <div className="rounded-2xl border border-success/30 bg-gradient-to-br from-success-soft via-success-soft/50 to-background px-6 py-7">
-          <div className="flex flex-col items-center text-center gap-3">
-            {/* Greeting */}
-            <p className="text-xs font-medium text-primary/60 tracking-widest uppercase">
-              Olá, {firstName}
-            </p>
+      {/* O scroll vive aqui dentro, não no documento: o SidebarInset é
+          `min-h-screen overflow-hidden` e o sidebar não é fixed, por isso
+          deixar o body crescer desalinha a navegação. */}
+      <main className="min-h-0 flex-1 overflow-auto">
+      {/* ══ Topo dominante ══════════════════════════════════════
+          Um número, não quatro. O repasse é a razão de o proprietário
+          abrir este painel — tudo o resto é justificação dele.        */}
+      <section className="px-6 pb-14 lg:px-12">
+        <div className="mx-auto max-w-[1120px]">
+          <div className="relative overflow-hidden rounded-xl bg-primary px-8 py-10 sm:px-12 sm:py-12">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -bottom-32 font-display text-[300px] leading-none text-primary-foreground/[0.04]"
+            >
+              V
+            </span>
 
-            {/* Hero number — repasse líquido (o que realmente entra na conta) */}
-            <div>
-              <p className="text-5xl font-bold tracking-tight text-foreground">
-                {fmt(kpis.repasse)}
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                entraram na sua conta de forma passiva em{" "}
-                <span className="font-medium text-foreground">
-                  {currentMesLabel.split(" ")[0].toLowerCase()}
-                </span>
-              </p>
-            </div>
+            <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col gap-3">
+                {/* A "carta ao proprietário" do relatório impresso,
+                    condensada em duas linhas. */}
+                <Eyebrow className="text-highlight">
+                  Repasse de {mesNome}
+                </Eyebrow>
 
-            {/* Delta badge */}
-            {delta?.repasseDelta != null && (
-              <div className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-                delta.repasseDelta >= 0
-                  ? "bg-success-soft text-success"
-                  : "bg-danger-soft text-danger"
-              )}>
-                {delta.repasseDelta >= 0
-                  ? <ArrowUpRight className="h-3.5 w-3.5" />
-                  : <ArrowDownRight className="h-3.5 w-3.5" />}
-                {delta.repasseDelta >= 0 ? "+" : ""}{delta.repasseDelta}% vs mês anterior
-              </div>
-            )}
+                <Money
+                  value={kpis.repasse}
+                  size="hero"
+                  tone="invertido"
+                  className="text-[clamp(40px,6vw,64px)]"
+                />
 
-            {/* Stats pills */}
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-              <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
-                <span className="text-[11px] text-muted-foreground">por dia</span>
-                <span className="text-[11px] font-semibold text-foreground">{fmt(perDay)}</span>
+                <p className="max-w-[46ch] text-base leading-relaxed text-primary-foreground/70">
+                  {firstName}, este é o valor líquido do mês, já descontadas as
+                  despesas dos imóveis e a taxa de gestão.
+                  {nextRepasse && (
+                    <>
+                      {" "}
+                      Previsto para{" "}
+                      <strong className="font-semibold text-primary-foreground">
+                        {nextRepasse.dataLabel}
+                      </strong>
+                      .
+                    </>
+                  )}
+                </p>
+
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  {delta?.repasseDelta != null && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-3 py-1.5">
+                      <Delta
+                        value={delta.repasseDelta}
+                        label="vs mês anterior"
+                        size="xs"
+                        className="text-primary-foreground [&_span]:text-primary-foreground/70"
+                      />
+                    </span>
+                  )}
+                  {statusCfg && (
+                    <Badge variant={statusCfg.variant}>{statusCfg.label}</Badge>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
-                <span className="text-[11px] text-muted-foreground">diária média</span>
-                <span className="text-[11px] font-semibold text-foreground">{fmt(kpis.avgADR)}</span>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
-                <span className="text-[11px] text-muted-foreground">rentabilidade a.a.</span>
-                <span className="text-[11px] font-semibold text-success">
-                  {rentabilidade !== null ? `${rentabilidade}%` : "—"}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full bg-background/80 border border-border/60 px-3 py-1.5">
-                <Building2 className="h-3 w-3 text-muted-foreground" />
-                <span className="text-[11px] font-semibold text-foreground">
-                  {owner.imoveisIds.length} imóve{owner.imoveisIds.length > 1 ? "is" : "l"}
-                </span>
-              </div>
+
+              <Button
+                size="xl"
+                nativeButton={false}
+                render={<Link href={`/relatorio/${selectedMes}`} />}
+                className="shrink-0 bg-highlight text-primary hover:bg-highlight/90"
+              >
+                Ver relatório de {mesNome}
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              </Button>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* KPIs Principais */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <KpiCard
-            label="Receita Bruta"
-            value={fmt(kpis.receitaBruta)}
-            delta={delta?.receitaDelta}
-            icon={DollarSign}
-            iconBg="bg-primary/8"
-            iconColor="text-primary"
-            tooltip="Valor total gerado pelas reservas no mês, antes de qualquer desconto. É a soma de todas as diárias pagas pelos hóspedes."
-          />
-          <KpiCard
-            label="Repasse Líquido"
-            value={fmt(kpis.repasse)}
-            delta={delta?.repasseDelta}
-            icon={TrendingUp}
-            iconBg="bg-success-soft"
-            iconColor="text-success"
-            tooltip="O valor que entra na sua conta após descontar as despesas do imóvel (limpeza, manutenção, fixas) e a taxa de gestão da Hostly."
-          />
-          <KpiCard
-            label="Taxa de Ocupação"
-            value={`${kpis.avgOccupancy}%`}
-            delta={delta?.occupancyDelta}
-            deltaLabel={delta ? `${delta.occupancyDelta >= 0 ? "+" : ""}${delta.occupancyDelta}pp vs mês anterior` : undefined}
-            icon={BedDouble}
-            iconBg="bg-info-soft"
-            iconColor="text-info"
-            tooltip="Percentual de noites que o imóvel ficou ocupado no mês. Ex: 73% significa que de 31 noites, ~23 tiveram hóspede."
-          />
-          <KpiCard
-            label="Diária Média"
-            value={fmt(kpis.avgADR)}
-            delta={delta?.adrDelta}
-            icon={Hotel}
-            iconBg="bg-warning-soft"
-            iconColor="text-warning"
-            tooltip="Average Daily Rate — o valor médio cobrado por noite nas reservas do mês. Calculado dividindo a receita bruta pelo número de noites ocupadas."
-          />
+      {/* ══ Números do mês ═════════════════════════════════════
+          Filete em vez de quatro caixas iguais com ícone dentro de
+          um quadrado colorido.                                       */}
+      <section className="border-y border-border bg-card px-6 py-10 lg:px-12">
+        <div className="mx-auto max-w-[1120px]">
+          <StatGrid cols={4}>
+            <Stat
+              label="Receita bruta"
+              value={kpis.receitaBruta}
+              format="currency"
+              hint="Tudo o que os hóspedes pagaram pelas estadias no mês, antes de qualquer desconto."
+            />
+            <Stat
+              label="Ocupação"
+              value={kpis.avgOccupancy}
+              format="percent"
+              footer={
+                <span className="text-xs text-muted-foreground">
+                  {kpis.noitesOcupadas} noites · {numReservas} reservas
+                </span>
+              }
+            />
+            <Stat
+              label="Diária média"
+              value={kpis.avgADR}
+              format="currency"
+              hint="Receita bruta dividida pelo número de noites ocupadas."
+            />
+            <Stat
+              label="RevPAR"
+              value={kpis.avgRevPAR}
+              format="currency"
+              hint="Receita por diária disponível — combina preço e ocupação numa medida só."
+            />
+          </StatGrid>
         </div>
+      </section>
 
-        {/* KPIs Secundários */}
-        <div className="flex flex-wrap gap-3">
-          {[
-            {
-              icon: BarChart3,
-              label: "RevPAR",
-              value: fmt(kpis.avgRevPAR),
-              tooltip: "Receita por noite disponível — mostra quanto cada noite do imóvel gerou em média, independente de estar ocupada ou não. Calculado como Diária Média × Taxa de Ocupação. É o melhor indicador de eficiência do imóvel.",
-            },
-            {
-              icon: Percent,
-              label: "Vacância",
-              value: `${kpis.vacancia}%`,
-              tooltip: "Percentual de noites que ficaram sem hóspede no mês. Menor vacância = melhor desempenho. Complemento da taxa de ocupação.",
-            },
-            {
-              icon: CalendarDays,
-              label: "Noites ocupadas",
-              value: String(kpis.noitesOcupadas),
-              tooltip: "Total de noites com hóspede no mês, somando todos os seus imóveis.",
-            },
-            {
-              icon: Building2,
-              label: "Reservas",
-              value: String(numReservas),
-              tooltip: "Número de reservas confirmadas no mês em todos os seus imóveis.",
-            },
-          ].map(({ icon: Icon, label, value, tooltip }) => (
-            <UITooltip key={label}>
-              <TooltipTrigger>
-                <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 cursor-default">
-                  <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">{label}</span>
-                  <span className="text-xs font-semibold text-foreground">{value}</span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="max-w-[220px] text-xs leading-relaxed">
-                {tooltip}
-              </TooltipContent>
-            </UITooltip>
-          ))}
+      {/* ══ Demonstrativo ══════════════════════════════════════ */}
+      <Band>
+        <div className="flex flex-col gap-7">
+          <SectionHeading
+            variant="editorial"
+            eyebrow="Demonstrativo"
+            title={`De onde vem o seu repasse de ${mesNome}`}
+            description="Da receita bruta ao valor que entra na sua conta, linha a linha."
+          />
+          <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+            <DRETable lines={dre} variant="report" showPercent />
+
+            <div className="flex flex-col gap-5">
+              <Eyebrow>Composição das despesas</Eyebrow>
+              <div className="flex flex-col gap-4">
+                <Meter
+                  label="Limpeza e manutenção"
+                  value={Math.abs(dre[1]?.valor ?? 0)}
+                  max={totalDespesas || 1}
+                  tone="beige"
+                />
+                <Meter
+                  label="Despesas fixas"
+                  value={Math.abs(dre[2]?.valor ?? 0)}
+                  max={totalDespesas || 1}
+                  tone="accent"
+                />
+                <Meter
+                  label={`Taxa de gestão (${kpis.taxaGestoraPercent}%)`}
+                  value={kpis.taxaGestora}
+                  max={totalDespesas || 1}
+                  tone="brown"
+                />
+              </div>
+              <p className="text-sm leading-relaxed text-body">
+                As despesas somam{" "}
+                <strong className="font-semibold text-foreground">
+                  <Money value={totalDespesas} size="sm" />
+                </strong>{" "}
+                — {Math.round((totalDespesas / (kpis.receitaBruta || 1)) * 100)}% da
+                receita bruta do mês.
+              </p>
+            </div>
+          </div>
         </div>
+      </Band>
 
-        {/* Próximo Repasse + Próximas Reservas */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      {/* ══ Desempenho ═════════════════════════════════════════ */}
+      <Band tone="alt">
+        <div className="flex flex-col gap-7">
+          <SectionHeading
+            variant="editorial"
+            eyebrow="Últimos 6 meses"
+            title="Desempenho"
+            description="Receita bruta e repasse líquido, com a taxa de ocupação sobreposta."
+          />
+          <ChartFrame
+            height={280}
+            legend={[
+              { label: "Receita bruta", color: "var(--chart-2)" },
+              { label: "Repasse líquido", color: "var(--chart-1)" },
+              { label: "Ocupação", color: "var(--chart-3)", dashed: true },
+            ]}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={history} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <defs>
+                  <linearGradient id="gBruto" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="gRepasse" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid {...chartTheme.gridProps} />
+                <XAxis dataKey="mes" {...chartTheme.axisProps} dy={6} />
+                <YAxis
+                  {...chartTheme.axisProps}
+                  width={52}
+                  tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : `${v}`)}
+                />
+                <YAxis
+                  yAxisId="pct"
+                  orientation="right"
+                  {...chartTheme.axisProps}
+                  width={40}
+                  domain={[0, 100]}
+                  tickFormatter={(v: number) => `${v}%`}
+                />
+                <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)" }} />
+                <Area
+                  type="monotone"
+                  dataKey="bruto"
+                  name="Receita bruta"
+                  stroke="var(--chart-2)"
+                  strokeWidth={1.5}
+                  fill="url(#gBruto)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="repasse"
+                  name="Repasse"
+                  stroke="var(--chart-1)"
+                  strokeWidth={2}
+                  fill="url(#gRepasse)"
+                />
+                <Line
+                  yAxisId="pct"
+                  type="monotone"
+                  dataKey="ocupacao"
+                  name="Ocupação"
+                  stroke="var(--chart-3)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 4"
+                  dot={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </ChartFrame>
+        </div>
+      </Band>
 
-          {/* Próximo Repasse */}
-          {nextRepasse && (
-            <Card className="lg:col-span-2 border-border shadow-none">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-semibold">Próximo Repasse</CardTitle>
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
-                </div>
-              </CardHeader>
-              <CardContent className="pt-0 space-y-4">
-                <div className={cn(
-                  "rounded-xl border px-4 py-4 space-y-1",
-                  nextRepasse.status === "pago" && "bg-success-soft/60 border-success/30",
-                  nextRepasse.status === "atrasado" && "bg-danger-soft/60 border-danger/30",
-                  nextRepasse.status === "pendente" && "bg-muted/40 border-border",
-                )}>
-                  <p className="text-[11px] text-muted-foreground font-medium">Valor a receber</p>
-                  <p className="text-3xl font-bold tracking-tight text-foreground">
-                    {fmt(nextRepasse.valor)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Previsto para <span className="font-semibold text-foreground">{nextRepasse.dataLabel}</span>
-                  </p>
-                </div>
+      {/* ══ Imóveis ════════════════════════════════════════════ */}
+      <Band>
+        <div className="flex flex-col gap-7">
+          <SectionHeading
+            variant="editorial"
+            eyebrow={`${properties.length} ${properties.length === 1 ? "imóvel" : "imóveis"}`}
+            title="Seus imóveis em julho"
+            action={
+              <Link
+                href="/proprietario/imoveis"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-accent hover:text-brand-accent-hover"
+              >
+                Ver todos
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </Link>
+            }
+          />
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">Status</span>
-                    <div className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-                      nextRepasse.status === "pago" && "bg-success-soft text-success",
-                      nextRepasse.status === "pendente" && "bg-warning-soft text-warning",
-                      nextRepasse.status === "atrasado" && "bg-danger-soft text-danger",
-                    )}>
-                      {nextRepasse.status === "pago" && <CheckCircle2 className="h-3 w-3" />}
-                      {nextRepasse.status === "pendente" && <Clock className="h-3 w-3" />}
-                      {nextRepasse.status === "atrasado" && <AlertCircle className="h-3 w-3" />}
-                      {nextRepasse.status === "pago" ? "Pago" : nextRepasse.status === "pendente" ? "Pendente" : "Atrasado"}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">Conta</span>
-                    <span className="text-xs font-medium text-foreground text-right max-w-[180px] truncate font-mono tracking-wide">
-                      {nextRepasse.contaBancaria
-                        ? `•••• ${nextRepasse.contaBancaria.replace(/\s/g, "").slice(-4)}`
-                        : "—"}
+          {properties.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="Nenhum imóvel sob gestão"
+              description="Assim que a gestora associar um imóvel à sua conta, ele aparece aqui."
+            />
+          ) : (
+            <div className="flex flex-col divide-y divide-border border-y border-border">
+              {properties.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/proprietario/imoveis/${p.id}`}
+                  className="group grid grid-cols-1 items-center gap-4 py-5 transition-colors duration-(--dur-fast) hover:bg-surface-2/60 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]"
+                >
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="truncate text-base font-semibold text-foreground">
+                      {p.nome}
+                    </span>
+                    <span className="flex items-center gap-2 truncate text-sm text-muted-foreground">
+                      {p.bairro}
+                      {p.avaliacao != null && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <Star className="h-3 w-3 fill-brand-accent text-brand-accent" />
+                          {p.avaliacao}
+                        </>
+                      )}
                     </span>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
 
-          {/* Próximas Reservas */}
-          <Card className={cn("border-border shadow-none", nextRepasse ? "lg:col-span-3" : "lg:col-span-5")}>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-semibold">Próximas Reservas</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <CardDescription className="text-xs">Check-ins confirmados a partir de hoje</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {upcomingReservations.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4 text-center">
-                  Nenhuma reserva próxima
-                </p>
-              ) : (
-                <div className="divide-y divide-border">
-                  {upcomingReservations.map((r) => (
-                    <div key={r.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                      {/* Property color dot */}
-                      <div className={cn(
-                        "h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-[10px] font-bold text-white",
-                        IMOVEL_COLORS[r.idx % IMOVEL_COLORS.length]
-                      )}>
-                        {r.hospede.charAt(0)}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-foreground">{r.hospede}</p>
-                          <Badge variant="outline" className="text-[10px] shrink-0">{r.plataforma}</Badge>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground truncate">{r.imovelNome}</p>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <p className="text-xs font-semibold text-foreground">{r.checkin}</p>
-                        <p className="text-[11px] text-muted-foreground">{r.noites} noite{r.noites > 1 ? "s" : ""}</p>
-                      </div>
-
-                      <div className={cn(
-                        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                        r.daysDiff === 0 && "bg-success-soft text-success",
-                        r.daysDiff === 1 && "bg-warning-soft text-warning",
-                        r.daysDiff > 1 && "bg-muted text-muted-foreground",
-                      )}>
-                        {r.daysDiff === 0 ? "hoje" : r.daysDiff === 1 ? "amanhã" : `em ${r.daysDiff}d`}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Charts Section */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-          {/* Revenue + Occupancy Trend */}
-          <Card className="lg:col-span-3 border-border shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold">Faturamento e Ocupação</CardTitle>
-              <CardDescription className="text-xs">Últimos 6 meses — Receita vs Repasse + Ocupação</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <ResponsiveContainer width="100%" height={240}>
-                <ComposedChart data={history} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="ownerGradBruto" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--color-chart-1)" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="var(--color-chart-1)" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="ownerGradRepasse" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--color-chart-2)" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="var(--color-chart-2)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                  <XAxis
-                    dataKey="mes"
-                    tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    yAxisId="revenue"
-                    tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `${v / 1000}k`}
-                  />
-                  <YAxis
-                    yAxisId="occupancy"
-                    orientation="right"
-                    domain={[0, 100]}
-                    tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `${v}%`}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area
-                    yAxisId="revenue"
-                    type="monotone"
-                    dataKey="bruto"
-                    name="Receita Bruta"
-                    stroke="var(--color-chart-1)"
-                    strokeWidth={2}
-                    fill="url(#ownerGradBruto)"
-                  />
-                  <Area
-                    yAxisId="revenue"
-                    type="monotone"
-                    dataKey="repasse"
-                    name="Repasse"
-                    stroke="var(--color-chart-2)"
-                    strokeWidth={2}
-                    fill="url(#ownerGradRepasse)"
-                  />
-                  <Line
-                    yAxisId="occupancy"
-                    type="monotone"
-                    dataKey="ocupacao"
-                    name="Ocupação"
-                    stroke="var(--color-chart-3)"
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    dot={{ r: 3, fill: "var(--color-chart-3)" }}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-
-          {/* Forecast */}
-          <Card className="lg:col-span-2 border-border shadow-none">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-sm font-semibold">
-                    Previsão — {proximoMes.charAt(0).toUpperCase() + proximoMes.slice(1)}
-                  </CardTitle>
-                  <CardDescription className="text-xs">Estimativa com reservas já confirmadas</CardDescription>
-                </div>
-                <Sparkles className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0 space-y-4">
-              <div className="rounded-xl bg-primary/4 border border-primary/12 p-4 text-center">
-                <p className="text-[11px] text-primary/70 font-medium">Faturamento Previsto</p>
-                <p className="mt-1 text-2xl font-bold text-primary">
-                  {fmt(forecast.previstoTotal)}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {kpis.receitaBruta > 0
-                    ? `${Math.round(((forecast.previstoTotal - kpis.receitaBruta) / kpis.receitaBruta) * 100) >= 0 ? "+" : ""}${Math.round(((forecast.previstoTotal - kpis.receitaBruta) / kpis.receitaBruta) * 100)}% vs ${currentMesLabel.split(" ")[0].toLowerCase()}`
-                    : ""
-                  }
-                </p>
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Reservas confirmadas</span>
-                  <span className="font-medium text-foreground">{fmt(forecast.confirmadas)}</span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Em negociação</span>
-                  <span className="font-medium text-foreground">{fmt(forecast.pendentes)}</span>
-                </div>
-                <Separator />
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Ocupação estimada</span>
-                  <span className="font-medium text-success">{forecast.ocupacaoEstimada}%</span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Vacância estimada</span>
-                  <span className="font-medium text-foreground">{100 - forecast.ocupacaoEstimada}%</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Breakdown por Imóvel */}
-        <Card className="border-border shadow-none">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold">Performance por Imóvel — {currentMesLabel}</CardTitle>
-            <CardDescription className="text-xs">Receita, ocupação e diária média de cada propriedade</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="divide-y divide-border">
-              {properties.map((prop) => (
-                <div key={prop.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-                  {prop.foto ? (
-                    <img
-                      src={prop.foto}
-                      alt={prop.nome}
-                      className="h-10 w-14 rounded-md object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="h-10 w-14 rounded-md bg-muted shrink-0 flex items-center justify-center">
-                      <Building2 className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                      Receita
+                    </span>
+                    <Money value={p.receitaBruta} size="sm" />
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                      Repasse
+                    </span>
+                    <Money value={p.repasse} size="sm" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                      Ocupação
+                    </span>
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-foreground truncate">{prop.nome}</p>
-                      {prop.plataforma && (
-                        <Badge variant="outline" className="text-[10px] shrink-0">
-                          {prop.plataforma}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">{prop.bairro} · {prop.cidade}</p>
-                  </div>
-                  <div className="hidden sm:flex items-center gap-6 text-xs shrink-0">
-                    <div className="text-center">
-                      <p className="text-muted-foreground">Receita</p>
-                      <p className="font-semibold text-foreground">{fmt(prop.receitaBruta)}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-muted-foreground">Diária</p>
-                      <p className="font-semibold text-foreground">{fmt(prop.adr)}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-muted-foreground">Ocupação</p>
-                      <p className={cn(
-                        "font-semibold",
-                        prop.ocupacao >= 75 ? "text-success" : prop.ocupacao >= 55 ? "text-warning" : "text-danger"
-                      )}>
-                        {prop.ocupacao}%
-                      </p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-muted-foreground">Noites</p>
-                      <p className="font-semibold text-foreground">{prop.noitesOcupadas}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-muted-foreground">Repasse</p>
-                      <p className="font-semibold text-success">{fmt(prop.repasse)}</p>
+                      <Pct value={p.ocupacao} size="sm" />
+                      <Meter value={p.ocupacao} size="xs" className="w-14" />
                     </div>
                   </div>
-                  {/* Mobile view */}
-                  <div className="sm:hidden text-right shrink-0">
-                    <p className="text-sm font-semibold text-foreground">{fmt(prop.receitaBruta)}</p>
-                    <p className="text-[11px] text-muted-foreground">{prop.ocupacao}% ocp</p>
-                  </div>
-                </div>
+
+                  <ArrowRight
+                    className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-(--dur-base) group-hover:translate-x-0.5 group-hover:text-brand-accent sm:block"
+                    strokeWidth={1.5}
+                  />
+                </Link>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </div>
+      </Band>
 
-        {/* Resumo Financeiro */}
-        <Card className="border-border shadow-none">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold">Resumo Financeiro — {currentMesLabel}</CardTitle>
-            <CardDescription className="text-xs">
-              Como chegamos ao valor do seu repasse
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="space-y-1">
-              {dre.map((linha, idx) => (
-                <div key={idx}>
-                  {linha.tipo === "resultado" && <Separator className="my-2" />}
-                  {linha.tipo === "repasse" && <Separator className="my-2" />}
-                  <div
-                    className={cn(
-                      "flex items-center justify-between rounded-md px-3 py-2",
-                      linha.tipo === "resultado" && "bg-primary/4",
-                      linha.tipo === "repasse" && "bg-success-soft border border-success/30",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "text-xs",
-                        linha.tipo === "receita" && "font-medium text-foreground",
-                        linha.tipo === "despesa" && "text-muted-foreground",
-                        linha.tipo === "resultado" && "font-semibold text-primary text-[11px]",
-                        linha.tipo === "repasse" && "font-semibold text-success",
-                      )}
-                    >
-                      {linha.item}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-xs font-semibold tabular-nums",
-                        linha.valor > 0 ? "text-foreground" : "text-muted-foreground",
-                        linha.tipo === "resultado" && "text-primary",
-                        linha.tipo === "repasse" && "text-success text-sm",
-                      )}
-                    >
-                      {fmt(Math.abs(linha.valor))}
-                    </span>
-                  </div>
+      {/* ══ Agenda ═════════════════════════════════════════════ */}
+      <Band tone="alt" className="border-t border-border">
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
+          <div className="flex flex-col gap-6">
+            <SectionHeading
+              variant="editorial"
+              eyebrow="A caminho"
+              title={`Previsão de ${proximoMesLabel(selectedMes)}`}
+            />
+            <div className="flex flex-col gap-4">
+              <Stat
+                label="Faturamento previsto"
+                value={forecast.previstoTotal}
+                format="currency"
+                size="md"
+              />
+              <div className="flex flex-col gap-3 border-t border-border pt-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm text-body">Reservas confirmadas</span>
+                  <Money value={forecast.confirmadas} size="sm" />
                 </div>
-              ))}
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm text-body">Aguardando confirmação</span>
+                  <Money value={forecast.pendentes} size="sm" tone="muted" />
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm text-body">Ocupação estimada</span>
+                  <Pct value={forecast.ocupacaoEstimada} size="sm" />
+                </div>
+              </div>
             </div>
+          </div>
 
-            {/* Previsão de repasse */}
-            <div className="mt-3 rounded-lg bg-muted/50 px-3 py-2.5 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                Previsão de depósito: <span className="font-medium text-foreground">dia 10 de {proximoMes}</span>
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                {owner.contaBancaria}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Despesas breakdown */}
-        <Card className="border-border shadow-none">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Detalhamento de Despesas</CardTitle>
-            <CardDescription className="text-xs">Por categoria — {currentMesLabel}</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="space-y-2.5">
-              {(() => {
-                const despesasItems = properties.flatMap((p) => [
-                  { label: `Limpeza/Manutenção — ${p.nome}`, valor: p.despesasImovel },
-                  { label: `Despesas Fixas — ${p.nome}`, valor: p.despesasFixas },
-                ]);
-                const taxaTotal = kpis.taxaGestora;
-                const allItems = [
-                  ...despesasItems,
-                  { label: `Taxa Gestora (${kpis.taxaGestoraPercent}%)`, valor: taxaTotal },
-                ];
-                const totalDespesas = allItems.reduce((s, i) => s + i.valor, 0);
-                const colors = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-primary"];
-
-                return allItems.map((item, idx) => {
-                  const pct = totalDespesas > 0 ? Math.round((item.valor / totalDespesas) * 100) : 0;
-                  return (
-                    <div key={idx} className="space-y-1.5">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{item.label}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground">{pct}%</span>
-                          <span className="font-medium text-foreground w-16 text-right">
-                            {fmt(item.valor)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-muted">
-                        <div
-                          className={cn("h-1.5 rounded-full", colors[idx % colors.length])}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
+          <div className="flex flex-col gap-6">
+            <SectionHeading variant="editorial" eyebrow="Agenda" title="Próximas reservas" />
+            {upcoming.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                size="sm"
+                title="Sem check-ins agendados"
+                description="Novas reservas aparecem aqui assim que forem confirmadas."
+              />
+            ) : (
+              <div className="flex flex-col divide-y divide-border border-y border-border">
+                {upcoming.map((r) => (
+                  <div key={r.id} className="flex items-center gap-4 py-3.5">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate text-sm font-semibold text-foreground">
+                        {r.imovelNome}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {r.hospede} · {r.plataforma} · {r.noites} noites
+                      </span>
                     </div>
-                  );
-                });
-              })()}
-            </div>
-          </CardContent>
-        </Card>
+                    <div className="flex flex-col items-end gap-0.5">
+                      <span className="nums text-sm font-medium text-foreground">
+                        {r.checkin}
+                      </span>
+                      <span className="nums text-xs text-muted-foreground">
+                        em {r.daysDiff}d
+                      </span>
+                    </div>
+                    <Money value={r.valor} size="sm" className="w-24 text-right" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </Band>
       </main>
     </div>
   );

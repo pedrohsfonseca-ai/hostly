@@ -4,8 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Building2, Star, BedDouble, DollarSign,
-  TrendingUp, CalendarDays, MapPin, ChevronDown,
+  ArrowLeft, Building2, Star, CalendarDays, MapPin,
   CheckCircle2, Clock, XCircle, BarChart2,
   ChevronLeft, ChevronRight, X,
 } from "lucide-react";
@@ -20,6 +19,13 @@ import {
   type ProprietarioRow, type ImoveiRow, type ReservaRow,
 } from "@/lib/queries";
 import { getMesOptions, mesLabel } from "@/lib/owner-data";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { MonthSelect } from "@/components/financeiro/month-select";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { PageLoader } from "@/components/ui/loader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ChartFrame, ChartTooltip, chartTheme } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import { fmt, fmtDate } from "@/lib/format-utils";
 
@@ -41,11 +47,12 @@ const STATUS_RESERVA: Record<string, { label: string; Icon: React.ElementType; c
   cancelada:    { label: "Cancelada",    Icon: XCircle,      className: "text-danger" },
 };
 
-const IMOVEL_STATUS: Record<string, { label: string; className: string }> = {
-  ocupado:    { label: "Ocupado",     className: "bg-info-soft text-info" },
-  disponivel: { label: "Disponível",  className: "bg-success-soft text-success" },
-  limpeza:    { label: "Limpeza",     className: "bg-warning-soft text-warning" },
-  manutencao: { label: "Manutenção",  className: "bg-danger-soft text-danger" },
+type StatusVariant = "success" | "warning" | "danger" | "info";
+const IMOVEL_STATUS: Record<string, { label: string; variant: StatusVariant }> = {
+  ocupado:    { label: "Ocupado",     variant: "success" },
+  disponivel: { label: "Disponível",  variant: "info" },
+  limpeza:    { label: "Limpeza",     variant: "warning" },
+  manutencao: { label: "Manutenção",  variant: "danger" },
 };
 
 /* ─── ReservaItem ───────────────────────────────────────────── */
@@ -85,7 +92,6 @@ export default function ImovelDetailPage() {
   const defaultMes = useMemo(() => new Date().toISOString().slice(0, 7), []);
   const mesOptions  = useMemo(() => getMesOptions(), []);
   const [selectedMes, setSelectedMes] = useState(defaultMes);
-  const [mesOpen, setMesOpen]         = useState(false);
 
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState<string | null>(null);
@@ -269,173 +275,140 @@ export default function ImovelDetailPage() {
   });
 
   /* ─── Loading / Error ─────────────────────────────────────── */
-  if (loading) {
-    return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   if (error || !imovel) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center gap-3">
-        <p className="text-sm text-destructive">{error ?? "Imóvel não encontrado"}</p>
-        <Link href="/proprietario/imoveis" className="text-xs text-muted-foreground underline">
-          Voltar para Meus Imóveis
-        </Link>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState
+          icon={Building2}
+          title={error ? "Não foi possível carregar o imóvel" : "Imóvel não encontrado"}
+          description="Verifique o link ou volte à lista da sua carteira."
+          action={
+            <Button variant="outline" nativeButton={false} render={<Link href="/proprietario/imoveis" />}>
+              Voltar para Meus Imóveis
+            </Button>
+          }
+        />
       </div>
     );
   }
 
-  const statusInfo = IMOVEL_STATUS[imovel.status] ?? { label: imovel.status, className: "bg-muted text-muted-foreground" };
+  const statusInfo = IMOVEL_STATUS[imovel.status] ?? { label: imovel.status, variant: "info" as StatusVariant };
 
   /* ─── Render ──────────────────────────────────────────────── */
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
 
-      {/* ── Breadcrumb + Month selector ── */}
-      <div className="flex items-center gap-2 border-b border-border px-5 py-3 shrink-0">
-        <Link
-          href="/proprietario/imoveis"
-          className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground transition-colors shrink-0"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Meus Imóveis
-        </Link>
-        <span className="text-muted-foreground/40 text-xs">/</span>
-        <span className="text-[12px] font-medium text-foreground truncate">{imovel.nome}</span>
+      {/* ── Ficha do ativo ──────────────────────────────────────
+          Era uma pilha de cards sobre o imóvel, aberta por um hero com
+          gradiente preto e texto branco (padrão de OTA, fora da paleta
+          quente). Agora é um cabeçalho editorial: a foto ao lado da
+          identificação, não por baixo dela.                            */}
+      <header className="shrink-0 border-b border-border bg-background px-6 pt-8 pb-7 lg:px-12">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-6">
+          <Link
+            href="/proprietario/imoveis"
+            className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Meus Imóveis
+          </Link>
 
-        {tab === "overview" && (
-          <div className="ml-auto relative shrink-0">
-            <button
-              onClick={() => setMesOpen((v) => !v)}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted/50 transition-colors capitalize"
-            >
-              {mesLabel(selectedMes)}
-              <ChevronDown className="h-3 w-3 text-muted-foreground" />
-            </button>
-            {mesOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setMesOpen(false)} />
-                <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-md border border-border bg-background shadow-md py-1">
-                  {mesOptions.map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => { setSelectedMes(opt.value); setMesOpen(false); }}
-                      className={cn(
-                        "w-full px-3 py-1.5 text-left text-[12px] transition-colors hover:bg-muted/50 capitalize",
-                        selectedMes === opt.value ? "font-semibold text-foreground" : "text-muted-foreground"
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="relative h-28 w-40 shrink-0 overflow-hidden rounded-lg bg-muted">
+              {imovel.foto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imovel.foto}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ filter: "saturate(0.92) contrast(1.02)" }}
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center">
+                  <Building2 className="h-7 w-7 text-brand-accent/30" strokeWidth={1.5} />
                 </div>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
-      <main className="flex-1 overflow-auto p-5 space-y-5">
-
-        {/* ── Hero ── */}
-        <div className="rounded-xl overflow-hidden border border-border">
-          <div className="relative h-48 bg-muted">
-            {imovel.foto ? (
-              <img src={imovel.foto} alt={imovel.nome} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <Building2 className="h-10 w-10 text-muted-foreground/30" />
-              </div>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-            <div className="absolute bottom-0 left-0 p-4">
-              <h1 className="text-[17px] font-semibold text-white leading-tight">{imovel.nome}</h1>
-              <div className="flex items-center gap-1 mt-1">
-                <MapPin className="h-3 w-3 text-white/70 shrink-0" />
-                <p className="text-[12px] text-white/80">
-                  {imovel.bairro}{imovel.cidade ? ` · ${imovel.cidade}` : ""}
-                </p>
-              </div>
-            </div>
-            <div className="absolute top-3 left-3 flex gap-1.5">
-              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", statusInfo.className)}>
-                {statusInfo.label}
-              </span>
-              {imovel.plataforma && (
-                <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-foreground">
-                  {imovel.plataforma}
-                </span>
               )}
             </div>
-            {imovel.avaliacao && (
-              <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1">
-                <Star className="h-3 w-3 fill-highlight text-highlight" />
-                <span className="text-[11px] font-semibold text-foreground">{imovel.avaliacao}</span>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+              <span className="eyebrow">Ficha do imóvel</span>
+              <h1 className="font-display text-3xl font-medium tracking-tight text-foreground">
+                {imovel.nome}
+              </h1>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex items-center gap-1.5 text-base text-body">
+                  <MapPin className="h-4 w-4 shrink-0 text-brand-accent" strokeWidth={1.5} />
+                  {imovel.bairro}
+                  {imovel.cidade ? ` · ${imovel.cidade}` : ""}
+                </span>
+                {imovel.avaliacao != null && (
+                  <span className="flex items-center gap-1.5 text-base">
+                    <Star className="h-4 w-4 fill-brand-accent text-brand-accent" />
+                    <span className="nums font-semibold text-foreground">{imovel.avaliacao}</span>
+                  </span>
+                )}
               </div>
-            )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2.5">
+              <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+              {imovel.plataforma && <Badge variant="outline">{imovel.plataforma}</Badge>}
+            </div>
           </div>
         </div>
+      </header>
 
-        {/* ── Tabs ── */}
-        <div className="flex gap-1 rounded-lg bg-muted p-1 w-fit">
-          <button
-            onClick={() => setTab("overview")}
-            className={cn(
-              "rounded-md px-4 py-1.5 text-[13px] font-medium transition-colors",
-              tab === "overview"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Visão Geral
-          </button>
-          <button
-            onClick={() => setTab("calendar")}
-            className={cn(
-              "rounded-md px-4 py-1.5 text-[13px] font-medium transition-colors",
-              tab === "calendar"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Calendário
-          </button>
+      <main className="min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-6 py-10 lg:px-12">
+
+        {/* ── Abas ── */}
+        <div className="flex items-center justify-between gap-4 border-b border-border">
+          <div className="flex gap-7">
+            {([
+              { key: "overview", label: "Visão geral" },
+              { key: "calendar", label: "Calendário" },
+            ] as const).map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setTab(t.key)}
+                className={cn(
+                  "-mb-px border-b-2 pb-3 text-sm font-medium transition-colors duration-(--dur-fast)",
+                  tab === t.key
+                    ? "border-brand-accent text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === "overview" && (
+            <div className="pb-2">
+              <MonthSelect
+                options={mesOptions}
+                value={selectedMes}
+                onChange={setSelectedMes}
+                size="sm"
+              />
+            </div>
+          )}
         </div>
 
         {/* ── Overview tab ── */}
         {tab === "overview" && (
           <>
-            {/* KPIs */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {([
-                { label: "Receita do Mês", value: fmt(monthKpis.receita), Icon: DollarSign, accent: false },
-                {
-                  label: "Ocupação",
-                  value: `${monthKpis.ocupacao}%`,
-                  Icon: BedDouble,
-                  accent: monthKpis.ocupacao >= 75 ? "emerald" : monthKpis.ocupacao >= 50 ? "amber" : false,
-                },
-                { label: "Diária Média", value: monthKpis.adr > 0 ? fmt(monthKpis.adr) : "R$ 0", Icon: TrendingUp, accent: false },
-                { label: "Noites Ocupadas", value: `${monthKpis.nights}`, Icon: CalendarDays, accent: false },
-              ] as const).map(({ label, value, Icon, accent }) => (
-                <div key={label} className="rounded-xl border border-border bg-background p-4">
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] text-muted-foreground">{label}</span>
-                  </div>
-                  <p className={cn(
-                    "text-[20px] font-bold tracking-tight",
-                    accent === "emerald" && "text-success",
-                    accent === "amber" && "text-warning",
-                    !accent && "text-foreground",
-                  )}>
-                    {value}
-                  </p>
-                </div>
-              ))}
+            {/* Números do mês — filete, sem caixas nem accent condicional
+                que antes vinha de strings "emerald"/"amber" nos dados. */}
+            <div className="border-y border-border py-7">
+              <StatGrid cols={4}>
+                <Stat label="Receita do mês" value={monthKpis.receita} format="currency" size="sm" />
+                <Stat label="Ocupação" value={monthKpis.ocupacao} format="percent" size="sm" />
+                <Stat label="Diária média" value={monthKpis.adr} format="currency" size="sm" />
+                <Stat label="Noites ocupadas" value={monthKpis.nights} format="number" size="sm" />
+              </StatGrid>
             </div>
 
             {/* Reservas */}
@@ -481,73 +454,68 @@ export default function ImovelDetailPage() {
               </div>
             </div>
 
-            {/* Gráfico 6 meses */}
-            <div className="rounded-xl border border-border bg-background overflow-hidden">
-              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                <p className="text-[13px] font-semibold text-foreground">Desempenho — últimos 6 meses</p>
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-1.5">
-                    <div className="h-2.5 w-2.5 rounded-sm bg-foreground/15" />
-                    <span className="text-[11px] text-muted-foreground">Receita</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="h-0.5 w-4 bg-foreground" />
-                    <span className="text-[11px] text-muted-foreground">Ocupação</span>
-                  </div>
-                </div>
-              </div>
-              {chartData.every((d) => d.receita === 0 && d.ocupacao === 0) ? (
-                <div className="flex flex-col items-center justify-center h-[180px] gap-2">
-                  <BarChart2 className="h-6 w-6 text-muted-foreground/30" />
-                  <p className="text-[12px] text-muted-foreground">Sem dados de desempenho neste período</p>
-                </div>
-              ) : (
-              <div className="p-4">
-                <ResponsiveContainer width="100%" height={180}>
-                  <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                    <XAxis
-                      dataKey="mes"
-                      tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                      axisLine={false} tickLine={false}
-                    />
-                    <YAxis
-                      yAxisId="left"
-                      tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                      axisLine={false} tickLine={false}
-                      tickFormatter={(v: number) => `R$${(v / 1000).toFixed(0)}k`}
-                      width={38}
-                    />
-                    <YAxis
-                      yAxisId="right" orientation="right"
-                      tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                      axisLine={false} tickLine={false}
-                      tickFormatter={(v: number) => `${v}%`}
-                      width={30} domain={[0, 100]}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        fontSize: 12, borderRadius: 8,
-                        border: "1px solid hsl(var(--border))",
-                        background: "hsl(var(--background))",
-                      }}
-                      formatter={(value, name) =>
-                        name === "receita"
-                          ? [fmt(Number(value ?? 0)), "Receita"]
-                          : [`${value ?? 0}%`, "Ocupação"]
-                      }
-                    />
-                    <Bar yAxisId="left" dataKey="receita" fill="hsl(var(--foreground))" radius={[3, 3, 0, 0]} opacity={0.12} />
-                    <Line
-                      yAxisId="right" dataKey="ocupacao" type="monotone"
-                      stroke="hsl(var(--foreground))" strokeWidth={2}
-                      dot={{ r: 3, fill: "hsl(var(--foreground))", strokeWidth: 0 }}
-                    />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
-              )}
-            </div>
+            {/* Uma peça grande em vez de três médias. O gráfico usava
+                `hsl(var(--border))` sobre tokens hex — CSS inválido, e o
+                Recharts caía no cinza default; agora vem do chartTheme. */}
+            <section className="flex flex-col gap-6">
+              <ChartFrame
+                eyebrow="Últimos 6 meses"
+                title="Desempenho do imóvel"
+                height={300}
+                legend={[
+                  { label: "Receita", color: "var(--chart-2)" },
+                  { label: "Ocupação", color: "var(--chart-1)" },
+                ]}
+              >
+                {chartData.every((d) => d.receita === 0 && d.ocupacao === 0) ? (
+                  <EmptyState
+                    icon={BarChart2}
+                    size="sm"
+                    title="Sem dados de desempenho"
+                    description="Assim que houver reservas neste período, a evolução aparece aqui."
+                  />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+                      <CartesianGrid {...chartTheme.gridProps} />
+                      <XAxis dataKey="mes" {...chartTheme.axisProps} dy={6} />
+                      <YAxis
+                        yAxisId="left"
+                        {...chartTheme.axisProps}
+                        tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : `${v}`)}
+                        width={46}
+                      />
+                      <YAxis
+                        yAxisId="right"
+                        orientation="right"
+                        {...chartTheme.axisProps}
+                        tickFormatter={(v: number) => `${v}%`}
+                        width={40}
+                        domain={[0, 100]}
+                      />
+                      <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)" }} />
+                      <Bar
+                        yAxisId="left"
+                        dataKey="receita"
+                        name="Receita"
+                        fill="var(--chart-2)"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={38}
+                      />
+                      <Line
+                        yAxisId="right"
+                        dataKey="ocupacao"
+                        name="Ocupação"
+                        type="monotone"
+                        stroke="var(--chart-1)"
+                        strokeWidth={2}
+                        dot={{ r: 3, fill: "var(--chart-1)", strokeWidth: 0 }}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                )}
+              </ChartFrame>
+            </section>
           </>
         )}
 
@@ -714,6 +682,7 @@ export default function ImovelDetailPage() {
           </div>
         )}
 
+        </div>
       </main>
     </div>
   );

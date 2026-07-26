@@ -24,6 +24,8 @@ import {
   type TarefaGatilho,
   type TarefaCategoria,
 } from "@/lib/mock-data";
+import { Button } from "@/components/ui/button";
+import { PageLoader } from "@/components/ui/loader";
 import { cn } from "@/lib/utils";
 
 /* ─── Gestão de Admins ────────────────────────────────── */
@@ -109,11 +111,9 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
       <CardHeader className="px-5 pt-5 pb-4 border-b border-border">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted mt-0.5">
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            </div>
+            <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand-accent" strokeWidth={1.5} />
             <div>
-              <CardTitle className="text-[14px] font-semibold text-foreground">Gestão de Admins</CardTitle>
+              <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Gestão de Admins</CardTitle>
               <CardDescription className="text-[12px] mt-0.5">
                 Cria novos admins e gere senhas de acesso
               </CardDescription>
@@ -147,7 +147,7 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
         {view === "list" && (
           <div className="rounded-lg border border-border overflow-hidden">
             {loading ? (
-              <div className="py-8 text-center text-[13px] text-muted-foreground">A carregar…</div>
+              <div className="py-8"><PageLoader /></div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
@@ -274,9 +274,9 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
 
 /* ─── Cores por categoria ─────────────────────────────── */
 const categoriaCores: Record<TarefaCategoria, string> = {
-  gestao:     "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
-  limpeza:    "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
-  manutencao: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+  gestao:     "bg-info-soft text-info border-info/20",
+  limpeza:    "bg-success-soft text-success border-success/20",
+  manutencao: "bg-warning-soft text-warning border-warning/20",
 };
 
 const GATILHOS: TarefaGatilho[] = [
@@ -391,7 +391,7 @@ function TarefaRow({
         !tarefa.ativo && "opacity-50"
       )}
     >
-      <GripVertical className="h-4 w-4 text-muted-foreground/30 shrink-0 cursor-grab" />
+      <GripVertical aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground/25" />
 
       <div className="flex-1 min-w-0">
         <p className={cn("text-[13px] font-medium text-foreground", !tarefa.ativo && "line-through")}>
@@ -495,7 +495,7 @@ function PropTemplateRow({
 
   return (
     <div className={cn("flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-muted/40 group", !template.ativo && "opacity-50")}>
-      <GripVertical className="h-4 w-4 text-muted-foreground/30 shrink-0 cursor-grab" />
+      <GripVertical aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground/25" />
       <div className="flex-1 min-w-0">
         <p className={cn("text-[13px] font-medium text-foreground", !template.ativo && "line-through")}>
           {template.nome}
@@ -625,7 +625,7 @@ export default function ConfiguracoesPage() {
   return (
     <div className="flex flex-col flex-1">
       <PageHeader
-        breadcrumb="Admin"
+        breadcrumb="Sistema"
         title="Configurações"
         description="Gerencie as configurações operacionais da plataforma"
       />
@@ -640,11 +640,9 @@ export default function ConfiguracoesPage() {
           <CardHeader className="px-5 pt-5 pb-4 border-b border-border">
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted mt-0.5">
-                  <ListChecks className="h-4 w-4 text-muted-foreground" />
-                </div>
+                <ListChecks className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand-accent" strokeWidth={1.5} />
                 <div>
-                  <CardTitle className="text-[14px] font-semibold text-foreground">
+                  <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">
                     Template de Checklist
                   </CardTitle>
                   <CardDescription className="text-[12px] mt-0.5">
@@ -653,13 +651,10 @@ export default function ConfiguracoesPage() {
                   </CardDescription>
                 </div>
               </div>
-              <button
-                onClick={() => setAdicionando(true)}
-                className="flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12px] font-medium text-background hover:opacity-80 transition-opacity shrink-0"
-              >
+              <Button size="sm" className="shrink-0" onClick={() => setAdicionando(true)}>
                 <Plus className="h-3.5 w-3.5" />
                 Nova Tarefa
-              </button>
+              </Button>
             </div>
           </CardHeader>
 
@@ -766,11 +761,9 @@ export default function ConfiguracoesPage() {
           <CardHeader className="px-5 pt-5 pb-4 border-b border-border">
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted mt-0.5">
-                  <ListChecks className="h-4 w-4 text-muted-foreground" />
-                </div>
+                <UserPlus className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand-accent" strokeWidth={1.5} />
                 <div>
-                  <CardTitle className="text-[14px] font-semibold text-foreground">
+                  <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">
                     Template de Onboarding de Proprietários
                   </CardTitle>
                   <CardDescription className="text-[12px] mt-0.5">
@@ -779,13 +772,10 @@ export default function ConfiguracoesPage() {
                   </CardDescription>
                 </div>
               </div>
-              <button
-                onClick={() => setPropAdicionando(true)}
-                className="flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12px] font-medium text-background hover:opacity-80 transition-opacity shrink-0"
-              >
+              <Button size="sm" className="shrink-0" onClick={() => setPropAdicionando(true)}>
                 <Plus className="h-3.5 w-3.5" />
                 Nova Tarefa
-              </button>
+              </Button>
             </div>
           </CardHeader>
 

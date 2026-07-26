@@ -7,9 +7,54 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  /* ── Tipografia ────────────────────────────────────────────
+     Inter é a sans do app (numerais tabulares reais, estreita o
+     suficiente para tabela densa). Playfair é a serif editorial,
+     partilhada com a landing — mas é OPT-IN via `font-display`,
+     nunca aplicada globalmente. Ver nota em @layer base.        */
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-montserrat);
+  --font-display: var(--font-playfair);
+  /* alias de compatibilidade: `font-heading` existe em ~11 sítios */
+  --font-heading: var(--font-playfair);
+
+  /* ── Escala tipográfica ────────────────────────────────────
+     Nove degraus fixos. Substitui a nuvem de ~645 valores
+     arbitrários entre 8px e 15px que existia em text-[NNpx].    */
+  --text-2xs: 10px;
+  --text-2xs--line-height: 14px;
+  --text-2xs--letter-spacing: 0.06em;
+  --text-xs: 11px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 17px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 26px;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl: 26px;
+  --text-2xl--line-height: 32px;
+  --text-2xl--letter-spacing: -0.015em;
+  --text-3xl: 34px;
+  --text-3xl--line-height: 40px;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-4xl: 44px;
+  --text-4xl--line-height: 48px;
+  --text-4xl--letter-spacing: -0.02em;
+  --text-5xl: 58px;
+  --text-5xl--line-height: 60px;
+  --text-5xl--letter-spacing: -0.025em;
+
+  /* ── Cor ───────────────────────────────────────────────────*/
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-body: var(--body);
+  --color-surface-2: var(--surface-2);
+  --color-brown-dark: var(--brown-dark);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-highlight-soft: var(--highlight-soft);
@@ -51,17 +96,46 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* ── Raio ──────────────────────────────────────────────────
+     Valores explícitos (antes era uma cadeia multiplicativa que
+     produzia 9.6 / 12.8 / 16 / 22.4px).
+
+     CONTRATO DE USO — respeitar para não voltar ao caos:
+       rounded-full  botão, badge, chip, avatar, meter
+       rounded-xl    card, painel, dialog, drawer          (18px)
+       rounded-lg    input, select, container de tabela    (14px)
+       rounded-md    chip interno de linha, thumbnail      (10px)
+       rounded-sm    detalhe (checkbox, tag minúscula)     (6px)  */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+  --radius-4xl: 999px;
+
+  /* ── Elevação ──────────────────────────────────────────────
+     Três níveis. Resolvem via --elev-* para herdar o dark mode.
+
+     CONTRATO: admin = borda, sombra zero.
+               proprietário = shadow-card, borda mais fraca.     */
+  --shadow-card: var(--elev-card);
+  --shadow-raised: var(--elev-raised);
+  --shadow-overlay: var(--elev-overlay);
+  --shadow-popover: var(--elev-overlay);
+
+  /* ── Movimento ─────────────────────────────────────────────*/
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
-  /* Valora — Light (cream / private banking) */
+  /* ═══════════════════════════════════════════════════════════
+     Valora — Light (creme / private banking)
+     Alinhado com marketing.css. Divergências de hex entre app e
+     landing são bug, não escolha.
+     ═══════════════════════════════════════════════════════════ */
   --background: #FAF6F1;
   --foreground: #2B1D15;
 
@@ -71,14 +145,14 @@
   --popover: #FFFDF9;
   --popover-foreground: #2B1D15;
 
-  /* Primary: marrom profundo — pill buttons */
+  /* Primary: marrom profundo — pill buttons, inversões */
   --primary: #453021;
   --primary-foreground: #F5F5F5;
 
-  --secondary: #F3E9DF;
+  --secondary: #F5EEE7;
   --secondary-foreground: #453021;
 
-  --muted: #F3E9DF;
+  --muted: #F5EEE7;
   --muted-foreground: #7A6A5D;
 
   /* Accent = hover neutro warm (não a bege da marca) */
@@ -87,32 +161,61 @@
 
   --destructive: #A65B4B;
 
-  --border: #E9DDD2;
-  --input: #E9DDD2;
-  --ring: #DBAB87;
+  --border: #E8D8CB;
+  --input: #E8D8CB;
+  --ring: #B8794E;
 
-  /* Bege da marca + tokens semânticos */
+  /* ── Marca ──────────────────────────────────────────────────
+     brand-accent (#B8794E) é a terracota da landing: a cor de
+     ênfase de TEXTO e ícone. 4.6:1 sobre o creme — passa AA.
+     highlight (#DBAB87) é o bege: só preenchimento (barra,
+     fill de gráfico, régua) e texto SOBRE marrom. Nunca texto
+     sobre creme — dá ~1.6:1 e é ilegível.                       */
+  --brand-accent: #B8794E;
+  --brand-accent-hover: #A06A42;
   --highlight: #DBAB87;
   --highlight-foreground: #453021;
   --highlight-soft: #F4E1D2;
-  --success: #6F8A5B;
-  --success-soft: #E9F0E4;
-  --warning: #C28A3D;
-  --warning-soft: #F7E8D0;
-  --danger: #A65B4B;
-  --danger-soft: #F3DDD8;
-  --info: #6F7F8F;
-  --info-soft: #E5E9ED;
+
+  /* Três níveis de texto (o app só tinha dois) */
+  --body: #5F4B3D;
   --text-tertiary: #A39183;
 
-  /* Charts — marrom + bege discreto */
+  /* Superfícies e âncoras */
+  --surface-2: #F5EEE7;
+  --brown-dark: #2B1D15;
+
+  /* ── Semânticos ─────────────────────────────────────────────
+     Mantêm a função de semáforo, em versões dessaturadas e
+     quentes. O verde vira oliva contábil, o âmbar vira ocre e o
+     cinza-azulado (a maior fuga da marca) vira taupe.           */
+  --success: #4A5F3C;
+  --success-soft: #EDF0E8;
+  --warning: #B07C2E;
+  --warning-soft: #F6E9D4;
+  --danger: #A65B4B;
+  --danger-soft: #F3DDD8;
+  --info: #8A7361;
+  --info-soft: #F0E9E2;
+
+  /* Charts — marrom, bege, terracota, taupe, brick */
   --chart-1: #453021;
   --chart-2: #DBAB87;
-  --chart-3: #6F7F8F;
-  --chart-4: #7A6A5D;
+  --chart-3: #B8794E;
+  --chart-4: #8A7361;
   --chart-5: #A65B4B;
 
-  --radius: 1rem;
+  --radius: 14px;
+
+  /* Elevação (warm — nunca sombra neutra/preta no light) */
+  --elev-card: 0 1px 2px rgba(69, 48, 33, 0.03), 0 12px 32px rgba(69, 48, 33, 0.04);
+  --elev-raised: 0 2px 4px rgba(69, 48, 33, 0.04), 0 16px 40px rgba(69, 48, 33, 0.07);
+  --elev-overlay: 0 24px 64px rgba(69, 48, 33, 0.12);
+
+  /* Duração */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 320ms;
 
   /* Sidebar: cream */
   --sidebar: #FAF6F1;
@@ -121,10 +224,16 @@
   --sidebar-primary-foreground: #F5F5F5;
   --sidebar-accent: #EAD9CA;
   --sidebar-accent-foreground: #453021;
-  --sidebar-border: #E9DDD2;
-  --sidebar-ring: #DBAB87;
+  --sidebar-border: #E8D8CB;
+  --sidebar-ring: #B8794E;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Dark — só o painel do gestor. O painel do proprietário e o
+   relatório são light-only por decisão de produto: são peças de
+   documento (creme, tinta marrom), e em dark perdem exactamente o
+   que os diferencia. Ver .force-light abaixo.
+   ═══════════════════════════════════════════════════════════════ */
 .dark {
   /* Valora — Dark (marrom escuro / executivo) — base #251E18 */
   --background: #251E18;
@@ -155,24 +264,37 @@
   --input: #584637;
   --ring: #DBAB87;
 
+  /* No dark a terracota é escura demais: o acento passa ao bege */
+  --brand-accent: #DBAB87;
+  --brand-accent-hover: #E7BF9E;
   --highlight: #DBAB87;
   --highlight-foreground: #453021;
   --highlight-soft: #44362B;
+
+  --body: #C7B7AA;
+  --text-tertiary: #9E8978;
+
+  --surface-2: #2F261E;
+  --brown-dark: #1B1410;
+
   --success: #A8C08F;
   --success-soft: #3D4A32;
   --warning: #E0B56F;
   --warning-soft: #4D3922;
   --danger: #D58C7A;
   --danger-soft: #4F2F2A;
-  --info: #AAB6C2;
-  --info-soft: #35404A;
-  --text-tertiary: #9E8978;
+  --info: #BFA894;
+  --info-soft: #3E332A;
 
   --chart-1: #DBAB87;
-  --chart-2: #F5F5F5;
-  --chart-3: #AAB6C2;
+  --chart-2: #F0DCC8;
+  --chart-3: #D9A97F;
   --chart-4: #C7B7AA;
   --chart-5: #D58C7A;
+
+  --elev-card: 0 1px 2px rgba(0, 0, 0, 0.20), 0 12px 32px rgba(0, 0, 0, 0.16);
+  --elev-raised: 0 2px 4px rgba(0, 0, 0, 0.24), 0 16px 40px rgba(0, 0, 0, 0.24);
+  --elev-overlay: 0 24px 64px rgba(0, 0, 0, 0.34);
 
   --sidebar: #251E18;
   --sidebar-foreground: #C7B7AA;
@@ -184,6 +306,69 @@
   --sidebar-ring: #DBAB87;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   .force-light — reimpõe a paleta clara dentro de uma árvore que
+   herda .dark do <html>. Usado no painel do proprietário, no
+   relatório e no overlay de impressão. Funciona por herança de
+   custom property (o descendente redeclara), não por especificidade.
+   ═══════════════════════════════════════════════════════════════ */
+.force-light {
+  color-scheme: light;
+  --background: #FAF6F1;
+  --foreground: #2B1D15;
+  --card: #FFFDF9;
+  --card-foreground: #2B1D15;
+  --popover: #FFFDF9;
+  --popover-foreground: #2B1D15;
+  --primary: #453021;
+  --primary-foreground: #F5F5F5;
+  --secondary: #F5EEE7;
+  --secondary-foreground: #453021;
+  --muted: #F5EEE7;
+  --muted-foreground: #7A6A5D;
+  --accent: #EFE4DA;
+  --accent-foreground: #453021;
+  --destructive: #A65B4B;
+  --border: #E8D8CB;
+  --input: #E8D8CB;
+  --ring: #B8794E;
+  --brand-accent: #B8794E;
+  --brand-accent-hover: #A06A42;
+  --highlight: #DBAB87;
+  --highlight-foreground: #453021;
+  --highlight-soft: #F4E1D2;
+  --body: #5F4B3D;
+  --text-tertiary: #A39183;
+  --surface-2: #F5EEE7;
+  --brown-dark: #2B1D15;
+  --success: #4A5F3C;
+  --success-soft: #EDF0E8;
+  --warning: #B07C2E;
+  --warning-soft: #F6E9D4;
+  --danger: #A65B4B;
+  --danger-soft: #F3DDD8;
+  --info: #8A7361;
+  --info-soft: #F0E9E2;
+  --chart-1: #453021;
+  --chart-2: #DBAB87;
+  --chart-3: #B8794E;
+  --chart-4: #8A7361;
+  --chart-5: #A65B4B;
+  --elev-card: 0 1px 2px rgba(69, 48, 33, 0.03), 0 12px 32px rgba(69, 48, 33, 0.04);
+  --elev-raised: 0 2px 4px rgba(69, 48, 33, 0.04), 0 16px 40px rgba(69, 48, 33, 0.07);
+  --elev-overlay: 0 24px 64px rgba(69, 48, 33, 0.12);
+  --sidebar: #FAF6F1;
+  --sidebar-foreground: #453021;
+  --sidebar-primary: #453021;
+  --sidebar-primary-foreground: #F5F5F5;
+  --sidebar-accent: #EAD9CA;
+  --sidebar-accent-foreground: #453021;
+  --sidebar-border: #E8D8CB;
+  --sidebar-ring: #B8794E;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -191,19 +376,80 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* NÃO pôr `font-sans` no <html>: as variáveis do next/font (--font-inter,
+     --font-playfair) são declaradas numa classe aplicada a um <div> dentro
+     do <body>, por isso não resolvem aqui em cima. É o wrapper de
+     (app)/layout.tsx que carrega `font-sans`. Este fallback existe só para
+     o intervalo antes desse nó (e para o <html> nu). */
   html {
-    @apply font-sans;
+    font-family: var(--font-inter, ui-sans-serif), system-ui, sans-serif;
   }
-  h1, h2, h3 {
-    font-family: var(--font-heading), var(--font-inter), sans-serif;
+
+  /* NÃO adicionar aqui uma regra `h1, h2, h3 { font-family: serif }`.
+     Existia uma, apontando para --font-heading, que era um no-op
+     porque --font-montserrat nunca foi definida. Com a Playfair a
+     resolver, essa regra serifaria o <h1> do PageHeader nas 13
+     telas de admin de uma vez — e o admin é ferramenta de trabalho,
+     100% sans por decisão. A serif é opt-in: `font-display`.       */
+
+  /* Foco visível consistente, igual ao da landing */
+  :focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
   }
 }
 
-/* ── Print: só o overlay de relatório aparece ─────────────── */
-/* O overlay é renderizado via portal como filho DIRECTO do body  */
+/* No Tailwind v4 os utilitários personalizados declaram-se com @utility.
+   Um bloco `@layer utilities { .foo { } }` não é registado pelo motor e a
+   regra simplesmente não chega ao CSS final. */
+
+/* Eyebrow: 11px/700/0.16em uppercase terracota. O dispositivo de
+   hierarquia mais usado da landing, ausente do app. */
+@utility eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--brand-accent);
+}
+
+/* Numerais tabulares — obrigatório em qualquer coluna de valor */
+@utility nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── Acessibilidade de movimento ──────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Print — bloco único.
+   Havia dois @media print neste ficheiro com @page conflitante
+   (12mm vs 0). O segundo ganhava; mantém-se esse comportamento.
+   O overlay de relatório é renderizado por portal como filho
+   DIRECTO do body e traz o seu próprio padding de página.
+   ═══════════════════════════════════════════════════════════════ */
 @media print {
   /* Esconde todos os filhos directos do body excepto o overlay */
-  body > *:not(#relatorio-print-overlay) { display: none !important; }
+  body > *:not(#relatorio-print-overlay) {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 
   /* O overlay ocupa a página toda e flui normalmente */
   #relatorio-print-overlay {
@@ -217,40 +463,17 @@
     print-color-adjust: exact !important;
   }
 
-  .no-print { display: none !important; }
-
-  @page { margin: 12mm; size: A4; }
-}
-
-/* Valora — sombras suaves */
-.shadow-card {
-  box-shadow: 0 8px 24px rgba(69, 48, 33, 0.04);
-}
-.dark .shadow-card {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
-}
-.shadow-popover {
-  box-shadow: 0 16px 40px rgba(69, 48, 33, 0.10);
-}
-.dark .shadow-popover {
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
-}
-
-@media print {
   .no-print {
     display: none !important;
   }
-  body {
-    background: white !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+
   .print\:page-break-before {
     page-break-before: always;
   }
   .print\:page-break-inside-avoid {
     page-break-inside: avoid;
   }
+
   @page {
     margin: 0;
     size: A4;

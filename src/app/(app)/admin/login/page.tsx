@@ -2,12 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { LogIn } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ValoraLogo } from "@/components/brand/valora-logo";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Eyebrow } from "@/components/ui/typography";
+import { Spinner } from "@/components/ui/loader";
 import { useAdminAuth } from "@/contexts/admin-auth-context";
 
 export default function AdminLoginPage() {
@@ -16,6 +17,7 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -26,63 +28,77 @@ export default function AdminLoginPage() {
       return;
     }
 
-    const success = await adminLogin(email, password);
-    if (success) {
-      router.push("/admin");
-    } else {
+    // O botão não tinha estado de submissão: dava para clicar várias vezes
+    // e disparar N tentativas de login.
+    setLoading(true);
+    try {
+      const success = await adminLogin(email, password);
+      if (success) {
+        router.push("/admin");
+        return;
+      }
       setError("Email ou senha incorretos");
+    } catch {
+      setError("Erro ao entrar. Tente novamente.");
     }
+    setLoading(false);
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
-      <div className="w-full max-w-sm">
-        {/* Branding */}
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <ValoraLogo size={28} className="text-foreground" />
-          <p className="text-xs text-muted-foreground tracking-wide">Painel de Gestão</p>
+    // O painel do gestor é ferramenta: sóbrio, centrado, sem coluna
+    // editorial. A marca aparece uma vez e sai da frente.
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-6 py-12">
+      <div className="w-full max-w-[360px]">
+        <div className="mb-9 flex flex-col gap-3">
+          <ValoraLogo size={24} />
+          <Eyebrow>Painel de gestão</Eyebrow>
         </div>
 
-        {/* Form */}
-        <Card className="shadow-sm border-border">
-          <CardHeader className="pb-0 pt-6 px-6">
-            <h2 className="text-sm font-semibold text-foreground">Acesse o painel admin</h2>
-            <p className="text-xs text-muted-foreground">Área exclusiva da gestora</p>
-          </CardHeader>
-          <CardContent className="px-6 pb-6 pt-4">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="admin@valora.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-xs">Senha</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                />
-              </div>
-              {error && <p className="text-xs text-destructive font-medium">{error}</p>}
-              <Button type="submit" className="w-full gap-2">
-                <LogIn className="h-4 w-4" />
-                Entrar
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Field label="Email" htmlFor="email">
+            <Input
+              id="email"
+              type="email"
+              placeholder="admin@valora.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </Field>
 
-        <p className="mt-6 text-center text-[11px] text-muted-foreground">
+          <Field label="Senha" htmlFor="password">
+            <Input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+          </Field>
+
+          {error && (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" size="lg" className="mt-1 w-full" disabled={loading}>
+            {loading ? (
+              <>
+                <Spinner size="sm" className="border-current" />
+                Entrando…
+              </>
+            ) : (
+              <>
+                Entrar
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              </>
+            )}
+          </Button>
+        </form>
+
+        <p className="mt-7 text-xs text-muted-foreground">
           Acesso restrito à equipa da gestora.
         </p>
       </div>

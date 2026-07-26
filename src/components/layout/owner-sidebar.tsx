@@ -7,7 +7,7 @@ import {
   LayoutDashboard,
   ChartBar,
   FileText,
-  Lightbulb,
+  FileBarChart,
   LogOut,
   ChevronDown,
 } from "lucide-react";
@@ -27,23 +27,26 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ThemeToggleItems } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { ValoraLogo } from "@/components/brand/valora-logo";
 import { useAuth } from "@/contexts/auth-context";
 
+/** Mês corrente no formato YYYY-MM, para o link do relatório. */
+function mesCorrente() {
+  return new Date().toISOString().slice(0, 7);
+}
+
 const navOwner = [
-  { label: "Visão Geral",   href: "/proprietario",            icon: LayoutDashboard, comingSoon: false },
-  { label: "Meus Imóveis", href: "/proprietario/imoveis",    icon: Building2,       comingSoon: false },
-  { label: "Financeiro",   href: "/proprietario/financeiro", icon: ChartBar,        comingSoon: false },
-  { label: "Documentos",   href: "/proprietario/documentos", icon: FileText,        comingSoon: false },
-  { label: "Oportunidades", href: "#",                       icon: Lightbulb,       comingSoon: true  },
+  { label: "Visão Geral",     href: "/proprietario",            icon: LayoutDashboard },
+  { label: "Meus Imóveis",    href: "/proprietario/imoveis",    icon: Building2 },
+  { label: "Financeiro",      href: "/proprietario/financeiro", icon: ChartBar },
+  // O relatório mensal já existia, já era auth-gated pelo proprietário
+  // certo — e não havia link nenhum para ele em todo o painel.
+  { label: "Relatório Mensal", href: `/relatorio/${mesCorrente()}`, icon: FileBarChart },
+  { label: "Documentos",      href: "/proprietario/documentos", icon: FileText },
 ];
 
 export function OwnerSidebar() {
@@ -75,31 +78,32 @@ export function OwnerSidebar() {
             {navOwner.map((item) => {
               // "Visão Geral" aponta para a raiz (/proprietario) — só fica ativo
               // com match exato, senão casaria com todas as sub-rotas.
-              const isActive = !item.comingSoon &&
-                (item.href === "/proprietario"
+              const isActive =
+                item.href === "/proprietario"
                   ? pathname === item.href
-                  : pathname === item.href || pathname.startsWith(item.href + "/"));
+                  : item.href.startsWith("/relatorio")
+                    ? pathname.startsWith("/relatorio")
+                    : pathname === item.href || pathname.startsWith(item.href + "/");
               return (
                 <SidebarMenuItem key={item.label}>
                   <SidebarMenuButton
-                    render={<Link href={item.comingSoon ? "#" : item.href} />}
+                    render={<Link href={item.href} />}
                     isActive={isActive}
                     className={cn(
-                      "gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                      item.comingSoon
-                        ? "cursor-default opacity-50 pointer-events-none text-muted-foreground"
-                        : isActive
-                        ? "bg-primary/8 text-primary font-semibold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      "relative gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-(--dur-fast)",
+                      isActive
+                        ? // barra terracota à esquerda: o estado ativo era só
+                          // uma mudança de fundo, com quase zero contraste
+                          // contra o hover
+                          "bg-accent font-semibold text-foreground before:absolute before:inset-y-1.5 before:-left-0.5 before:w-[3px] before:rounded-full before:bg-brand-accent"
+                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                     )}
                   >
-                    <item.icon className="h-4 w-4 shrink-0" />
+                    <item.icon
+                      className={cn("h-4 w-4 shrink-0", isActive && "text-brand-accent")}
+                      strokeWidth={1.5}
+                    />
                     <span className="flex-1">{item.label}</span>
-                    {item.comingSoon && (
-                      <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
-                        Em breve
-                      </span>
-                    )}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               );
@@ -127,14 +131,9 @@ export function OwnerSidebar() {
             </div>
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           </DropdownMenuTrigger>
+          {/* Sem selector de tema: o painel do proprietário é light-only
+              por decisão de produto (ver .force-light em globals.css). */}
           <DropdownMenuContent align="end" side="top" className="w-48">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/60">
-                Tema
-              </DropdownMenuLabel>
-              <ThemeToggleItems />
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
             <DropdownMenuItem
               className="gap-2 text-destructive focus:text-destructive"
               onClick={logout}

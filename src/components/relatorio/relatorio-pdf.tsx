@@ -32,16 +32,25 @@ type HistoryEntry = ReturnType<typeof computeOwnerHistory>[number]
 
 /* ─── Palette ────────────────────────────────────────────────── */
 
+/**
+ * O @react-pdf/renderer não lê CSS: esta paleta é a cópia em JS dos tokens
+ * de globals.css. Não é afetada por mudanças lá — mas DIVERGE se alguém
+ * mexer nos tokens e esquecer daqui. Manter em sincronia manualmente.
+ *
+ * A fonte continua Helvetica (nativa do renderer); usar a Playfair exigiria
+ * Font.register com um .ttf remoto.
+ */
 const C = {
   marrom: "#453021",
   bege: "#DBAB87",
   begeClaro: "#F4E1D2",
   creme: "#FAF6F1",
   cinza: "#7A6A5D",
-  cinzaClaro: "#E9DDD2",
+  cinzaClaro: "#E8D8CB",  // sincronizado com --border
   branco: "#FFFFFF",
-  sucesso: "#6F8A5B",
+  sucesso: "#4A5F3C",     // sincronizado com --success (oliva contábil)
   perigo: "#A65B4B",
+  terracota: "#B8794E",   // --brand-accent
   texto: "#2B1D15",
 }
 

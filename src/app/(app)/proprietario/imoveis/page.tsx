@@ -2,10 +2,19 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowRight, Building2, MapPin, Star } from "lucide-react";
+
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Star, BedDouble, DollarSign, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { Money } from "@/components/ui/money";
+import { Meter } from "@/components/ui/meter";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageLoader } from "@/components/ui/loader";
+import { SectionHeading } from "@/components/ui/typography";
+
 import { useAuth } from "@/contexts/auth-context";
 import {
   fetchProprietarios,
@@ -15,20 +24,20 @@ import {
   type RepasseRow,
   type ImoveiRow,
 } from "@/lib/queries";
-import { computeOwnerPropertyBreakdown } from "@/lib/owner-data";
-import { cn } from "@/lib/utils";
-import { fmt } from "@/lib/format-utils";
+import { computeOwnerPropertyBreakdown, mesLabel } from "@/lib/owner-data";
 
-const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  ativo: { label: "Ativo", className: "bg-success-soft text-success" },
-  inativo: { label: "Inativo", className: "bg-danger-soft text-danger" },
-  manutencao: { label: "Manutenção", className: "bg-warning-soft text-warning" },
+const STATUS: Record<string, { label: string; variant: "success" | "warning" | "danger" | "info" }> = {
+  ocupado: { label: "Ocupado", variant: "success" },
+  disponivel: { label: "Disponível", variant: "info" },
+  limpeza: { label: "Limpeza", variant: "warning" },
+  manutencao: { label: "Manutenção", variant: "danger" },
+  ativo: { label: "Ativo", variant: "success" },
+  inativo: { label: "Inativo", variant: "danger" },
 };
 
 export default function ProprietarioImoveisPage() {
   const { currentOwner } = useAuth();
-
-  const defaultMes = new Date().toISOString().slice(0, 7);
+  const mesAtual = new Date().toISOString().slice(0, 7);
 
   const [proprietarios, setProprietarios] = useState<ProprietarioRow[]>([]);
   const [repasses, setRepasses] = useState<RepasseRow[]>([]);
@@ -48,160 +57,191 @@ export default function ProprietarioImoveisPage() {
   }, []);
 
   const owner = useMemo<ProprietarioRow | null>(
-    () => (proprietarios.length > 0
-      ? (proprietarios.find((p) => p.id === currentOwner?.id) ?? currentOwner)
-      : currentOwner),
+    () =>
+      proprietarios.length > 0
+        ? proprietarios.find((p) => p.id === currentOwner?.id) ?? currentOwner
+        : currentOwner,
     [proprietarios, currentOwner]
   );
 
   const properties = useMemo(
-    () => owner ? computeOwnerPropertyBreakdown(repasses, imoveis, owner, defaultMes) : [],
-    [repasses, imoveis, owner, defaultMes]
+    () => (owner ? computeOwnerPropertyBreakdown(repasses, imoveis, owner, mesAtual) : []),
+    [repasses, imoveis, owner, mesAtual]
   );
 
-  if (loading) {
-    return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
-    );
-  }
+  /** Agregado de carteira — a listagem não tinha totalizador nenhum. */
+  const total = useMemo(
+    () =>
+      properties.reduce(
+        (acc, p) => ({
+          receita: acc.receita + p.receitaBruta,
+          repasse: acc.repasse + p.repasse,
+          ocupacao: acc.ocupacao + p.ocupacao,
+          noites: acc.noites + p.noitesOcupadas,
+        }),
+        { receita: 0, repasse: 0, ocupacao: 0, noites: 0 }
+      ),
+    [properties]
+  );
+  const ocupacaoMedia = properties.length
+    ? Math.round(total.ocupacao / properties.length)
+    : 0;
 
-  if (error) {
+  if (loading) return <PageLoader />;
+
+  if (error || !owner) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <p className="text-sm text-destructive">{error}</p>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState
+          icon={Building2}
+          title="Não foi possível carregar os imóveis"
+          description={error ?? undefined}
+          action={
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              Tentar novamente
+            </Button>
+          }
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
+        variant="owner"
+        breadcrumb="Carteira"
         title="Meus Imóveis"
-        description={`${properties.length} imóve${properties.length !== 1 ? "is" : "l"} sob gestão`}
+        description={`${properties.length} ${properties.length === 1 ? "imóvel" : "imóveis"} sob gestão da Valora.`}
       />
 
-      <main className="flex-1 overflow-auto p-5">
-        {properties.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
-              <Building2 className="h-6 w-6 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium text-foreground">Nenhum imóvel cadastrado</p>
-            <p className="text-xs text-muted-foreground max-w-xs">
-              Contacte a sua gestora para associar imóveis à sua conta.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {properties.map((prop) => {
-              const statusInfo = STATUS_STYLES[prop.status] ?? {
-                label: prop.status,
-                className: "bg-muted text-muted-foreground",
-              };
-              return (
-                <Link key={prop.id} href={`/proprietario/imoveis/${prop.id}`} className="group block">
-                <Card className="border-border shadow-none overflow-hidden transition-shadow group-hover:shadow-md">
-                  {/* Photo */}
-                  <div className="relative h-40 w-full bg-muted">
-                    {prop.foto ? (
-                      <img
-                        src={prop.foto}
-                        alt={prop.nome}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Building2 className="h-8 w-8 text-muted-foreground/40" />
-                      </div>
-                    )}
-                    {/* Status badge */}
-                    <div className="absolute top-2 left-2">
-                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", statusInfo.className)}>
-                        {statusInfo.label}
-                      </span>
-                    </div>
-                    {/* Platform badge */}
-                    {prop.plataforma && (
-                      <div className="absolute top-2 right-2">
-                        <Badge variant="secondary" className="text-[10px] bg-background/90">
-                          {prop.plataforma}
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
+      <main className="min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-12 px-6 pb-16 lg:px-12">
+          {properties.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="Nenhum imóvel associado"
+              description="Assim que a gestora associar um imóvel à sua conta, ele aparece aqui com o desempenho do mês."
+            />
+          ) : (
+            <>
+              {/* Totalizador de carteira */}
+              <div className="border-y border-border py-7">
+                <StatGrid cols={4}>
+                  <Stat label="Receita da carteira" value={total.receita} format="currency" size="sm" />
+                  <Stat label="Repasse total" value={total.repasse} format="currency" size="sm" />
+                  <Stat label="Ocupação média" value={ocupacaoMedia} format="percent" size="sm" />
+                  <Stat label="Noites ocupadas" value={total.noites} format="number" size="sm" />
+                </StatGrid>
+              </div>
 
-                  <CardContent className="p-4 space-y-3">
-                    {/* Name + location */}
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold text-foreground leading-tight">{prop.nome}</p>
-                        {prop.avaliacao && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <Star className="h-3 w-3 fill-highlight text-highlight" />
-                            <span className="text-xs font-semibold text-foreground">{prop.avaliacao}</span>
+              <section className="flex flex-col gap-7">
+                <SectionHeading
+                  variant="editorial"
+                  eyebrow={mesLabel(mesAtual)}
+                  title="Desempenho por imóvel"
+                  description="Cada ativo da sua carteira, com o resultado do mês corrente."
+                />
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  {properties.map((p) => {
+                    const cfg = STATUS[p.status] ?? { label: p.status, variant: "info" as const };
+                    return (
+                      <Link
+                        key={p.id}
+                        href={`/proprietario/imoveis/${p.id}`}
+                        className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition-all duration-(--dur-base) ease-(--ease-out-quart) hover:-translate-y-0.5 hover:shadow-raised"
+                      >
+                        {/* Proporção fixa 4:3 e tratamento quente da imagem
+                            (saturate .92) — o card antes era o card de
+                            marketplace genérico, com 16:9 e dois badges
+                            sobrepostos à foto. */}
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                          {p.foto ? (
+                            <Image
+                              src={p.foto}
+                              alt=""
+                              fill
+                              sizes="(max-width: 640px) 100vw, 520px"
+                              className="object-cover transition-transform duration-(--dur-slow) ease-(--ease-out-quart) group-hover:scale-[1.03]"
+                              style={{ filter: "saturate(0.92) contrast(1.02)" }}
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center">
+                              <Building2 className="h-8 w-8 text-brand-accent/30" strokeWidth={1.5} />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-1 flex-col gap-4 p-5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 flex-col gap-1">
+                              <h3 className="truncate text-base font-semibold text-foreground">
+                                {p.nome}
+                              </h3>
+                              <span className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-accent" strokeWidth={1.5} />
+                                {p.bairro}
+                                {p.cidade && ` · ${p.cidade}`}
+                              </span>
+                            </div>
+                            <Badge variant={cfg.variant}>{cfg.label}</Badge>
                           </div>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {prop.bairro}{prop.cidade ? ` · ${prop.cidade}` : ""}
-                      </p>
-                    </div>
 
-                    {/* Metrics */}
-                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border">
-                      <div className="text-center">
-                        <div className="flex items-center justify-center gap-1 mb-0.5">
-                          <DollarSign className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-[10px] text-muted-foreground">Receita</span>
-                        </div>
-                        <p className="text-xs font-semibold text-foreground">
-                          {prop.receitaBruta > 0 ? fmt(prop.receitaBruta) : "—"}
-                        </p>
-                      </div>
-                      <div className="text-center border-x border-border">
-                        <div className="flex items-center justify-center gap-1 mb-0.5">
-                          <BedDouble className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-[10px] text-muted-foreground">Ocupação</span>
-                        </div>
-                        <p className={cn(
-                          "text-xs font-semibold",
-                          prop.ocupacao >= 75 ? "text-success"
-                          : prop.ocupacao >= 55 ? "text-warning"
-                          : prop.ocupacao > 0 ? "text-danger"
-                          : "text-muted-foreground"
-                        )}>
-                          {prop.ocupacao > 0 ? `${prop.ocupacao}%` : "—"}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <div className="flex items-center justify-center gap-1 mb-0.5">
-                          <TrendingUp className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-[10px] text-muted-foreground">Repasse</span>
-                        </div>
-                        <p className="text-xs font-semibold text-success">
-                          {prop.repasse > 0 ? fmt(prop.repasse) : "—"}
-                        </p>
-                      </div>
-                    </div>
+                          <div className="grid grid-cols-3 gap-4 border-t border-border pt-4">
+                            <div className="flex flex-col gap-1">
+                              <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                                Receita
+                              </span>
+                              <Money value={p.receitaBruta} size="base" />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                                Repasse
+                              </span>
+                              <Money value={p.repasse} size="base" />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                                Diária
+                              </span>
+                              <Money value={p.adr} size="base" />
+                            </div>
+                          </div>
 
-                    {/* ADR */}
-                    {prop.adr > 0 && (
-                      <p className="text-[11px] text-muted-foreground text-center">
-                        Diária média: <span className="font-medium text-foreground">{fmt(prop.adr)}</span>
-                        {prop.noitesOcupadas > 0 && (
-                          <> · <span className="font-medium text-foreground">{prop.noitesOcupadas} noite{prop.noitesOcupadas > 1 ? "s" : ""}</span></>
-                        )}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+                          <Meter
+                            label="Ocupação no mês"
+                            value={p.ocupacao}
+                            showValue
+                            tone="beige"
+                          />
+
+                          <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+                            {p.avaliacao != null ? (
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Star className="h-3.5 w-3.5 fill-brand-accent text-brand-accent" />
+                                <span className="nums font-medium text-foreground">{p.avaliacao}</span>
+                              </span>
+                            ) : (
+                              <span />
+                            )}
+                            <span className="flex items-center gap-1.5 text-sm font-medium text-brand-accent">
+                              Ver detalhes
+                              <ArrowRight
+                                className="h-3.5 w-3.5 transition-transform duration-(--dur-base) group-hover:translate-x-0.5"
+                                strokeWidth={1.5}
+                              />
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
+        </div>
       </main>
     </div>
   );

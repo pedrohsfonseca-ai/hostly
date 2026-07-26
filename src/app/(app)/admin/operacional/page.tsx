@@ -9,11 +9,13 @@ import {
   type TarefaRow, type ReservaRow, type ImoveiRow, type ProprietarioRow, type ManutencaoRow,
 } from "@/lib/queries";
 import { today } from "@/lib/queries";
+import { PageLoader } from "@/components/ui/loader";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { fmt, fmtDate, diffDays } from "@/lib/format-utils";
 import {
   X, Plus, CheckCircle2, Circle, Trash2, ChevronDown,
-  CalendarDays, Wrench, LogOut, LogIn, AlertTriangle, Clock,
+  CalendarDays, Wrench, LogOut, LogIn, AlertTriangle, Clock, Users,
 } from "lucide-react";
 
 /* ─── Platform config ─────────────────────────────────── */
@@ -496,9 +498,9 @@ export default function OperacionalPage() {
   if (loading) {
     return (
       <div className="flex flex-col min-h-full">
-        <PageHeader title="Operacional" description="Reservas, proprietários e manutenção" breadcrumb="Admin" />
+        <PageHeader title="Operacional" description="Reservas, proprietários e manutenção" breadcrumb="Operação" />
         <div className="flex-1 flex items-center justify-center p-6">
-          <p className="text-[13px] text-muted-foreground">Carregando dados operacionais...</p>
+          <PageLoader />
         </div>
       </div>
     );
@@ -509,7 +511,7 @@ export default function OperacionalPage() {
       <PageHeader
         title="Operacional"
         description="Reservas, imóveis e proprietários"
-        breadcrumb="Admin"
+        breadcrumb="Operação"
       />
 
       <div className="flex-1 p-6">
@@ -556,10 +558,11 @@ export default function OperacionalPage() {
             </div>
 
             {filteredReservas.length === 0 ? (
-              <div className="rounded-xl border border-border px-5 py-12 text-center">
-                <LogIn className="mx-auto h-7 w-7 text-muted-foreground/30 mb-2" />
-                <p className="text-[13px] text-muted-foreground">Nenhuma reserva para este período</p>
-              </div>
+              <EmptyState
+                icon={LogIn}
+                title="Nenhuma reserva para este período"
+                description="Troque o filtro acima para ver outros intervalos."
+              />
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredReservas.map((r) => {
@@ -610,9 +613,11 @@ export default function OperacionalPage() {
         {tab === "proprietarios" && (
           <div>
             {proprietarios.length === 0 ? (
-              <div className="rounded-xl border border-border px-5 py-12 text-center">
-                <p className="text-[13px] text-muted-foreground">Nenhum proprietário cadastrado.</p>
-              </div>
+              <EmptyState
+                icon={Users}
+                title="Nenhum proprietário cadastrado"
+                description="Cadastre proprietários em Gestão → Proprietários."
+              />
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {proprietarios.map((p) => {
@@ -688,10 +693,11 @@ export default function OperacionalPage() {
               })}
             </div>
             {imoveis.length === 0 && (
-              <div className="rounded-xl border border-border px-5 py-12 text-center">
-                <Wrench className="mx-auto h-7 w-7 text-muted-foreground/30 mb-2" />
-                <p className="text-[13px] text-muted-foreground">Nenhum imóvel cadastrado.</p>
-              </div>
+              <EmptyState
+                icon={Wrench}
+                title="Nenhum imóvel cadastrado"
+                description="Cadastre imóveis em Gestão → Imóveis."
+              />
             )}
           </div>
         )}

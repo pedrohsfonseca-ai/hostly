@@ -8,6 +8,10 @@ const brl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
   minimumFractionDigits: 0,
+  // Sem isto o máximo cai no default (2) e valores com decimal saíam
+  // "R$ 9.957,2" ao lado de "R$ 13.938" — colunas com larguras diferentes
+  // e um relatório que parece descuidado.
+  maximumFractionDigits: 0,
 });
 
 /** R$ 1.234 (sem casas decimais) */

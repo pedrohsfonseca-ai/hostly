@@ -15,6 +15,12 @@ import {
   fetchProprietarios, fetchRepassesMensais, fetchImoveis, fetchDocumentos,
   type ProprietarioRow, type RepasseRow, type ImoveiRow, type DocumentoRow,
 } from "@/lib/queries";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { PageLoader } from "@/components/ui/loader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SectionHeading } from "@/components/ui/typography";
+import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/format-utils";
 
@@ -106,20 +112,12 @@ function TabDocumentos({ docs }: { docs: DocumentoRow[] }) {
                 key={doc.id}
                 className="flex items-center gap-4 rounded-xl border border-border bg-background px-4 py-3.5 hover:bg-muted/30 transition-colors"
               >
-                {/* Ícone */}
-                <div className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-                  doc.tipo === "contrato"    && "bg-info-soft",
-                  doc.tipo === "comprovante" && "bg-success-soft",
-                  doc.tipo === "outro"       && "bg-muted",
-                )}>
-                  <FileText className={cn(
-                    "h-5 w-5",
-                    doc.tipo === "contrato"    && "text-info",
-                    doc.tipo === "comprovante" && "text-success",
-                    doc.tipo === "outro"       && "text-muted-foreground",
-                  )} />
-                </div>
+                {/* Ícone solto e terracota — não dentro de um quadrado
+                    colorido, que é o clichê visual do template. */}
+                <cfg.Icon
+                  className="h-5 w-5 shrink-0 text-brand-accent"
+                  strokeWidth={1.5}
+                />
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
@@ -359,11 +357,11 @@ function TabExtratos({
 }
 
 /* ─── Page ──────────────────────────────────────────────────── */
-type Tab = "documentos" | "extratos";
+type Tab = "relatorios" | "documentos" | "extratos";
 
 export default function DocumentosPage() {
   const { currentOwner } = useAuth();
-  const [tab, setTab] = useState<Tab>("documentos");
+  const [tab, setTab] = useState<Tab>("relatorios");
 
   const [loading, setLoading]             = useState(true);
   const [error, setError]                 = useState<string | null>(null);
@@ -395,55 +393,148 @@ export default function DocumentosPage() {
       .finally(() => setLoading(false));
   }, [currentOwner?.id]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   if (error || !owner) {
     return (
-      <div className="flex flex-col flex-1 items-center justify-center">
-        <p className="text-sm text-destructive">{error ?? "Erro ao carregar dados"}</p>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <EmptyState
+          icon={FolderOpen}
+          title="Não foi possível carregar os documentos"
+          description={error ?? undefined}
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
+        variant="owner"
+        breadcrumb="Arquivo"
         title="Documentos"
-        description="Contratos, extratos e documentos do seu imóvel"
+        description="Relatórios mensais, extratos e contratos — tudo o que a gestora emitiu no seu nome."
       />
 
-      <main className="flex-1 overflow-auto p-5 space-y-5">
-        {/* Tabs */}
-        <div className="flex gap-1 rounded-lg border border-border bg-muted/40 p-1 w-fit">
-          {([
-            { key: "documentos", label: "Documentos" },
-            { key: "extratos",   label: "Extratos" },
-          ] as { key: Tab; label: string }[]).map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={cn(
-                "rounded-md px-4 py-1.5 text-[13px] font-medium transition-colors",
-                tab === t.key
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <main className="min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-6 pb-16 lg:px-12">
+          {/* Sublinhado terracota no lugar do segmented control cinza. */}
+          <div className="flex gap-7 border-b border-border">
+            {([
+              { key: "relatorios", label: "Relatórios mensais" },
+              { key: "extratos", label: "Extratos" },
+              { key: "documentos", label: "Contratos e outros" },
+            ] as { key: Tab; label: string }[]).map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setTab(t.key)}
+                className={cn(
+                  "-mb-px border-b-2 pb-3 text-sm font-medium transition-colors duration-(--dur-fast)",
+                  tab === t.key
+                    ? "border-brand-accent text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-        {/* Content */}
-        {tab === "documentos" && <TabDocumentos docs={docs} />}
-        {tab === "extratos"   && <TabExtratos repasses={repasses} imoveis={imoveis} owner={owner} />}
+          {tab === "relatorios" && <TabRelatorios repasses={repasses} owner={owner} />}
+          {tab === "documentos" && <TabDocumentos docs={docs} />}
+          {tab === "extratos" && (
+            <TabExtratos repasses={repasses} imoveis={imoveis} owner={owner} />
+          )}
+        </div>
       </main>
     </div>
+  );
+}
+
+/* ─── Relatórios mensais ─────────────────────────────────────
+   O relatório já existia, já era auth-gated pelo proprietário certo, e
+   NÃO havia link para ele em lugar nenhum do painel. Aqui ele vira um
+   arquivo navegável dos últimos meses.                                */
+function TabRelatorios({
+  repasses,
+  owner,
+}: {
+  repasses: RepasseRow[];
+  owner: ProprietarioRow;
+}) {
+  const meses = useMemo(() => {
+    return getMesOptions()
+      .map((opt) => {
+        const reps = repasses.filter(
+          (r) => owner.imoveisIds.includes(r.imovelId) && r.mes === opt.value
+        );
+        return {
+          value: opt.value,
+          label: opt.label,
+          receita: reps.reduce((s, r) => s + r.receitaBruta, 0),
+          repasse: reps.reduce((s, r) => s + r.repasse, 0),
+          temDados: reps.length > 0,
+        };
+      })
+      .filter((m) => m.temDados);
+  }, [repasses, owner]);
+
+  if (meses.length === 0) {
+    return (
+      <EmptyState
+        icon={FileText}
+        title="Nenhum relatório emitido"
+        description="O primeiro relatório fica disponível aqui após o fecho do mês."
+      />
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-6">
+      <SectionHeading
+        variant="editorial"
+        eyebrow={`${meses.length} ${meses.length === 1 ? "período" : "períodos"}`}
+        title="Prestação de contas"
+        description="Cada mês fechado, com o demonstrativo completo e o PDF para arquivo."
+      />
+
+      <div className="flex flex-col divide-y divide-border border-y border-border">
+        {meses.map((m) => (
+          <Link
+            key={m.value}
+            href={`/relatorio/${m.value}`}
+            className="group grid grid-cols-1 items-center gap-4 py-5 transition-colors duration-(--dur-fast) hover:bg-surface-2/60 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto]"
+          >
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-base font-semibold text-foreground first-letter:uppercase">
+                Relatório de {m.label}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                Demonstrativo, desempenho por imóvel e histórico
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                Receita
+              </span>
+              <Money value={m.receita} size="sm" tone="muted" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-2xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                Repasse
+              </span>
+              <Money value={m.repasse} size="sm" />
+            </div>
+            <span className="flex items-center gap-1.5 text-sm font-medium text-brand-accent">
+              Abrir
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform duration-(--dur-base) group-hover:translate-x-0.5"
+                strokeWidth={1.5}
+              />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

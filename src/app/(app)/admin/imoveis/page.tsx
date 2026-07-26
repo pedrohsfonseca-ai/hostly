@@ -23,6 +23,8 @@ import {
 import { AdicionarImovelDialog } from "@/components/imoveis/adicionar-imovel-dialog";
 import { NovaDespesaDialog } from "@/components/despesas/nova-despesa-dialog";
 import { ModoWatch } from "@/components/imoveis/modo-watch";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { PageLoader } from "@/components/ui/loader";
 import { cn } from "@/lib/utils";
 import { fmt, fmtDate, diffDays } from "@/lib/format-utils";
 
@@ -35,16 +37,16 @@ const statusConfig: Record<string, {
   badge: string;
   overlay: string;
 }> = {
-  "ocupado":    { label: "Ocupado",    dot: "bg-[var(--color-chart-1)]", badge: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",  overlay: "bg-[oklch(0.34_0.14_160)] text-white border-transparent" },
-  "disponivel": { label: "Disponível", dot: "bg-[var(--color-chart-3)]", badge: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",  overlay: "bg-[oklch(0.38_0.15_250)] text-white border-transparent" },
-  "limpeza":    { label: "Limpeza",    dot: "bg-[var(--color-chart-2)]", badge: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",   overlay: "bg-[oklch(0.52_0.17_75)] text-white border-transparent" },
+  "ocupado":    { label: "Ocupado",    dot: "bg-success", badge: "bg-success-soft text-success border-success/20",   overlay: "bg-success text-primary-foreground border-transparent" },
+  "disponivel": { label: "Disponível", dot: "bg-info",    badge: "bg-info-soft text-info border-info/20",           overlay: "bg-info text-primary-foreground border-transparent" },
+  "limpeza":    { label: "Limpeza",    dot: "bg-warning", badge: "bg-warning-soft text-warning border-warning/20",  overlay: "bg-warning text-primary-foreground border-transparent" },
   "manutencao": { label: "Manutenção", dot: "bg-destructive",            badge: "bg-destructive/10 text-destructive border-destructive/20",                                    overlay: "bg-destructive text-white border-transparent" },
 };
 
 const reservaStatusCfg: Record<string, string> = {
-  "confirmada":   "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20",
-  "em_andamento": "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20",
-  "pendente":     "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20",
+  "confirmada":   "bg-success-soft text-success border-success/20",
+  "em_andamento": "bg-info-soft text-info border-info/20",
+  "pendente":     "bg-warning-soft text-warning border-warning/20",
   "concluida":    "bg-muted text-muted-foreground border-border",
 };
 
@@ -129,8 +131,8 @@ function OccupancyCalendar({ imovelId, reservas }: { imovelId: string; reservas:
               className={cn(
                 "flex items-center justify-center rounded-[4px] text-[11px] font-medium h-7 select-none",
                 s === "checkin"   && "bg-[var(--color-chart-1)] text-white",
-                s === "checkout"  && "bg-[var(--color-chart-2)]/25 text-[oklch(0.48_0.16_75)]",
-                s === "occupied"  && "bg-[var(--color-chart-1)]/15 text-[oklch(0.40_0.14_160)]",
+                s === "checkout"  && "bg-warning-soft text-warning",
+                s === "occupied"  && "bg-success-soft text-success",
                 s === "available" && "bg-muted/60 text-muted-foreground/60",
                 isToday && "ring-1 ring-foreground/40 ring-offset-1 ring-offset-background"
               )}
@@ -142,10 +144,10 @@ function OccupancyCalendar({ imovelId, reservas }: { imovelId: string; reservas:
       </div>
       <div className="flex items-center gap-4 mt-2.5 flex-wrap">
         {[
-          { cls: "bg-[var(--color-chart-1)]",          label: "Check-in" },
-          { cls: "bg-[var(--color-chart-1)]/15 border border-[var(--color-chart-1)]/25", label: "Ocupado" },
-          { cls: "bg-[var(--color-chart-2)]/25",       label: "Checkout" },
-          { cls: "bg-muted/60",                        label: "Disponível" },
+          { cls: "bg-[var(--color-chart-1)]",                  label: "Check-in" },
+          { cls: "bg-success-soft border border-success/25",   label: "Ocupado" },
+          { cls: "bg-warning-soft border border-warning/25",   label: "Checkout" },
+          { cls: "bg-muted/60",                                label: "Disponível" },
         ].map(({ cls, label }) => (
           <div key={label} className="flex items-center gap-1.5">
             <div className={cn("h-2.5 w-2.5 rounded-sm", cls)} />
@@ -204,14 +206,14 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
         Calendário iCal
       </p>
 
-      {/* ── Importar do Airbnb → Hostly ── */}
+      {/* ── Importar do Airbnb → Valora ── */}
       <div className="rounded-lg border border-border p-4 space-y-3">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="text-[11px] font-semibold text-foreground">Importar do Airbnb</span>
           <span className="rounded-full bg-highlight-soft text-highlight-foreground text-[10px] font-semibold px-2 py-0.5">Etapa 1</span>
         </div>
         <p className="text-[11.5px] text-muted-foreground leading-relaxed">
-          Cole o link iCal do Airbnb para sincronizar as datas ocupadas aqui no Hostly.
+          Cole o link iCal do Airbnb para sincronizar as datas ocupadas aqui no Valora.
           <br />
           <span className="text-muted-foreground/50">Airbnb → Imóvel → Calendário → Sincronizar calendários → Copiar link de exportação</span>
         </p>
@@ -255,14 +257,14 @@ function ICalSyncBlock({ imovel, onSynced }: { imovel: ImoveiRow; onSynced: () =
         )}
       </div>
 
-      {/* ── Exportar do Hostly → Airbnb ── */}
+      {/* ── Exportar do Valora → Airbnb ── */}
       <div className="rounded-lg border border-border p-4 space-y-3">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="text-[11px] font-semibold text-foreground">Exportar para o Airbnb</span>
           <span className="rounded-full bg-info-soft text-info text-[10px] font-semibold px-2 py-0.5">Etapa 2</span>
         </div>
         <p className="text-[11.5px] text-muted-foreground leading-relaxed">
-          Copie este link e cole no Airbnb (Etapa 2 → "Link para outro site"). O Airbnb vai bloquear automaticamente as datas das reservas do Hostly.
+          Copie este link e cole no Airbnb (Etapa 2 → "Link para outro site"). O Airbnb vai bloquear automaticamente as datas das reservas do Valora.
         </p>
         <div className="flex gap-2">
           <div className="relative flex-1 min-w-0">
@@ -874,13 +876,12 @@ function SummaryBar({ metricsMap, count }: { metricsMap: MetricsMap; count: numb
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-0 divide-x divide-border rounded-lg border border-border bg-card lg:grid-cols-6">
-      {stats.map((s, i) => (
-        <div key={i} className="flex flex-col px-4 py-3">
-          <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground/60 mb-1">{s.label}</span>
-          <span className="text-[15px] font-semibold text-foreground">{s.value}</span>
-        </div>
-      ))}
+    <div className="rounded-lg border border-border bg-card px-6 py-5">
+      <StatGrid cols={6}>
+        {stats.map((s) => (
+          <Stat key={s.label} label={s.label} value={s.value} size="sm" />
+        ))}
+      </StatGrid>
     </div>
   );
 }
@@ -962,12 +963,12 @@ export default function ImoveisPage() {
     return (
       <div className="flex flex-col flex-1">
         <PageHeader
-          breadcrumb="Admin"
+          breadcrumb="Gestão"
           title="Portfólio de Imóveis"
           description="Visão consolidada de todos os ativos"
         />
         <main className="flex-1 flex items-center justify-center">
-          <p className="text-[13px] text-muted-foreground">Carregando imóveis...</p>
+          <PageLoader />
         </main>
       </div>
     );
@@ -977,7 +978,7 @@ export default function ImoveisPage() {
     return (
       <div className="flex flex-col flex-1">
         <PageHeader
-          breadcrumb="Admin"
+          breadcrumb="Gestão"
           title="Portfólio de Imóveis"
           description="Visão consolidada de todos os ativos"
         />
@@ -995,7 +996,7 @@ export default function ImoveisPage() {
   return (
     <div className="flex flex-col flex-1">
       <PageHeader
-        breadcrumb="Admin"
+        breadcrumb="Gestão"
         title="Portfólio de Imóveis"
         description="Visão consolidada de todos os ativos"
         actions={<AdicionarImovelDialog proprietarios={proprietarios} onSuccess={load} />}

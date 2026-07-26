@@ -2,12 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { LogIn } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ValoraLogo } from "@/components/brand/valora-logo";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Eyebrow, Rule } from "@/components/ui/typography";
+import { Spinner } from "@/components/ui/loader";
 import { useAuth } from "@/contexts/auth-context";
 
 export default function LoginPage() {
@@ -43,81 +44,111 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
-      <div className="w-full max-w-sm">
-        {/* Branding */}
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <ValoraLogo size={28} className="text-foreground" />
-          <p className="text-xs text-muted-foreground tracking-wide">
-            Área do Proprietário
+    // force-light: a área do proprietário é light-only, e o login é a
+    // primeira impressão dela.
+    <div className="force-light flex min-h-screen">
+      {/* ── Coluna de marca (desktop) ────────────────────────────
+          Sem esta coluna o login era um formulário shadcn neutro a
+          ponto de ser esquecível. Aqui ele diz de quem é a casa. */}
+      <aside className="relative hidden w-[46%] shrink-0 flex-col justify-between overflow-hidden bg-primary px-14 py-12 lg:flex">
+        <ValoraLogo size={26} on="dark" className="relative z-10" />
+
+        <div className="relative z-10 flex flex-col gap-6">
+          <Eyebrow className="text-highlight">Área do proprietário</Eyebrow>
+          <p className="max-w-[19ch] font-display text-4xl font-medium leading-[1.06] tracking-tight text-primary-foreground">
+            O seu <em className="not-italic text-highlight italic">patrimônio</em>, em
+            números claros.
+          </p>
+          <Rule />
+          <p className="max-w-[34ch] text-base leading-relaxed text-primary-foreground/70">
+            Receita, ocupação, despesas e repasse — atualizados a cada reserva,
+            fechados todo mês.
           </p>
         </div>
 
-        {/* Login Form */}
-        <Card className="shadow-sm border-border">
-          <CardHeader className="pb-0 pt-6 px-6">
-            <h2 className="text-sm font-semibold text-foreground">
-              Acesse seu painel
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Entre com o email cadastrado pela gestora
-            </p>
-          </CardHeader>
-          <CardContent className="px-6 pb-6 pt-4">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs">
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="seu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-xs">
-                  Senha
-                </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                />
-              </div>
-
-              {error && (
-                <p className="text-xs text-destructive font-medium">{error}</p>
-              )}
-
-              <Button type="submit" className="w-full gap-2" disabled={loading}>
-                {loading ? (
-                  <>
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Entrando…
-                  </>
-                ) : (
-                  <>
-                    <LogIn className="h-4 w-4" />
-                    Entrar
-                  </>
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          Caso não tenha acesso, entre em contato com sua gestora.
+        <p className="relative z-10 text-2xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/40">
+          Gestão de patrimônio imobiliário
         </p>
-      </div>
+
+        {/* marca d'água tipográfica */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-12 -bottom-24 font-display text-[380px] leading-none text-primary-foreground/[0.04]"
+        >
+          V
+        </span>
+      </aside>
+
+      {/* ── Formulário ──────────────────────────────────────── */}
+      <main className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[380px]">
+          <div className="mb-10 lg:hidden">
+            <ValoraLogo size={26} on="light" />
+          </div>
+
+          <div className="mb-8 flex flex-col gap-2">
+            <h1 className="font-display text-3xl font-medium tracking-tight text-foreground">
+              Acesse seu painel
+            </h1>
+            <p className="text-base text-body">
+              Entre com o email cadastrado pela gestora.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <Field label="Email" htmlFor="email">
+              <Input
+                id="email"
+                type="email"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                className="h-11"
+              />
+            </Field>
+
+            <Field label="Senha" htmlFor="password">
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className="h-11"
+              />
+            </Field>
+
+            {error && (
+              <p role="alert" className="text-sm font-medium text-danger">
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" size="xl" className="mt-1 w-full" disabled={loading}>
+              {loading ? (
+                <>
+                  <Spinner size="sm" className="border-current" />
+                  Entrando…
+                </>
+              ) : (
+                <>
+                  Entrar
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                </>
+              )}
+            </Button>
+          </form>
+
+          <p className="mt-8 text-sm text-muted-foreground">
+            Sem acesso?{" "}
+            <span className="font-medium text-brand-accent">
+              Fale com a sua gestora.
+            </span>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

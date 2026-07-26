@@ -24,6 +24,9 @@ import {
   computeHistoricoFinanceiro, computeImovelMetricas, getLastNMonths, today,
   type ImoveiRow, type ReservaRow, type DespesaRow,
 } from "@/lib/queries";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { PageLoader } from "@/components/ui/loader";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { fmt, diffDays } from "@/lib/format-utils";
 
@@ -54,27 +57,33 @@ const CustomTooltip = ({ active, payload, label, currency = true }: any) => {
 };
 
 /* ─── KPI card ────────────────────────────────────────── */
+/**
+ * Doze destes eram clonados em três abas — mesma caixa, mesmo ícone no
+ * canto, mesmo peso. Agora é uma casca fina sobre <Stat>, para que a
+ * fileira use filete em vez de quatro caixas idênticas.
+ */
 function KpiCard({
-  title, value, sub, icon: Icon, trend,
+  title, value, sub, trend,
 }: {
   title: string; value: string; sub: string;
-  icon: React.ElementType; trend?: "up" | "down";
+  icon?: React.ElementType; trend?: "up" | "down";
 }) {
   return (
-    <Card className="border-border shadow-none">
-      <CardContent className="px-4 py-4">
-        <div className="flex items-start justify-between mb-2">
-          <p className="text-[12px] font-medium text-muted-foreground">{title}</p>
-          <Icon className="h-[14px] w-[14px] text-muted-foreground/40 mt-0.5" />
-        </div>
-        <p className="text-[24px] font-semibold tracking-tight text-foreground leading-none mb-2">{value}</p>
-        <div className="flex items-center gap-1">
-          {trend === "up"   && <ArrowUpRight   className="h-3 w-3 text-[var(--color-chart-1)]" />}
-          {trend === "down" && <ArrowDownRight  className="h-3 w-3 text-destructive" />}
-          <p className="text-[11.5px] text-muted-foreground">{sub}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <Stat
+      label={title}
+      value={value}
+      size="sm"
+      footer={
+        <span
+          className={cn(
+            "text-xs",
+            trend === "down" ? "text-danger" : "text-muted-foreground"
+          )}
+        >
+          {sub}
+        </span>
+      }
+    />
   );
 }
 
@@ -86,8 +95,8 @@ function ChartHeader({ title, desc, legend }: {
   return (
     <div className="flex items-start justify-between px-5 pt-5 pb-0">
       <div>
-        <CardTitle className="text-[14px] font-semibold text-foreground">{title}</CardTitle>
-        <CardDescription className="mt-0.5 text-[12px]">{desc}</CardDescription>
+        <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">{title}</CardTitle>
+        <CardDescription className="mt-1 text-xs">{desc}</CardDescription>
       </div>
       {legend && (
         <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
@@ -105,9 +114,9 @@ function ChartHeader({ title, desc, legend }: {
 
 /* ─── Despesa categoria config ────────────────────────── */
 const categoriaCfg: Record<DespesaCategoria, { label: string; icon: React.ElementType; color: string; badge: string }> = {
-  limpeza:         { label: "Limpeza",         icon: Sparkles, color: "var(--color-chart-1)", badge: "bg-[var(--color-chart-1)]/10 text-[oklch(0.42_0.17_160)] border-[var(--color-chart-1)]/20" },
-  manutencao:      { label: "Manutenção",       icon: Wrench,   color: "var(--color-chart-2)", badge: "bg-[var(--color-chart-2)]/10 text-[oklch(0.52_0.16_85)] border-[var(--color-chart-2)]/20" },
-  taxa_plataforma: { label: "Taxa Plataforma",  icon: Tag,      color: "var(--color-chart-3)", badge: "bg-[var(--color-chart-3)]/10 text-[oklch(0.42_0.18_250)] border-[var(--color-chart-3)]/20" },
+  limpeza:         { label: "Limpeza",         icon: Sparkles, color: "var(--color-chart-1)", badge: "bg-success-soft text-success border-success/20" },
+  manutencao:      { label: "Manutenção",       icon: Wrench,   color: "var(--color-chart-2)", badge: "bg-warning-soft text-warning border-warning/20" },
+  taxa_plataforma: { label: "Taxa Plataforma",  icon: Tag,      color: "var(--color-chart-3)", badge: "bg-info-soft text-info border-info/20" },
   condominio:      { label: "Condomínio",       icon: Home,     color: "var(--color-chart-4)", badge: "bg-[var(--color-chart-4)]/10 text-muted-foreground border-[var(--color-chart-4)]/20" },
   internet:        { label: "Internet/TV",      icon: Wifi,     color: "var(--color-chart-5)", badge: "bg-[var(--color-chart-5)]/10 text-muted-foreground border-[var(--color-chart-5)]/20" },
   outros:          { label: "Outros",           icon: Receipt,  color: "var(--color-muted-foreground)", badge: "bg-muted text-muted-foreground border-border" },
@@ -259,9 +268,9 @@ export default function FinanceiroPage() {
   if (loading) {
     return (
       <div className="flex flex-col flex-1">
-        <PageHeader breadcrumb="Admin" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
+        <PageHeader breadcrumb="Gestão" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
         <main className="flex-1 flex items-center justify-center">
-          <p className="text-[13px] text-muted-foreground">Carregando dados financeiros...</p>
+          <PageLoader />
         </main>
       </div>
     );
@@ -270,7 +279,7 @@ export default function FinanceiroPage() {
   if (error) {
     return (
       <div className="flex flex-col flex-1">
-        <PageHeader breadcrumb="Admin" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
+        <PageHeader breadcrumb="Gestão" title="Financeiro & Analytics" description="Métricas de performance, despesas e previsão de receita" />
         <main className="flex-1 flex items-center justify-center">
           <div className="text-center space-y-2">
             <p className="text-[13px] text-destructive font-medium">Erro ao carregar dados</p>
@@ -285,7 +294,7 @@ export default function FinanceiroPage() {
   return (
     <div className="flex flex-col flex-1">
       <PageHeader
-        breadcrumb="Admin"
+        breadcrumb="Gestão"
         title="Financeiro & Analytics"
         description="Métricas de performance, despesas e previsão de receita"
       />
@@ -340,12 +349,12 @@ export default function FinanceiroPage() {
             </div>
 
             {/* KPI row */}
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-lg border border-border bg-card px-6 py-5"><StatGrid cols={4}>
               <KpiCard title="Receita Bruta (período)" value={fmt(totalBruto)}       sub={`${data.length} meses acumulados`}                     icon={DollarSign}  trend="up" />
               <KpiCard title="ADR Médio"               value={fmt(avgAdr)}            sub={`${adrDelta >= 0 ? "+" : ""}${fmt(adrDelta)} vs mês ant.`} icon={TrendingUp}  trend={adrDelta >= 0 ? "up" : "down"} />
               <KpiCard title="RevPAR Médio"            value={fmt(avgRevpar)}         sub="Receita por dia disponível"                              icon={BarChart2} />
               <KpiCard title="Ocupação Média"          value={`${avgOccupancy}%`}     sub={`${occDelta >= 0 ? "+" : ""}${occDelta}pp vs mês ant.`}  icon={CalendarCheck} trend={occDelta >= 0 ? "up" : "down"} />
-            </div>
+            </StatGrid></div>
 
             {/* Charts row */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -424,46 +433,12 @@ export default function FinanceiroPage() {
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2 border-border shadow-none">
-                <CardHeader className="px-5 pt-5 pb-0">
-                  <CardTitle className="text-[14px] font-semibold text-foreground">Receita por Imóvel</CardTitle>
-                  <CardDescription className="text-[12px]">Mês atual — Bruto vs Líquido</CardDescription>
-                </CardHeader>
-                <CardContent className="px-4 pb-4 pt-4 space-y-2.5">
-                  {sortedImoveis.map((im, i) => {
-                    const m = metricsMap[im.id];
-                    const bruto = m?.receitaBruta ?? 0;
-                    const liquido = m?.receitaLiquida ?? 0;
-                    return (
-                      <div key={im.id}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[12px] font-medium text-foreground truncate max-w-[120px]">{im.nome}</span>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[11px] text-muted-foreground">{m?.occupancy ?? 0}%</span>
-                            <span className="text-[12px] font-semibold text-foreground">{fmt(bruto)}</span>
-                          </div>
-                        </div>
-                        <div className="relative h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                          <div className="absolute left-0 top-0 h-full rounded-full bg-[var(--color-chart-1)]" style={{ width: `${maxBruto > 0 ? (bruto / maxBruto) * 100 : 0}%` }} />
-                        </div>
-                        <div className="relative mt-0.5 h-1 w-full rounded-full bg-muted overflow-hidden">
-                          <div className="absolute left-0 top-0 h-full rounded-full bg-[var(--color-chart-2)]/60" style={{ width: `${maxBruto > 0 ? (liquido / maxBruto) * 100 : 0}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div className="flex items-center gap-3 pt-1 text-[10.5px] text-muted-foreground">
-                    <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-chart-1)]" />Bruto</span>
-                    <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-chart-2)]/60" />Líquido</span>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
 
             {/* Tabela mensal */}
             <Card className="border-border shadow-none">
               <CardHeader className="px-5 pt-5 pb-3">
-                <CardTitle className="text-[14px] font-semibold text-foreground">Histórico Mensal</CardTitle>
+                <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Histórico Mensal</CardTitle>
                 <CardDescription className="text-[12px]">Detalhamento de todas as métricas por mês</CardDescription>
               </CardHeader>
               <CardContent className="px-3 pb-4">
@@ -507,7 +482,7 @@ export default function FinanceiroPage() {
               const avgOccAll   = Math.round(sortedImoveis.reduce((s, im) => s + (metricsMap[im.id]?.occupancy ?? 0), 0) / (sortedImoveis.length || 1));
               return (
                 <div>
-                  <h3 className="text-[14px] font-semibold text-foreground mb-3">Receita por Imóvel</h3>
+                  <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Receita por Imóvel</h3>
                   <Card className="border-border shadow-none">
                     <CardContent className="px-0 py-0">
                       {sortedImoveis.map((im, idx) => {
@@ -597,17 +572,17 @@ export default function FinanceiroPage() {
               <NovaDespesaDialog imoveis={imoveis} onSuccess={load} />
             </div>
 
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-lg border border-border bg-card px-6 py-5"><StatGrid cols={4}>
               <KpiCard title="Total de Despesas"   value={fmt(totalDespesasMes)}   sub={`${despesasMes.length} lançamentos no mês`}       icon={Receipt} />
               <KpiCard title="Receita Bruta"       value={fmt(receitaMes)}          sub={MES_LABELS[activeMes] ?? activeMes}               icon={DollarSign} trend="up" />
               <KpiCard title="Resultado Líquido"   value={fmt(receitaMes - totalDespesasMes)} sub="Receita − Despesas operacionais"      icon={TrendingUp}  trend={(receitaMes - totalDespesasMes) > 0 ? "up" : "down"} />
               <KpiCard title="Margem Real"         value={`${margemReal}%`}         sub="Após todos os custos operacionais"               icon={BarChart2} />
-            </div>
+            </StatGrid></div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
               <Card className="lg:col-span-3 border-border shadow-none">
                 <CardHeader className="px-5 pt-5 pb-3">
-                  <CardTitle className="text-[14px] font-semibold text-foreground">Despesas por Categoria</CardTitle>
+                  <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Despesas por Categoria</CardTitle>
                   <CardDescription className="text-[12px]">{MES_LABELS[activeMes] ?? activeMes}</CardDescription>
                 </CardHeader>
                 <CardContent className="px-4 pb-5">
@@ -662,7 +637,7 @@ export default function FinanceiroPage() {
               <CardHeader className="px-5 pt-5 pb-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-[14px] font-semibold text-foreground">Lançamentos</CardTitle>
+                    <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Lançamentos</CardTitle>
                     <CardDescription className="text-[12px]">{despesasFiltradas.length} de {despesasMes.length} registros</CardDescription>
                   </div>
                   <div className="relative">
@@ -686,6 +661,17 @@ export default function FinanceiroPage() {
                     <p key={h} className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground/60">{h}</p>
                   ))}
                 </div>
+                {/* Esta tabela não tinha estado vazio: sem lançamentos,
+                    sobrava só o cabeçalho de colunas solto. */}
+                {despesasFiltradas.length === 0 && (
+                  <EmptyState
+                    size="sm"
+                    bordered={false}
+                    icon={Receipt}
+                    title="Nenhuma despesa neste filtro"
+                    description="Ajuste a categoria ou o mês para ver lançamentos."
+                  />
+                )}
                 <div className="space-y-0">
                   {despesasFiltradas
                     .sort((a, b) => b.data.localeCompare(a.data))
@@ -723,7 +709,7 @@ export default function FinanceiroPage() {
             ════════════════════════════════════════════════ */}
         {tab === "previsao" && (
           <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-lg border border-border bg-card px-6 py-5"><StatGrid cols={4}>
               <KpiCard
                 title="Receita Confirmada"
                 value={fmt(totalConfirmado)}
@@ -748,7 +734,7 @@ export default function FinanceiroPage() {
                 sub={`de ${imoveis.length * 91} disponíveis nos 3 meses`}
                 icon={CalendarCheck}
               />
-            </div>
+            </StatGrid></div>
 
             <Card className="border-border shadow-none">
               <CardHeader className="p-0">
@@ -784,7 +770,7 @@ export default function FinanceiroPage() {
                     Confirmado (reservas existentes)
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm border border-[var(--color-chart-1)]/40" style={{ background: "repeating-linear-gradient(45deg, transparent, transparent 2px, oklch(0.55 0.17 160 / 0.3) 2px, oklch(0.55 0.17 160 / 0.3) 4px)" }} />
+                    <span className="h-2.5 w-2.5 rounded-sm border border-[var(--color-chart-1)]/40" style={{ background: "repeating-linear-gradient(45deg, transparent, transparent 2px, color-mix(in oklab, var(--chart-1) 30%, transparent) 2px, color-mix(in oklab, var(--chart-1) 30%, transparent) 4px)" }} />
                     Projetado (baseado no histórico)
                   </span>
                 </div>
@@ -793,7 +779,7 @@ export default function FinanceiroPage() {
 
             <Card className="border-border shadow-none">
               <CardHeader className="px-5 pt-5 pb-3">
-                <CardTitle className="text-[14px] font-semibold text-foreground">Detalhamento por Mês</CardTitle>
+                <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Detalhamento por Mês</CardTitle>
                 <CardDescription className="text-[12px]">Comparativo confirmado vs projetado</CardDescription>
               </CardHeader>
               <CardContent className="px-3 pb-4">

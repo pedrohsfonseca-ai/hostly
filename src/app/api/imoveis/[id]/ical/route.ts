@@ -2,7 +2,7 @@
  * GET /api/imoveis/[id]/ical
  * Generates a valid iCal (.ics) feed for a property's reservations.
  * Paste this URL in Airbnb → Calendário → Sincronizar → Etapa 2
- * so Airbnb automatically blocks dates from Hostly bookings.
+ * so Airbnb automatically blocks dates from Valora bookings.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -75,11 +75,11 @@ export async function GET(
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Hostly//Calendar//PT",
+    "PRODID:-//Valora//Calendar//PT",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeIcal(nomeImovel)}`,
-    "X-WR-CALDESC:Calendário exportado pelo Hostly",
+    "X-WR-CALDESC:Calendário exportado pelo Valora",
     "X-WR-TIMEZONE:America/Sao_Paulo",
     ...events,
     "END:VCALENDAR",

@@ -10,7 +10,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import {
-  Building2, TrendingUp, DollarSign, CalendarCheck,
+  Building2, CalendarCheck,
   ArrowUpRight, ArrowDownRight, CheckCircle2, Circle,
   ListChecks, TrendingDown,
 } from "lucide-react";
@@ -19,66 +19,14 @@ import {
   computeFaturamentoMensal, today, addDays,
   type ImoveiRow, type ReservaRow, type DespesaRow, type TarefaRow,
 } from "@/lib/queries";
+import { Stat, StatGrid } from "@/components/ui/stat";
+import { PageLoader } from "@/components/ui/loader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NovaReservaDialog } from "@/components/reservas/nova-reserva-dialog";
 import { fmt as formatCurrency, fmtDate as formatDate, diffDays } from "@/lib/format-utils";
 
-/* ─── Sparkline ──────────────────────────────────────────── */
-function SparkTooltip({ active, payload, format }: { active?: boolean; payload?: any[]; format: (v: number) => string; }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-md text-xs pointer-events-none">
-      <p className="text-[10.5px] text-muted-foreground mb-0.5">{payload[0].payload.mes}</p>
-      <p className="font-semibold text-foreground">{format(payload[0].value)}</p>
-    </div>
-  );
-}
-function Sparkline({ data, color = "var(--color-chart-1)", format }: { data: { v: number; mes: string }[]; color?: string; format: (v: number) => string; }) {
-  return (
-    <ResponsiveContainer width="100%" height={48}>
-      <LineChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 4 }}>
-        <Tooltip content={<SparkTooltip format={format} />} cursor={{ stroke: "var(--color-border)", strokeWidth: 1, strokeDasharray: "3 3" }} />
-        <Line type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} dot={false} activeDot={{ r: 3, strokeWidth: 0, fill: color }} />
-      </LineChart>
-    </ResponsiveContainer>
-  );
-}
-
-/* ─── KPI Card ───────────────────────────────────────────── */
-function KpiCard({ title, value, context, trend, variacao, icon: Icon, sparkData, sparkColor, sparkFormat }: {
-  title: string; value: string; context: string; trend: "up" | "down" | "neutral";
-  variacao?: number; icon: React.ElementType;
-  sparkData: { v: number; mes: string }[]; sparkColor: string; sparkFormat?: (v: number) => string;
-}) {
-  const fmt = sparkFormat ?? ((v: number) => v.toString());
-  return (
-    <Card className="border-border shadow-none overflow-hidden">
-      <CardContent className="p-0">
-        <div className="flex items-start justify-between px-4 pt-4 pb-2">
-          <p className="text-[12.5px] font-medium text-muted-foreground">{title}</p>
-          <Icon className="h-[15px] w-[15px] text-muted-foreground/40 shrink-0 mt-0.5" />
-        </div>
-        <div className="px-4 flex items-end gap-2.5">
-          <p className="text-[26px] font-semibold tracking-tight text-foreground leading-none">{value}</p>
-          {variacao !== undefined && (
-            <span className={cn("mb-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold",
-              variacao > 0 && "bg-success-soft text-success",
-              variacao < 0 && "bg-destructive/10 text-destructive",
-              variacao === 0 && "bg-muted text-muted-foreground",
-            )}>
-              {variacao > 0 ? <ArrowUpRight className="h-3 w-3" /> : variacao < 0 ? <ArrowDownRight className="h-3 w-3" /> : null}
-              {variacao > 0 ? "+" : ""}{variacao}%
-            </span>
-          )}
-        </div>
-        <div className="mt-2 w-full"><Sparkline data={sparkData} color={sparkColor} format={fmt} /></div>
-        <div className="flex items-center gap-1 px-4 pb-3.5 -mt-1">
-          <p className="text-[11.5px] text-muted-foreground">{context}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 /* ─── Tooltip ────────────────────────────────────────────── */
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -287,24 +235,28 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="flex flex-col flex-1">
-        <PageHeader breadcrumb="Admin" title="Dashboard" description="Visão geral da operação em tempo real" />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-sm text-muted-foreground">Carregando...</div>
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PageHeader breadcrumb="Operação" title="Dashboard" description="Visão geral da operação em tempo real" />
+        <PageLoader />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col flex-1">
-        <PageHeader breadcrumb="Admin" title="Dashboard" description="Visão geral da operação em tempo real" />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center space-y-2">
-            <p className="text-[13px] text-destructive font-medium">Erro ao carregar dados</p>
-            <p className="text-[12px] text-muted-foreground">{error}</p>
-          </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PageHeader breadcrumb="Operação" title="Dashboard" description="Visão geral da operação em tempo real" />
+        <div className="flex flex-1 items-center justify-center p-6">
+          <EmptyState
+            icon={Building2}
+            title="Erro ao carregar dados"
+            description={error}
+            action={
+              <Button variant="outline" onClick={() => window.location.reload()}>
+                Tentar novamente
+              </Button>
+            }
+          />
         </div>
       </div>
     );
@@ -313,7 +265,7 @@ export default function AdminDashboard() {
   return (
     <div className="flex flex-col flex-1">
       <PageHeader
-        breadcrumb="Admin"
+        breadcrumb="Operação"
         title="Dashboard"
         description="Visão geral da operação em tempo real"
         actions={<NovaReservaDialog imoveis={imoveis} onSuccess={loadData} />}
@@ -321,52 +273,53 @@ export default function AdminDashboard() {
 
       <main className="flex-1 overflow-auto p-6 space-y-5">
 
-        {/* ── KPI Grid ── */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <KpiCard
-            title="Faturamento Bruto"
-            value={formatCurrency(totalBrutoMes)}
-            context="vs mês anterior"
-            trend={varBruto >= 0 ? "up" : "down"}
-            variacao={varBruto}
-            icon={DollarSign}
-            sparkData={sparkBruto}
-            sparkColor="var(--color-chart-1)"
-            sparkFormat={formatCurrency}
-          />
-          <KpiCard
-            title="Faturamento Líquido"
-            value={formatCurrency(totalLiquidoMes)}
-            context={totalBrutoMes > 0 ? `${Math.round((totalLiquidoMes / totalBrutoMes) * 100)}% de margem` : "—"}
-            trend={varLiquido >= 0 ? "up" : "down"}
-            variacao={varLiquido}
-            icon={TrendingUp}
-            sparkData={sparkLiquido}
-            sparkColor="var(--color-chart-1)"
-            sparkFormat={formatCurrency}
-          />
-          <KpiCard
-            title="Imóveis Ocupados"
-            value={`${imoveisOcupados} / ${imoveis.length}`}
-            context={`${imoveis.length - imoveisOcupados} disponíveis agora`}
-            trend="neutral"
-            variacao={0}
-            icon={Building2}
-            sparkData={sparkBruto.map((d, i) => ({ v: i + 1, mes: d.mes }))}
-            sparkColor="var(--color-chart-3)"
-            sparkFormat={(v) => `${v} imóveis`}
-          />
-          <KpiCard
-            title="Ocupação Atual"
-            value={`${ocupacaoMedia}%`}
-            context="Snapshot ao vivo · meta: 75%"
-            trend="up"
-            variacao={0}
-            icon={CalendarCheck}
-            sparkData={sparkBruto.map((d, i) => ({ v: i + 1, mes: d.mes }))}
-            sparkColor="var(--color-chart-3)"
-            sparkFormat={(v) => `${v} imóveis`}
-          />
+        {/* ── Números do mês ──────────────────────────────────
+            Eram quatro cards clonados com ícone no canto. Dois deles
+            mostravam sparklines FABRICADAS (`v: i + 1` — uma reta
+            crescente artificial) e badge "0%" sem significado. Agora só
+            os dois que têm série real carregam sparkline, e o resto é
+            número com contexto.                                        */}
+        <div className="rounded-lg border border-border bg-card px-6 py-5">
+          <StatGrid cols={4}>
+            <Stat
+              label="Faturamento bruto"
+              value={totalBrutoMes}
+              format="currency"
+              delta={varBruto}
+              deltaLabel="vs mês anterior"
+              sparkline={sparkBruto.map((d) => d.v)}
+            />
+            <Stat
+              label="Faturamento líquido"
+              value={totalLiquidoMes}
+              format="currency"
+              delta={varLiquido}
+              deltaLabel="vs mês anterior"
+              sparkline={sparkLiquido.map((d) => d.v)}
+              footer={
+                totalBrutoMes > 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    {Math.round((totalLiquidoMes / totalBrutoMes) * 100)}% de margem
+                  </span>
+                ) : undefined
+              }
+            />
+            <Stat
+              label="Imóveis ocupados"
+              value={`${imoveisOcupados} / ${imoveis.length}`}
+              footer={
+                <span className="text-xs text-muted-foreground">
+                  {imoveis.length - imoveisOcupados} disponíveis agora
+                </span>
+              }
+            />
+            <Stat
+              label="Ocupação atual"
+              value={ocupacaoMedia}
+              format="percent"
+              footer={<span className="text-xs text-muted-foreground">Meta: 75%</span>}
+            />
+          </StatGrid>
         </div>
 
         {/* ── Chart + Widgets ── */}
@@ -377,8 +330,8 @@ export default function AdminDashboard() {
               <CardHeader className="pb-0 px-5 pt-5 shrink-0">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-[14px] font-semibold text-foreground">Faturamento — últimos 6 meses</CardTitle>
-                    <CardDescription className="mt-0.5 text-[12px]">Bruto vs Líquido</CardDescription>
+                    <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Faturamento — últimos 6 meses</CardTitle>
+                    <CardDescription className="mt-1 text-xs">Bruto vs Líquido</CardDescription>
                   </div>
                   <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
                     <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--color-chart-1)]" />Bruto</span>
@@ -422,7 +375,7 @@ export default function AdminDashboard() {
           <CardHeader className="px-5 pt-5 pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-[14px] font-semibold text-foreground">Reservas Recentes</CardTitle>
+                <CardTitle className="text-sm font-semibold uppercase tracking-[0.1em] text-muted-foreground">Reservas Recentes</CardTitle>
                 <CardDescription className="text-[12px]">Próximas e em andamento</CardDescription>
               </div>
               <button onClick={() => router.push("/admin/reservas")} className="text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors">Ver todas →</button>
@@ -430,7 +383,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent className="px-3 pb-4">
             {reservasRecentes.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">Nenhuma reserva próxima.</p>
+              <EmptyState size="sm" bordered={false} icon={CalendarCheck} title="Nenhuma reserva próxima" description="Novos check-ins aparecem aqui assim que forem confirmados." />
             ) : (
               <>
                 <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 px-3 pb-2 mb-1 border-b border-border">

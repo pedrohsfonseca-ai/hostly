@@ -71,19 +71,24 @@ function NavItem({
         render={<Link href={item.comingSoon ? "#" : item.href} />}
         isActive={isActive}
         className={cn(
-          "group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+          "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-(--dur-fast)",
           item.comingSoon
             ? "cursor-default opacity-50 pointer-events-none"
             : isActive
-            ? "bg-accent text-foreground"
-            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+              ? // barra terracota: o ativo era só `bg-accent`, indistinguível
+                // do hover `bg-accent/60`
+                "bg-accent font-semibold text-foreground before:absolute before:inset-y-1.5 before:-left-0.5 before:w-[3px] before:rounded-full before:bg-brand-accent"
+              : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
         )}
       >
         <item.icon
           className={cn(
-            "h-[15px] w-[15px] shrink-0 transition-colors",
-            isActive && !item.comingSoon ? "text-foreground" : "text-muted-foreground/70 group-hover:text-foreground"
+            "h-4 w-4 shrink-0 transition-colors",
+            isActive && !item.comingSoon
+              ? "text-brand-accent"
+              : "text-muted-foreground/70 group-hover:text-foreground"
           )}
+          strokeWidth={1.5}
         />
         <span className="flex-1">{item.label}</span>
         {item.comingSoon && (

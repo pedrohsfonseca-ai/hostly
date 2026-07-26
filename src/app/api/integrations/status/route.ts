@@ -110,7 +110,7 @@ export async function GET() {
       reservationCount: 4,
       scopes: ["all"],
       description:
-        "Canal próprio — reservas e mensagens geridas diretamente no Hostly.",
+        "Canal próprio — reservas e mensagens geridas diretamente no Valora.",
     },
   ];
 

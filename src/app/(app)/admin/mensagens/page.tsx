@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { MessageSquare, Send, ChevronDown, ArrowRight, RefreshCw } from "lucide-react";
 import { type Mensagem } from "@/lib/mock-data";
+import { Spinner } from "@/components/ui/loader";
 import { cn } from "@/lib/utils";
 import { fmtDate } from "@/lib/format-utils";
 
@@ -144,7 +145,7 @@ export default function MensagensPage() {
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <RefreshCw className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Spinner />
       </div>
     );
   }
@@ -153,7 +154,7 @@ export default function MensagensPage() {
     <div className="flex flex-col h-full overflow-hidden">
       <PageHeader
         title="Mensagens"
-        breadcrumb="Gestão"
+        breadcrumb="Operação"
         description="Caixa de entrada unificada — Airbnb e Booking"
       />
 

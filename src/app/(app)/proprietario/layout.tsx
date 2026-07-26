@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { OwnerSidebar } from "@/components/layout/owner-sidebar";
 import { useAuth } from "@/contexts/auth-context";
+import { PageLoader } from "@/components/ui/loader";
 
 export default function ProprietarioLayout({
   children,
@@ -22,20 +23,25 @@ export default function ProprietarioLayout({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <div className="force-light flex min-h-screen items-center justify-center">
+        <PageLoader />
       </div>
     );
   }
 
   if (!currentOwner) return null;
 
+  // force-light: o painel do proprietário é uma peça de documento
+  // (creme, tinta marrom). Em dark perde o que o diferencia, por isso
+  // reimpõe a paleta clara mesmo se o <html> herdar .dark.
   return (
-    <SidebarProvider>
-      <OwnerSidebar />
-      <SidebarInset className="flex flex-col min-h-screen overflow-hidden">
-        {children}
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="force-light contents">
+      <SidebarProvider>
+        <OwnerSidebar />
+        <SidebarInset className="flex h-screen flex-col overflow-hidden">
+          {children}
+        </SidebarInset>
+      </SidebarProvider>
+    </div>
   );
 }
