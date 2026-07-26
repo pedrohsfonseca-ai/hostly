@@ -1,4 +1,4 @@
-import { Eyebrow, SectionHeading } from "../ui";
+import { Eyebrow, SectionCTA, SectionHeading } from "../ui";
 
 type Metric = {
   label: string;
@@ -86,6 +86,10 @@ export default function Results() {
             </article>
           ))}
         </div>
+
+        <SectionCTA variant="link">
+          Simular o potencial do meu imóvel
+        </SectionCTA>
 
         <p className="v-res-nota">
           Simulações baseadas em dados de mercado AirDNA/Airbtics 2026 para

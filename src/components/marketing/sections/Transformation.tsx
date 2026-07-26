@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { SectionHeading } from "../ui";
+import { SectionCTA, SectionHeading } from "../ui";
 
 // TODO: substituir por fotos reais dos kits Valora quando disponíveis
 const kits = [
@@ -62,6 +62,8 @@ export default function Transformation() {
             </div>
           ))}
         </div>
+
+        <SectionCTA align="center">Quero esse padrão no meu imóvel</SectionCTA>
       </div>
     </section>
   );

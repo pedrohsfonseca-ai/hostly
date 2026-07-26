@@ -1,4 +1,4 @@
-import { Eyebrow, GoldLine, SectionHeading } from "../ui";
+import { Eyebrow, GoldLine, SectionCTA, SectionHeading } from "../ui";
 
 const problems = [
   {
@@ -113,6 +113,10 @@ export default function Problem() {
             </p>
           </div>
         </div>
+
+        <SectionCTA variant="link">
+          Descubra quanto o seu imóvel pode render
+        </SectionCTA>
       </div>
     </section>
   );

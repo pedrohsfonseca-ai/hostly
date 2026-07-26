@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { TrendingUp, Package, BarChart2, Shield, Users, Cpu } from "lucide-react";
+import { SectionCTA } from "../ui";
 
 const differentials = [
   {
@@ -74,6 +75,8 @@ export default function WhyValora() {
             </div>
           ))}
         </div>
+
+        <SectionCTA variant="light">Falar com um especialista</SectionCTA>
       </div>
     </section>
   );

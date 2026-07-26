@@ -1,4 +1,4 @@
-import { Eyebrow, GoldLine, SectionHeading } from "../ui";
+import { Eyebrow, GoldLine, SectionCTA, SectionHeading } from "../ui";
 
 const steps = [
   {
@@ -66,6 +66,10 @@ export default function HowItWorks() {
             </li>
           ))}
         </ol>
+
+        <SectionCTA align="center">
+          Começar pelo diagnóstico gratuito
+        </SectionCTA>
       </div>
     </section>
   );

@@ -123,10 +123,49 @@
   padding: 0 36px;
   letter-spacing: 0.04em;
 }
+/* variante para fundo escuro — o secondary usa marrom e sumiria ali */
+.v-btn--light {
+  padding: 0 26px;
+  background: transparent;
+  color: var(--v-white);
+  border: 1px solid rgba(219, 171, 135, 0.5);
+}
+.v-btn--light:hover {
+  background: var(--v-beige);
+  border-color: var(--v-beige);
+  color: var(--v-brown-dark);
+}
 .v-btn:focus-visible,
+.v-cta-link:focus-visible,
 .v-nav-link:focus-visible {
   outline: 2px solid var(--v-beige-text);
   outline-offset: 2px;
+}
+
+/* ─── CTA de seção ─── */
+.v-cta-row {
+  margin-top: 40px;
+}
+.v-cta-row--center {
+  display: flex;
+  justify-content: center;
+}
+.v-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--v-beige-text);
+  text-decoration: none;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--v-border);
+  transition: border-color 0.2s var(--ease-out-quart), gap 0.2s var(--ease-out-quart);
+}
+.v-cta-link:hover {
+  border-bottom-color: var(--v-beige-text);
+  gap: 13px;
 }
 
 /* ─── Imagens ─── */

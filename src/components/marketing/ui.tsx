@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { WHATSAPP_URL } from "./data";
 
 /* Primitivas visuais partilhadas da landing Valora */
@@ -21,6 +22,42 @@ export function SectionHeading({
     <h2 className="v-serif v-h2" style={style}>
       {children}
     </h2>
+  );
+}
+
+/**
+ * CTA de seção. Mesmo destino em todas, mas o peso visual varia para a
+ * repetição não virar ruído: `primary` nos momentos de maior intenção,
+ * `link` nas dobras já densas, `light` sobre fundo escuro.
+ */
+export function SectionCTA({
+  children,
+  variant = "primary",
+  align = "left",
+}: {
+  children: React.ReactNode;
+  variant?: "primary" | "link" | "light";
+  align?: "left" | "center";
+}) {
+  const cls =
+    variant === "link"
+      ? "v-cta-link"
+      : variant === "light"
+        ? "v-btn v-btn--light"
+        : "v-btn v-btn--primary";
+
+  return (
+    <div className={`v-cta-row${align === "center" ? " v-cta-row--center" : ""}`}>
+      <a
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cls}
+      >
+        {children}
+        <ArrowRight size={variant === "link" ? 15 : 14} strokeWidth={1.5} />
+      </a>
+    </div>
   );
 }
 

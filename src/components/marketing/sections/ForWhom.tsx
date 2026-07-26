@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { SectionHeading } from "../ui";
+import { SectionCTA, SectionHeading } from "../ui";
 
 const yes = [
   "Tem apartamento, studio ou casa em João Pessoa",
@@ -64,6 +64,8 @@ export default function ForWhom() {
             </ul>
           </div>
         </div>
+
+        <SectionCTA align="center">Acho que faz sentido para mim</SectionCTA>
       </div>
     </section>
   );
