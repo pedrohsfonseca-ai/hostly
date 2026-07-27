@@ -15,11 +15,19 @@
 -- ═══════════════════════════════════════════════════════════════════════
 
 -- ── 1. Ligação com auth.users ─────────────────────────────────────────
+-- SET NULL, nunca CASCADE: a conta de acesso é acessória ao registo de
+-- negócio, não o contrário. Com CASCADE, apagar o utilizador no painel do
+-- Supabase destrói também a linha de `admins` — foi o que aconteceu na
+-- primeira versão desta migração.
 ALTER TABLE admins
-  ADD COLUMN IF NOT EXISTS user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE;
+  ADD COLUMN IF NOT EXISTS user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL;
 
 ALTER TABLE proprietarios
   ADD COLUMN IF NOT EXISTS user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL;
+
+-- `senha` é obsoleta mas era NOT NULL, o que impediria inserir contas novas.
+ALTER TABLE admins        ALTER COLUMN senha DROP NOT NULL;
+ALTER TABLE proprietarios ALTER COLUMN senha DROP NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_admins_user_id        ON admins(user_id);
 CREATE INDEX IF NOT EXISTS idx_proprietarios_user_id ON proprietarios(user_id);
