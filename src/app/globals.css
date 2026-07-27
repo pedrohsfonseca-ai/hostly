@@ -440,8 +440,12 @@
    DIRECTO do body e traz o seu próprio padding de página.
    ═══════════════════════════════════════════════════════════════ */
 @media print {
-  /* Esconde todos os filhos directos do body excepto o overlay */
-  body > *:not(#relatorio-print-overlay) {
+  /* Esconde os irmãos do overlay — MAS só quando o overlay existe.
+     Sem o `:has()`, esta regra também disparava em /relatorio/[mes], que é
+     uma página normal e não um portal: o wrapper da app é `body > *` e não
+     é o overlay, por isso era escondido. Resultado: o botão Imprimir dessa
+     página produzia uma folha em branco. */
+  body:has(#relatorio-print-overlay) > *:not(#relatorio-print-overlay) {
     display: none !important;
   }
 

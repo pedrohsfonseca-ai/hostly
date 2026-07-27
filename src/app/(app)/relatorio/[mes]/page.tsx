@@ -532,8 +532,12 @@ export default function RelatorioPage() {
           <h2 className="text-lg font-bold text-foreground mb-1">Evolução dos Últimos 6 Meses</h2>
           <p className="text-sm text-muted-foreground mb-6">Receita bruta e repasse mês a mês</p>
 
-          {/* Chart */}
-          <div className="h-52 mb-4 no-print">
+          {/* O gráfico é o motivo desta página existir. Estava marcado
+              `no-print`, então o PDF que chegava ao proprietário mostrava
+              uma página intitulada "Evolução" sem evolução nenhuma — só a
+              tabela. O SVG já está renderizado quando a impressão dispara,
+              por isso imprime bem. */}
+          <div className="h-52 mb-4 print:h-44">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={history} barGap={2} barSize={18}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -685,7 +689,12 @@ export default function RelatorioPage() {
             Além disso o texto nunca foi persistido: era estado local. Em
             vez de um campo que promete guardar e não guarda, a seção só
             aparece quando há texto.                                      */}
-        <div className="bg-card mt-3 px-12 py-10 print:min-h-screen">
+        <div className={cn(
+          "bg-card mt-3 px-12 py-10",
+          // só ocupa uma página inteira se houver texto: sem isto o PDF
+          // terminava sempre com uma folha em branco
+          observacoes.trim() && "print:min-h-screen",
+        )}>
           {observacoes.trim() && (
             <>
               <div className="mb-6 flex items-center gap-2 border-l-[3px] border-highlight pl-3">
