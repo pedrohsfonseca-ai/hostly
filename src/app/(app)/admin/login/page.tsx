@@ -19,6 +19,11 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [proximo] = useState(() => {
+    if (typeof window === "undefined") return "/admin";
+    const destino = new URLSearchParams(window.location.search).get("proximo");
+    return destino?.startsWith("/") && !destino.startsWith("//") ? destino : "/admin";
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,7 +40,7 @@ export default function AdminLoginPage() {
     try {
       const success = await adminLogin(email, password);
       if (success) {
-        router.push("/admin");
+        router.push(proximo);
         return;
       }
       setError("Email ou senha incorretos");

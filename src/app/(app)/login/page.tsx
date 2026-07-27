@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -21,10 +21,18 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   // Lido do window em vez de useSearchParams: este último obriga a envolver
   // a página inteira num <Suspense>, e o aviso é acessório.
-  const [redefinida, setRedefinida] = useState(false);
-  useEffect(() => {
-    setRedefinida(new URLSearchParams(window.location.search).get("redefinida") === "1");
-  }, []);
+  // Lido no init do estado, não num efeito: evita renderizar com o valor
+  // errado e corrigir depois. `window` só existe no cliente, daí o guard.
+  const [{ redefinida, proximo }] = useState(() => {
+    if (typeof window === "undefined") return { redefinida: false, proximo: "/proprietario" };
+    const q = new URLSearchParams(window.location.search);
+    const destino = q.get("proximo");
+    return {
+      redefinida: q.get("redefinida") === "1",
+      // só caminhos internos: um destino externo aqui seria open redirect
+      proximo: destino?.startsWith("/") && !destino.startsWith("//") ? destino : "/proprietario",
+    };
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,7 +47,7 @@ export default function LoginPage() {
     try {
       const success = await login(email, password);
       if (success) {
-        router.push("/proprietario");
+        router.push(proximo);
       } else {
         setError("Email ou senha incorretos");
         setLoading(false);
