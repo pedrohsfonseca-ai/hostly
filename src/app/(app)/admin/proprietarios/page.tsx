@@ -11,7 +11,7 @@ import {
 import {
   ChevronDown, TrendingUp, 
    Plus, X, Pencil, Phone, Mail, Percent, CreditCard,
-  FileText, Trash2, Download, Upload, FolderOpen,
+  FileText, Trash2, Download, Upload, FolderOpen, AlertTriangle,
 } from "lucide-react";
 import {
   fetchProprietarios, fetchImoveis, fetchRepassesMensais, fetchReservas,
@@ -823,11 +823,26 @@ export default function ProprietariosPage() {
                                     <span className="font-bold text-success">{fmt(rep.repasse)}</span>
                                   </div>
                                 </div>
-                                <div className="mt-3 flex gap-4 text-[11px] text-muted-foreground">
+                                <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
                                   <span>{rep.noitesOcupadas} noites</span>
                                   <span>ADR {fmt(rep.adr)}</span>
                                   <span>{rep.ocupacao}% ocupação</span>
                                 </div>
+                                {/* Noites ocupadas acima dos dias do mês só
+                                    acontece com reservas sobrepostas — o
+                                    número exibido está limitado a 100% e não
+                                    é de confiança. */}
+                                {rep.sobreposicao && (
+                                  <div className="mt-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2">
+                                    <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-warning" strokeWidth={1.5} />
+                                    <p className="text-[11px] leading-snug text-foreground">
+                                      <span className="font-semibold">Reservas sobrepostas neste mês.</span>{" "}
+                                      {rep.noitesOcupadas} noites ocupadas num mês de{" "}
+                                      {new Date(Number(rep.mes.slice(0, 4)), Number(rep.mes.slice(5, 7)), 0).getDate()} dias.
+                                      A ocupação e a diária média deste imóvel não são confiáveis até corrigir as datas.
+                                    </p>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}

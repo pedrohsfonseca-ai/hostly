@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { noitesNoMes, mesesDaEstadia } from './format-utils'
 import { isDemoMode, makeDemoReservas, makeDemoDespesas } from './demo-data'
 
 
@@ -603,10 +604,16 @@ export function computeRepassesMensais(
   imoveis: ImoveiRow[],
   proprietarios: ProprietarioRow[],
 ) {
-  // Conjunto de meses (YYYY-MM) com qualquer actividade
+  // Conjunto de meses (YYYY-MM) com qualquer actividade.
+  // Uma estadia entra em TODOS os meses que atravessa, não só no do
+  // check-in — senão um mês inteiramente ocupado por uma estadia que
+  // começou no mês anterior não existiria no relatório.
   const meses = new Set<string>()
-  for (const r of reservas) if (r.checkin) meses.add(r.checkin.slice(0, 7))
-  for (const d of despesas)  if (d.data)    meses.add(d.data.slice(0, 7))
+  for (const r of reservas) {
+    if (!r.checkin) continue
+    for (const m of mesesDaEstadia(r.checkin, r.checkout)) meses.add(m)
+  }
+  for (const d of despesas) if (d.data) meses.add(d.data.slice(0, 7))
 
   const todayMonth = today().slice(0, 7)
   const rows: RepasseRow[] = []
@@ -615,22 +622,34 @@ export function computeRepassesMensais(
     const owner = proprietarios.find((p) => p.id === im.proprietarioId)
     const taxaPct = owner?.taxaGestora ?? 0
 
+    const imReservas = reservas.filter(
+      (r) => r.imovelId === im.id && r.status !== 'cancelada' && r.tipo !== 'bloqueio',
+    )
+
     for (const mes of meses) {
-      const imRes = reservas.filter(
-        (r) =>
-          r.imovelId === im.id &&
-          r.status !== 'cancelada' &&
-          r.tipo !== 'bloqueio' &&
-          r.checkin.startsWith(mes),
-      )
       const imDesp = despesas.filter((d) => d.imovelId === im.id && d.data.startsWith(mes))
 
-      const receitaBruta = imRes.reduce((s, r) => s + r.valor, 0)
+      // ── COMPETÊNCIA ────────────────────────────────────────────────
+      // O valor da estadia é rateado pelas noites que caem no mês. Uma
+      // reserva de 33 noites a cavalo entre junho e julho deixa de
+      // despejar 100% da receita em junho e 0% em julho.
+      let receitaBruta = 0
+      let noitesOcupadas = 0
 
-      // Salta (imóvel, mês) sem qualquer movimento
-      if (receitaBruta === 0 && imDesp.length === 0) continue
+      for (const r of imReservas) {
+        const noitesAqui = noitesNoMes(r.checkin, r.checkout, mes)
+        if (noitesAqui === 0) continue
+        const noitesTotais = Math.max(1, diffDays(r.checkin, r.checkout))
+        receitaBruta += (r.valor * noitesAqui) / noitesTotais
+        noitesOcupadas += noitesAqui
+      }
+      receitaBruta = Math.round(receitaBruta * 100) / 100
 
-      const noitesOcupadas = imRes.reduce((s, r) => s + Math.max(0, diffDays(r.checkin, r.checkout)), 0)
+      // Salta (imóvel, mês) sem QUALQUER movimento. Noites ocupadas contam
+      // como movimento mesmo sem receita: um imóvel cheio cujo preço ainda
+      // não foi lançado não pode desaparecer do relatório.
+      if (receitaBruta === 0 && noitesOcupadas === 0 && imDesp.length === 0) continue
+
       const despesasFixas  = imDesp.filter((d) => DESPESAS_FIXAS.has(d.categoria)).reduce((s, d) => s + d.valor, 0)
       const despesasImovel = imDesp.filter((d) => !DESPESAS_FIXAS.has(d.categoria)).reduce((s, d) => s + d.valor, 0)
 
@@ -639,6 +658,13 @@ export function computeRepassesMensais(
 
       const [yr, mo] = mes.split('-').map(Number)
       const daysInMonth = new Date(yr, mo, 0).getDate()
+
+      // Mais noites ocupadas do que dias no mês é impossível para um
+      // imóvel: significa reservas sobrepostas na base. O `min(100)` a
+      // seguir mascara isso, por isso marcamos a linha — a gestora precisa
+      // de ver que o número não é de confiança, em vez de um 100% limpo.
+      const sobreposicao = noitesOcupadas > daysInMonth
+
       const ocupacao = daysInMonth > 0 ? Math.min(100, Math.round((noitesOcupadas / daysInMonth) * 100)) : 0
       const adr = noitesOcupadas > 0 ? Math.round(receitaBruta / noitesOcupadas) : 0
 
@@ -656,6 +682,7 @@ export function computeRepassesMensais(
         noitesOcupadas,
         adr,
         ocupacao,
+        sobreposicao,
         // Repasse pago no dia 10 do mês seguinte → meses passados = pago
         repasseStatus: (mes < todayMonth ? 'pago' : 'pendente') as 'pago' | 'pendente' | 'atrasado',
       })
@@ -680,6 +707,8 @@ export interface RepasseRow {
   noitesOcupadas: number
   adr: number
   ocupacao: number
+  /** Noites ocupadas > dias do mês: há reservas sobrepostas na base. */
+  sobreposicao?: boolean
   repasseStatus: 'pago' | 'pendente' | 'atrasado'
 }
 

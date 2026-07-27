@@ -129,7 +129,7 @@ export function RelatorioPrintView({
         <div className="flex items-center gap-3">
           <img src="/valora-logo-dark.png" alt="Valora" className="h-5 w-auto object-contain" />
           <span className="text-primary-foreground/40">|</span>
-          <span className="text-primary-foreground/70 text-sm capitalize">{mesLabel} — {ownerNome}</span>
+          <span className="text-primary-foreground/70 text-sm first-letter:uppercase">{mesLabel} — {ownerNome}</span>
         </div>
         <button
           onClick={() => window.print()}
@@ -170,7 +170,7 @@ export function RelatorioPrintView({
               style={{ maxWidth: 160 }}
             />
             <h1 className="font-heading text-2xl font-bold text-primary-foreground mb-1">Relatório de Gestão</h1>
-            <p className="text-highlight text-sm capitalize">{mesLabel} · Confidencial</p>
+            <p className="text-highlight text-sm first-letter:uppercase">{mesLabel} · Confidencial</p>
           </div>
           <div className="bg-background px-8 py-5 flex items-center justify-between">
             <div>
@@ -382,7 +382,7 @@ export function RelatorioPrintView({
             <img src="/valora-logo-light.png" alt="Valora" className="h-5 w-auto object-contain mb-1" />
             <p className="text-[10px] text-muted-foreground">Gestão de Patrimônio Imobiliário</p>
           </div>
-          <p className="text-[11px] text-muted-foreground capitalize">{mesLabel} · Confidencial</p>
+          <p className="text-[11px] text-muted-foreground first-letter:uppercase">{mesLabel} · Confidencial</p>
         </div>
 
       </div>

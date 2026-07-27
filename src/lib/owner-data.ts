@@ -70,9 +70,12 @@ export function computeOwnerKPIs(
   const repasse = ownerRepasses.reduce((s, r) => s + r.repasse, 0)
   const noitesOcupadas = ownerRepasses.reduce((s, r) => s + r.noitesOcupadas, 0)
 
-  // Ocupação: média ponderada — só considera imóveis com dados no mês
-  const repasesComDados = ownerRepasses.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
-  const totalDiasDisponiveis = repasesComDados.length * daysInMonthOf(month)
+  // Ocupação sobre a CARTEIRA INTEIRA, não só sobre os imóveis com
+  // movimento. Antes o denominador contava apenas os imóveis com dados no
+  // mês, então um proprietário com dois imóveis — um cheio e outro parado —
+  // via 100% de ocupação em vez de 50%. Um imóvel vago é justamente o que
+  // ele precisa de ver.
+  const totalDiasDisponiveis = owner.imoveisIds.length * daysInMonthOf(month)
   const avgOccupancy =
     totalDiasDisponiveis > 0
       ? Math.min(100, Math.round((noitesOcupadas / totalDiasDisponiveis) * 100))
@@ -112,8 +115,8 @@ export function computeOwnerHistory(
       const bruto = reps.reduce((s, r) => s + r.receitaBruta, 0)
       const rep = reps.reduce((s, r) => s + r.repasse, 0)
       const noites = reps.reduce((s, r) => s + r.noitesOcupadas, 0)
-      const repsComDados = reps.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
-      const totalDias = repsComDados.length * daysInMonthOf(m.key)
+      // mesmo critério do KPI: denominador é a carteira toda
+      const totalDias = owner.imoveisIds.length * daysInMonthOf(m.key)
       const ocupacao = totalDias > 0 ? Math.min(100, Math.round((noites / totalDias) * 100)) : 0
       const adr = noites > 0 ? Math.round(bruto / noites) : 0
       return {
@@ -191,8 +194,8 @@ export function computeOwnerForecast(
   const previstoTotal = baseValue > 0 ? Math.round(baseValue * 1.1) : 0
 
   const prevNoites = prevRepasses.reduce((s, r) => s + r.noitesOcupadas, 0)
-  const prevRepsComDados = prevRepasses.filter((r) => r.noitesOcupadas > 0 || r.receitaBruta > 0)
-  const prevTotalDias = prevRepsComDados.length * daysInMonthOf(prevKey)
+  // mesmo critério dos KPIs: denominador é a carteira toda
+  const prevTotalDias = owner.imoveisIds.length * daysInMonthOf(prevKey)
   const prevOccupancy = prevTotalDias > 0
     ? Math.min(100, Math.round((prevNoites / prevTotalDias) * 100))
     : 0

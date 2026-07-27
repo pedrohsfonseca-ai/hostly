@@ -307,7 +307,7 @@ export default function RelatorioPage() {
             <p className="text-sm font-medium text-primary-foreground/80 mb-1">Olá, {firstName}</p>
             <p className="text-4xl font-bold tracking-tight mb-2">{fmt(kpis.receitaBruta)}</p>
             <p className="text-primary-foreground/80 text-sm">
-              gerados pelos seus imóveis de forma passiva em <span className="font-semibold capitalize">{mesNome}</span>
+              gerados pelos seus imóveis de forma passiva em <span className="font-semibold first-letter:uppercase">{mesNome}</span>
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-5">
               {delta?.receitaDelta != null && (
@@ -581,7 +581,7 @@ export default function RelatorioPage() {
                     row.mesValue === mes ? "bg-success-soft/60" : "hover:bg-muted/60"
                   )}>
                     <td className="px-4 py-2.5">
-                      <span className="text-xs font-medium capitalize text-foreground">{row.mes}</span>
+                      <span className="text-xs font-medium first-letter:uppercase text-foreground">{row.mes}</span>
                       {row.mesValue === mes && (
                         <span className="ml-2 rounded-full bg-success px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">atual</span>
                       )}
@@ -623,7 +623,7 @@ export default function RelatorioPage() {
                 </div>
                 <p className="text-2xl font-bold text-foreground mb-1">{fmt(nextRepasse.valor)}</p>
                 <p className="text-xs text-muted-foreground mb-3">
-                  Previsto para <span className="font-medium capitalize">{nextRepasse.dataLabel}</span>
+                  Previsto para <span className="font-medium first-letter:uppercase">{nextRepasse.dataLabel}</span>
                 </p>
                 {nextRepasse.contaBancaria && (
                   <p className="text-[11px] text-text-tertiary font-mono">{nextRepasse.contaBancaria}</p>
@@ -673,7 +673,7 @@ export default function RelatorioPage() {
             </div>
             <div className="text-right">
               <p className="text-[11px] text-muted-foreground">Relatório gerado para <span className="font-medium">{owner.nome}</span></p>
-              <p className="text-[10px] text-text-tertiary capitalize">{currentMesLabel} · Confidencial</p>
+              <p className="text-[10px] text-text-tertiary first-letter:uppercase">{currentMesLabel} · Confidencial</p>
             </div>
           </div>
         </div>
@@ -708,7 +708,7 @@ export default function RelatorioPage() {
               </p>
               <p className="text-[10px] text-muted-foreground mt-0.5">Gestão de Patrimônio Imobiliário</p>
             </div>
-            <p className="text-[11px] text-muted-foreground capitalize">{currentMesLabel}</p>
+            <p className="text-[11px] text-muted-foreground first-letter:uppercase">{currentMesLabel}</p>
           </div>
         </div>
 
