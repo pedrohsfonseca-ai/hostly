@@ -17,7 +17,7 @@ export default function Nav() {
     <header className={`v-nav${scrolled ? " is-scrolled" : ""}`}>
       <div className="v-nav-inner">
         <Link href="/" className="v-nav-logo">
-          VALORA
+          YIELD
         </Link>
 
         <nav className="v-nav-links" aria-label="Navegação principal">

@@ -540,7 +540,7 @@
   .v-sc-connector { opacity: 0.55; }
   .v-faq-a-wrap,
   .v-faq-icon,
-  .v-kit-card,
+  .v-tr-card,
   .v-nav-link::after,
   .v-btn svg { transition: none; }
   .v-anim .v-gap-bar { transform: scaleX(1); transition: none; }
@@ -632,7 +632,7 @@
 }
 .v-pb-rest {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   background: transparent;
 }
 .v-pb-item {
@@ -1112,20 +1112,22 @@
   .v-res-grid { grid-template-columns: 1fr; }
 }
 
-/* ─── Kits com fotografia ─── */
-.v-kit-card {
+/* ─── Benefícios (Entregamos mais que rentabilidade) ─── */
+.v-tr-card {
   background: var(--v-surface);
   border: 1px solid var(--v-border);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgba(69, 48, 33, 0.04);
-  overflow: hidden;
+  padding: 32px 32px 36px;
 }
-.v-kit-media {
-  position: relative;
-  height: 220px;
-}
-.v-kit-body {
-  padding: 28px 32px 36px;
+.v-tr-num {
+  display: block;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--v-beige-text);
+  margin-bottom: 18px;
 }
 
 /* ─── Checklist das etapas ─── */
@@ -1530,10 +1532,10 @@
 .v-nav-link:hover::after {
   transform: scaleX(1);
 }
-.v-kit-card {
+.v-tr-card {
   transition: transform 0.35s var(--ease-out-quart), box-shadow 0.35s var(--ease-out-quart);
 }
-.v-kit-card:hover {
+.v-tr-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 24px 48px rgba(69, 48, 33, 0.09);
 }

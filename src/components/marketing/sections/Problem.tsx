@@ -3,25 +3,25 @@ import { Eyebrow, GoldLine, SectionCTA, SectionHeading } from "../ui";
 const problems = [
   {
     num: "01",
-    title: "Precificação estática = perda estrutural de receita",
-    text: "Em João Pessoa, a diferença entre o Réveillon e maio é de 8×. Uma diária fixa desperdiça o pico — e não salva o vale. O resultado: RevPAR até 50% abaixo do potencial.",
+    title: "Preço parado em um mercado que oscila 8×",
+    text: "Em João Pessoa, a diária do Réveillon vale oito vezes a de maio. Quem define um valor e deixa lá desperdiça o pico e continua vazio no vale. É a forma mais silenciosa de perder receita: nada dá errado, o imóvel só rende menos do que poderia.",
   },
   {
     num: "02",
-    title: "Imóvel sem identidade = avaliação medíocre = ADR baixo, para sempre",
-    text: "Fotos amadoras, amenidades genéricas e listing padrão resultam em avaliações 4.2–4.5. A diferença de 0,1 no rating impacta em média +R$ 15/noite no ADR. Acumula.",
+    title: "Estadia média gera nota média",
+    text: "Fotos amadoras, enxoval comum, anúncio igual ao do vizinho. O hóspede não reclama ele só avalia com uma nota 4,0 ao invés de 5,0. Aos poucos a sua nota fica em 4,3 em vez de 4,9. E é a nota que decide onde seu imóvel aparece na busca e quanto ele pode cobrar. Essa diferença de seis décimos não é vaidade: é valor de diária, todos os dias do ano.",
   },
   {
     num: "03",
-    title: "Sem visibilidade real — só o repasse no final do mês",
-    text: "A maioria dos proprietários não sabe qual foi sua ocupação, seu ADR vs mercado ou quantas noites ficaram vazias. Você não pode otimizar o que não mede.",
+    title: "Um número no fim do mês não é prestação de contas",
+    text: "Você recebe o repasse. Mas não sabe quantas noites ficaram vazias, por que a diária estava naquele valor, nem o que foi feito no mês para melhorar o resultado. Sem isso não dá para saber se o número foi bom ou apenas aceitável — e não dá para cobrar melhora de ninguém.",
   },
 ];
 
 const bars = [
-  { label: "Gestão estática", val: "R$ 6.800", pct: 50.7, tone: "base" },
-  { label: "Sazonal manual", val: "R$ 10.400", pct: 77.6, tone: "mid" },
-  { label: "Com a Valora", val: "R$ 13.400", pct: 100, tone: "top" },
+  { label: "Gestão estática", val: "R$ 6.800", pct: 79.3, tone: "base" },
+  { label: "Sazonal manual", val: "R$ 7.400", pct: 86.3, tone: "mid" },
+  { label: "Com a Yield", val: "R$ 8.570", pct: 100, tone: "top" },
 ];
 
 export default function Problem() {
@@ -35,7 +35,8 @@ export default function Problem() {
         <Eyebrow>O que você está deixando na mesa</Eyebrow>
         <GoldLine />
         <SectionHeading style={{ maxWidth: 720 }}>
-          Imóveis de temporada sem gestão profissional perdem dinheiro todo mês.
+          O seu imóvel poderia te render bem mais dinheiro do que está
+          rendendo agora.
         </SectionHeading>
 
         <div className="v-prob-grid">
@@ -64,7 +65,7 @@ export default function Problem() {
               <div className="v-gap-rule" aria-hidden>
                 <span />
                 <div className="v-gap-rule-track">
-                  <span className="v-gap-rule-line" style={{ left: "50.7%" }}>
+                  <span className="v-gap-rule-line" style={{ left: "79.3%" }}>
                     base
                   </span>
                 </div>
@@ -89,20 +90,20 @@ export default function Problem() {
               <div>
                 <p
                   className="v-gap-delta-num"
-                  data-countup="6600"
+                  data-countup="1770"
                   data-prefix="+R$ "
                 >
-                  +R$ 6.600
+                  +R$ 1.770
                 </p>
                 <p className="v-gap-delta-label">por mês vs gestão estática</p>
               </div>
               <div className="v-gap-delta-year">
                 <p
                   className="v-gap-delta-num v-gap-delta-num--sm"
-                  data-countup="79200"
+                  data-countup="21240"
                   data-prefix="R$ "
                 >
-                  R$ 79.200
+                  R$ 21.240
                 </p>
                 <p className="v-gap-delta-label">ao ano</p>
               </div>

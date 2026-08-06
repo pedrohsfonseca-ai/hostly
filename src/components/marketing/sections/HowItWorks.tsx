@@ -15,9 +15,9 @@ const steps = [
   {
     num: "02",
     title: "Transformação",
-    desc: "Instalamos os kits Valora, realizamos ensaio fotográfico profissional e otimizamos o listing com copywriting focado em conversão.",
+    desc: "Instalamos os kits Yield, realizamos ensaio fotográfico profissional e otimizamos o listing com copywriting focado em conversão.",
     items: [
-      "Instalação dos 3 kits Valora",
+      "Instalação dos 3 kits Yield",
       "Ensaio fotográfico profissional (30+ fotos)",
       "Criação/otimização do listing Airbnb + Booking",
       "Setup PriceLabs + configuração sazonal",

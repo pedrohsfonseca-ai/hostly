@@ -71,7 +71,7 @@ export default function Hero() {
             </h1>
 
             <p className="v-body" style={{ maxWidth: 420 }}>
-              Na Valora, transformamos cada propriedade em um ativo de alta
+              Na Yield, transformamos cada propriedade em um ativo de alta
               performance. Mais rentabilidade para você, mais experiência
               para o seu hóspede.
             </p>

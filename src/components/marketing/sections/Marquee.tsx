@@ -1,8 +1,10 @@
 const items = [
-  "Jardim Oceania", "Cabo Branco", "Tambaú", "Manaíra", "Bessa",
-  "Pricing Dinâmico", "Superhost", "Guest Favorite",
-  "Kit de Experiência Valora", "Relatório Mensal",
-  "Asset Management", "PriceLabs",
+  "Gestão premium para hóspedes",
+  "Atendimento personalizado",
+  "Superhost",
+  "Preferido dos hóspedes",
+  "Especializado em João Pessoa",
+  "Precificação dinâmica com IA",
 ];
 
 function Row({ hidden = false }: { hidden?: boolean }) {

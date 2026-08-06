@@ -7,7 +7,7 @@ const yes = [
   "Quer saber exatamente o que acontece com seu ativo todo mês",
   "Entende que qualidade de experiência e ADR alto caminham juntos",
   "Busca uma parceria de longo prazo, não só um prestador de serviço",
-  "Aceita que o imóvel precisará receber os kits Valora",
+  "Aceita que o imóvel precisará receber os kits Yield",
 ];
 
 const no = [
@@ -30,7 +30,7 @@ export default function ForWhom() {
         <div className="v-grid-2" style={{ marginTop: 48 }} data-reveal data-reveal-stagger>
           <div className="v-fw-card v-fw-card--yes">
             <h3 className="v-card-title v-fw-title">
-              A Valora é para você se…
+              A Yield é para você se…
             </h3>
             <ul className="v-fw-list">
               {yes.map((item) => (

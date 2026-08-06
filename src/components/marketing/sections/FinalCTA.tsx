@@ -18,7 +18,7 @@ export default function FinalCTA() {
           </h2>
           <div>
             <p className="v-body" style={{ fontSize: 14 }}>
-              Fale com um especialista e descubra como a Valora pode gerar
+              Fale com um especialista e descubra como a Yield pode gerar
               mais resultado para o seu imóvel.
             </p>
             <p

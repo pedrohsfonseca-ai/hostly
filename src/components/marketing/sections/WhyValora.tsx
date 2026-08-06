@@ -11,7 +11,7 @@ const differentials = [
   },
   {
     Icon: Package,
-    title: "Kits de Experiência Valora",
+    title: "Kits de Experiência Yield",
     desc: "Instalados em 100% do portfolio antes do primeiro check-in. O diferencial físico que move a avaliação de 4.5 para 4.9 — e 4.9 muda o negócio.",
     note: "Enxoval + amenidades + welcome kit",
   },
@@ -47,7 +47,7 @@ export default function WhyValora() {
       <div style={{ position: "relative", minHeight: 600 }}>
         <Image
           src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=85"
-          alt="Casa de alto padrão ao entardecer, gerida pela Valora"
+          alt="Casa de alto padrão ao entardecer, gerida pela Yield"
           fill
           className="v-img"
           sizes="(max-width: 1024px) 100vw, 50vw"
@@ -55,7 +55,7 @@ export default function WhyValora() {
       </div>
 
       <div className="v-dark-content">
-        <span className="v-dark-eyebrow">Por que escolher a Valora</span>
+        <span className="v-dark-eyebrow">Por que escolher a Yield</span>
         <div className="v-dark-line" />
 
         <h2 className="v-serif v-dark-title">

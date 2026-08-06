@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { WHATSAPP_URL } from "./data";
 
-/* Primitivas visuais partilhadas da landing Valora */
+/* Primitivas visuais partilhadas da landing Yield */
 
 export function Eyebrow({ children }: { children: React.ReactNode }) {
   return <span className="v-eyebrow">{children}</span>;
@@ -77,7 +77,7 @@ export function WhatsAppFab() {
       target="_blank"
       rel="noopener noreferrer"
       className="v-wpp-fab"
-      aria-label="Falar com a Valora no WhatsApp"
+      aria-label="Falar com a Yield no WhatsApp"
     >
       <WppIcon size={22} />
     </a>

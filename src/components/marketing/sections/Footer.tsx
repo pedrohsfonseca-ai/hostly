@@ -32,7 +32,7 @@ export default function Footer() {
   return (
     <footer className="v-footer">
       <span aria-hidden className="v-footer-watermark">
-        V
+        Y
       </span>
 
       <div className="v-container">
@@ -47,7 +47,7 @@ export default function Footer() {
                 color: "#2B1D15",
               }}
             >
-              VALORA
+              YIELD
             </div>
             <p
               className="v-body"
@@ -113,7 +113,7 @@ export default function Footer() {
         </div>
 
         <div className="v-footer-bottom">
-          <span>© 2026 Valora Gestão de Temporada. Todos os direitos reservados.</span>
+          <span>© 2026 Yield Gestão de Temporada. Todos os direitos reservados.</span>
           <div style={{ display: "flex", gap: 28 }}>
             {/* TODO: criar páginas legais antes do lançamento */}
             <a href="#">Política de Privacidade</a>

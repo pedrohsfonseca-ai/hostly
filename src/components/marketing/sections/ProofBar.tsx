@@ -12,7 +12,7 @@ export default function ProofBar() {
   return (
     <section id="numeros" className="v-pb-wrap">
       <div className="v-container">
-        <p className="v-proof-title">A Valora em números</p>
+        <p className="v-proof-title">A Yield em números</p>
 
         <div className="v-pb-grid" data-reveal>
           <div className="v-pb-hero">
@@ -33,7 +33,6 @@ export default function ProofBar() {
                   )}
                 </div>
                 <p className="v-pb-label">{m.label}</p>
-                <p className="v-pb-sub">{m.sub}</p>
               </div>
             ))}
           </div>

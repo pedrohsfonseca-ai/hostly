@@ -1,25 +1,20 @@
-import Image from "next/image";
 import { SectionCTA, SectionHeading } from "../ui";
 
-// TODO: substituir por fotos reais dos kits Valora quando disponíveis
-const kits = [
+const benefits = [
   {
-    name: "Kit de Roupa de Cama",
-    desc: "Enxoval premium Valora em 100% dos imóveis — percal 300 fios, travesseiros, edredons. A experiência começa antes de o hóspede sentar.",
-    img: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",
-    alt: "Cama de hotel com enxoval branco premium",
+    num: "01",
+    title: "Use quando quiser",
+    desc: "Bloqueie datas direto no painel, sem ligação, sem justificativa, sem pedir autorização.",
   },
   {
-    name: "Kit de Amenidades",
-    desc: "Produtos de banho e cuidado selecionados, com identidade visual Valora. O detalhe que transforma uma boa estadia em uma estadia inesquecível.",
-    img: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80",
-    alt: "Amenidades de banho em frascos minimalistas",
+    num: "02",
+    title: "Cuidamos do imóvel como se fosse nosso",
+    desc: "Vistoria fotográfica a cada saída de hóspede, com registro do que entrou e do que saiu.",
   },
   {
-    name: "Kit de Boas-Vindas",
-    desc: "Boas-vindas personalizadas por Valora a cada check-in. A primeira impressão que se transforma em avaliação 5 estrelas.",
-    img: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80",
-    alt: "Caixa de presente artesanal com laço",
+    num: "03",
+    title: "Gestão 100% transparente",
+    desc: "Painel com ocupação, diárias e reservas atualizados. Extrato mensal linha a linha: o que entrou, o que saiu, o que sobrou.",
   },
 ];
 
@@ -30,40 +25,25 @@ export default function Transformation() {
         {/* Abertura editorial — sem a fórmula eyebrow/linha */}
         <div style={{ maxWidth: 720, marginBottom: 48 }}>
           <SectionHeading>
-            Não somos uma gestora. Somos uma empresa de{" "}
-            <em>transformação de ativos</em>.
+            <em>Entregamos mais</em> do que rentabilidade.
           </SectionHeading>
-          <p className="v-body" style={{ marginTop: 20, maxWidth: 560 }}>
-            Cada imóvel gerenciado pela Valora recebe os três kits de
-            experiência — instalados antes do primeiro check-in. É o que
-            diferencia uma avaliação 4.5 de uma avaliação 4.9. E 4.9 muda o
-            negócio.
-          </p>
         </div>
 
         <div className="v-grid-3" data-reveal data-reveal-stagger>
-          {kits.map(({ name, desc, img, alt }) => (
-            <div key={name} className="v-kit-card">
-              <div className="v-kit-media">
-                <Image
-                  src={img}
-                  alt={alt}
-                  fill
-                  className="v-img"
-                  sizes="(max-width: 900px) 100vw, 33vw"
-                />
-              </div>
-              <div className="v-kit-body">
-                <h3 className="v-card-title" style={{ marginBottom: 10 }}>
-                  {name}
-                </h3>
-                <p style={{ fontSize: 14, color: "#5F4B3D", lineHeight: 1.7 }}>{desc}</p>
-              </div>
+          {benefits.map(({ num, title, desc }) => (
+            <div key={num} className="v-tr-card">
+              <span className="v-tr-num" aria-hidden>
+                {num}
+              </span>
+              <h3 className="v-card-title" style={{ marginBottom: 10 }}>
+                {title}
+              </h3>
+              <p style={{ fontSize: 14, color: "#5F4B3D", lineHeight: 1.7 }}>{desc}</p>
             </div>
           ))}
         </div>
 
-        <SectionCTA align="center">Quero esse padrão no meu imóvel</SectionCTA>
+        <SectionCTA align="center">Quero isso para o meu imóvel</SectionCTA>
       </div>
     </section>
   );

@@ -7,7 +7,7 @@ import { WHATSAPP_URL } from "../data";
 
 const faqs = [
   {
-    q: "Como é calculada a comissão da Valora?",
+    q: "Como é calculada a comissão da Yield?",
     a: "Temos um modelo simples e transparente — conversamos sobre isso na primeira reunião. Não há taxas ocultas, e você verá a estrutura completa antes de assinar qualquer coisa.",
   },
   {
@@ -16,7 +16,7 @@ const faqs = [
   },
   {
     q: "Preciso ter (ou criar) uma conta no Airbnb?",
-    a: "Não. Gerenciamos na conta institucional da Valora. Isso garante que as avaliações fiquem consolidadas e que você não precise operar nenhuma plataforma.",
+    a: "Não. Gerenciamos na conta institucional da Yield. Isso garante que as avaliações fiquem consolidadas e que você não precise operar nenhuma plataforma.",
   },
   {
     q: "Posso cancelar o contrato quando quiser?",
@@ -28,7 +28,7 @@ const faqs = [
   },
   {
     q: "Preciso reformar ou mobiliar o imóvel antes?",
-    a: "Não necessariamente. Avaliamos no diagnóstico e indicamos apenas o que é essencial para o padrão Valora. Os kits de experiência são fornecidos e instalados por nós.",
+    a: "Não necessariamente. Avaliamos no diagnóstico e indicamos apenas o que é essencial para o padrão Yield. Os kits de experiência são fornecidos e instalados por nós.",
   },
 ];
 
