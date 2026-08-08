@@ -1,5 +1,25 @@
 /* ════════════════════════════════════════
-   Valora — Design tokens
+   Reset mínimo
+   Esta rota não carrega o globals.css (Tailwind vive só no route group
+   do app, para não pesar no caminho crítico da landing). Sem isso a
+   página rodava em content-box: `width:100%` somava padding e cortava
+   o CTA do hero e o card antes/depois no mobile.
+   ════════════════════════════════════════ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, h4, p, figure, blockquote, ol, ul {
+  margin: 0;
+}
+
+/* ════════════════════════════════════════
+   Yield — Design tokens
    ════════════════════════════════════════ */
 :root {
   --v-brown:      #453021;
@@ -331,6 +351,14 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+/* o respiro em volta da headline vinha das margens padrão do navegador,
+   agora resetadas — reposto aqui de forma explícita */
+.v-hero-copy .v-h1 {
+  margin: 36px 0 40px;
+}
+.v-hero-copy .v-body {
+  margin-bottom: 14px;
 }
 .v-hero-ctas {
   display: flex;
@@ -819,7 +847,7 @@
   line-height: 1;
 }
 .v-gap-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--v-muted);
   text-align: right;
 }
@@ -925,7 +953,6 @@
   .v-chart { padding: 24px 22px 22px; }
   /* uma troca de variáveis reposiciona linhas e marca de base juntas */
   .v-gap-chart { --gc-label: 88px; --gc-val: 68px; --gc-gap: 10px; }
-  .v-gap-label { font-size: 10px; }
   .v-gap-val { font-size: 14px; }
   .v-gap-delta { flex-direction: column; align-items: flex-start; gap: 14px; }
   .v-gap-delta-year {
@@ -936,6 +963,85 @@
     border-top: 1px solid var(--v-border);
     width: 100%;
   }
+}
+
+/* Em telas estreitas os 176px fixos de rótulo + valor sobravam ~105px
+   para a barra, e a diferença entre 79%, 86% e 100% ficava imperceptível.
+   Rótulo e valor sobem para uma linha própria e a barra ocupa a largura
+   toda; a marca de base sai, porque só faz sentido sobre a barra larga. */
+@media (max-width: 640px) {
+  .v-gap-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+    margin-bottom: 20px;
+  }
+  .v-gap-label {
+    text-align: left;
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .v-gap-val {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .v-gap-track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .v-gap-rule { display: none; }
+}
+
+/* ─── Páginas legais ─── */
+.v-legal-head {
+  background: var(--v-cream);
+  padding: 28px 0;
+  border-bottom: 1px solid var(--v-border);
+}
+.v-legal {
+  background: var(--v-cream);
+  padding: 64px 0 88px;
+}
+.v-legal-title {
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--v-text);
+}
+.v-legal-date {
+  font-size: 12px;
+  color: var(--v-muted);
+  margin-top: 10px;
+}
+.v-legal-body {
+  max-width: 68ch;
+  margin-top: 40px;
+}
+.v-legal-body h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--v-text);
+  margin: 36px 0 12px;
+}
+.v-legal-body p,
+.v-legal-body li {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--v-body);
+}
+.v-legal-body p + p {
+  margin-top: 14px;
+}
+.v-legal-body ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+.v-legal-body li + li {
+  margin-top: 6px;
+}
+.v-legal-body a {
+  color: var(--v-beige-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ─── Grelhas genéricas ─── */
@@ -1056,7 +1162,7 @@
   flex-shrink: 0;
   background: var(--v-beige-text);
   color: var(--v-surface);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 5px 11px;
@@ -1075,7 +1181,7 @@
   margin-bottom: 9px;
 }
 .v-ext-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1104,7 +1210,7 @@
 }
 .v-ext-before {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--v-muted);
   margin-top: 7px;
 }
@@ -1171,6 +1277,10 @@
   grid-template-columns: 1fr 1fr;
   background: var(--v-brown);
   min-height: 620px;
+}
+.v-dark-media {
+  position: relative;
+  min-height: 600px;
 }
 .v-dark-content {
   background: var(--v-brown);
@@ -1257,7 +1367,6 @@
 .v-faq-item {
   background: var(--v-surface);
   border: 1px solid var(--v-border);
-  padding: 24px 28px;
   transition: background 0.2s ease;
 }
 .v-faq-item:hover,
@@ -1269,6 +1378,8 @@
 }
 .v-faq-item:first-child { border-radius: 12px 12px 0 0; }
 .v-faq-item:last-child  { border-radius: 0 0 12px 12px; }
+/* o padding vive no botão, não no item: com ele no pai, a área clicável
+   cobria só a linha de texto — ~21px de alvo de toque */
 .v-faq-btn {
   display: flex;
   justify-content: space-between;
@@ -1277,7 +1388,7 @@
   width: 100%;
   background: none;
   border: none;
-  padding: 0;
+  padding: 22px 28px;
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -1290,7 +1401,7 @@
   line-height: 1.4;
 }
 .v-faq-a {
-  margin-top: 12px;
+  padding: 0 28px 22px;
   font-size: 14px;
   line-height: 1.75;
   color: var(--v-body);
@@ -1571,8 +1682,11 @@ button[aria-expanded="true"] .v-faq-icon {
     min-height: calc(100vh - 64px - 76px);
     min-height: calc(100svh - 64px - 76px);
   }
-  .v-dark-section { grid-template-columns: 1fr; }
-  .v-dark-content { padding: 64px 48px; }
+  .v-dark-section { grid-template-columns: 1fr; min-height: 0; }
+  /* conteúdo antes da foto: empilhada, a imagem tomava a primeira tela
+     inteira antes de o usuário chegar ao título da seção */
+  .v-dark-content { padding: 64px 48px; order: 1; }
+  .v-dark-media { min-height: 260px; order: 2; }
 }
 
 @media (max-width: 900px) {
@@ -1632,6 +1746,12 @@ button[aria-expanded="true"] .v-faq-icon {
   .v-sc-perf-num { font-size: 34px; }
   .v-sc-compare { gap: 12px; padding: 18px 20px; }
   .v-sc-compare-val { font-size: 20px; }
+  /* em 360px (Galaxy A e afins, muito comuns em tráfego pago) o valor
+     em nowrap não cabia nos ~108px de cada coluna e encostava na seta */
+  @media (max-width: 380px) {
+    .v-sc-compare-val { font-size: 17px; }
+    .v-sc-compare { gap: 8px; padding: 16px; }
+  }
   /* em telas estreitas o rótulo precisa poder quebrar, senão estoura */
   .v-sc-compare-label { white-space: normal; }
   /* sem min-width:0 as colunas 1fr esticam com o valor em nowrap e o

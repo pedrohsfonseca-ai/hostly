@@ -7,7 +7,7 @@ import type { Metadata } from "next";
  */
 
 export const metadata: Metadata = {
-  title: "Valora — Gestão de Patrimônio Imobiliário",
+  title: "Yield — Gestão de Patrimônio Imobiliário",
   description:
     "Plataforma de gestão de ativos imobiliários com operação de temporada",
 };

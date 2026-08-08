@@ -27,7 +27,9 @@ const perfis = [
 export default function WhyValora() {
   return (
     <section id="porque" className="v-dark-section">
-      <div style={{ position: "relative", minHeight: 600 }}>
+      {/* altura via classe, não inline: no mobile 600px equivaliam a uma
+          tela inteira de foto antes de o usuário chegar ao título */}
+      <div className="v-dark-media">
         <Image
           src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=85"
           alt="Casa de alto padrão ao entardecer, gerida pela Yield"

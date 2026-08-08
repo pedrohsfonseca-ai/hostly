@@ -1,4 +1,5 @@
-import { Instagram, Linkedin, MessageCircle, Mail, Phone, MapPin } from "lucide-react";
+import Link from "next/link";
+import { MessageCircle, Mail, Phone, MapPin } from "lucide-react";
 import {
   WHATSAPP_URL,
   CONTACT_EMAIL,
@@ -21,10 +22,12 @@ const services = [
   "Relatórios e Performance",
 ];
 
-// TODO: preencher URLs reais das redes sociais antes do lançamento
+/**
+ * Instagram e LinkedIn removidos até existirem perfis reais: link morto
+ * em rodapé custa confiança, justamente onde o visitante checa se a
+ * empresa é séria. Basta acrescentá-los aqui quando houver URL.
+ */
 const socials = [
-  { Icon: Instagram, label: "Instagram", href: "#" },
-  { Icon: Linkedin, label: "LinkedIn", href: "#" },
   { Icon: MessageCircle, label: "WhatsApp", href: WHATSAPP_URL },
 ];
 
@@ -115,9 +118,8 @@ export default function Footer() {
         <div className="v-footer-bottom">
           <span>© 2026 Yield Gestão de Temporada. Todos os direitos reservados.</span>
           <div style={{ display: "flex", gap: 28 }}>
-            {/* TODO: criar páginas legais antes do lançamento */}
-            <a href="#">Política de Privacidade</a>
-            <a href="#">Termos de Uso</a>
+            <Link href="/politica-de-privacidade">Política de Privacidade</Link>
+            <Link href="/termos">Termos de Uso</Link>
           </div>
         </div>
       </div>
