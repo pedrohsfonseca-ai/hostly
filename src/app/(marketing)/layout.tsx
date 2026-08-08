@@ -21,9 +21,11 @@ const montserrat = Montserrat({
   display: "swap",
 });
 
-// TODO: apontar para o domínio real quando estiver definido — sem isso
-// as URLs de OG e o canonical saem relativos e alguns crawlers ignoram
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://yieldgestao.com.br";
+// O apex seuyield.com.br faz 308 para o www, então o www é a forma
+// canónica. Este fallback existe porque NEXT_PUBLIC_APP_URL não está
+// definida na Vercel — enquanto não estiver, é ele que alimenta o
+// canonical, o og:url e o sitemap.
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.seuyield.com.br";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

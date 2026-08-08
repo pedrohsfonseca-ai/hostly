@@ -227,7 +227,7 @@ function AdminsCard({ currentAdminId }: { currentAdminId: string }) {
                 <input value={novoEmail} onChange={e => setNovoEmail(e.target.value)}
                   type="email"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-primary/30"
-                  placeholder="admin@yieldgestao.com.br" />
+                  placeholder="admin@seuyield.com.br" />
               </div>
             </div>
             <div className="space-y-1.5">

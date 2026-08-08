@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
             <Input
               id="email"
               type="email"
-              placeholder="admin@yieldgestao.com.br"
+              placeholder="admin@seuyield.com.br"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
