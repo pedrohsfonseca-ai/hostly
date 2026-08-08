@@ -48,7 +48,7 @@ export const PROOF_HERO = {
 
 export const PROOF_METRICS = [
   { num: "4.9", star: true, label: "Nota média da região" },
-  { num: "1 mês", label: "Tempo médio até o imóvel virar preferência dos hóspedes" },
+  { num: "1 mês", label: "Até virar preferido dos hóspedes" },
 ];
 
 export const NAV_LINKS = [

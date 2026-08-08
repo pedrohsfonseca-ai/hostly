@@ -630,17 +630,22 @@
   font-size: 13px;
   color: var(--v-muted);
 }
+/* duas métricas empilhadas: juntas preenchem a altura do painel, em vez
+   de deixarem metade da célula vazia como acontecia lado a lado */
 .v-pb-rest {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: 1fr 1fr;
   background: transparent;
 }
 .v-pb-item {
-  padding: 40px 30px;
-  border-right: 1px solid rgba(219, 171, 135, 0.22);
+  padding: 26px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-bottom: 1px solid rgba(219, 171, 135, 0.22);
 }
 .v-pb-item:last-child {
-  border-right: none;
+  border-bottom: none;
 }
 .v-pb-num {
   font-family: var(--font-sans), sans-serif;
@@ -658,13 +663,7 @@
 }
 
 @media (max-width: 640px) {
-  .v-pb-rest { grid-template-columns: 1fr; }
-  .v-pb-item {
-    border-right: none;
-    border-bottom: 1px solid rgba(219, 171, 135, 0.22);
-    padding: 28px 24px;
-  }
-  .v-pb-item:last-child { border-bottom: none; }
+  .v-pb-item { padding: 24px; }
 }
 
 /* ─── Dobra do problema ─── */
