@@ -10,6 +10,15 @@ export const metadata: Metadata = {
   title: "Yield — Gestão de Patrimônio Imobiliário",
   description:
     "Plataforma de gestão de ativos imobiliários com operação de temporada",
+  // Ativos do brand pack. O .ico não vem declarado aqui de propósito: o
+  // Next detecta /public/favicon.ico sozinho e emite o link: declarar de
+  // novo só duplicaria a tag. O SVG cobre navegadores modernos e escala
+  // em qualquer densidade.
+  icons: {
+    icon: { url: "/favicon.svg", type: "image/svg+xml" },
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({

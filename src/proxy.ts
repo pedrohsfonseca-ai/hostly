@@ -5,18 +5,18 @@ import { NextResponse, type NextRequest } from "next/server";
  * Refresh de sessão + proteção de rotas.
  *
  * Antes, a proteção era só client-side: cada layout tinha um `useEffect`
- * que fazia `router.push("/login")` se o localStorage estivesse vazio. Isso
+ * que fazia `router.push("/area-do-proprietario/login")` se o localStorage estivesse vazio. Isso
  * é uma cortina, não uma porta — o HTML da página protegida chegava a ser
  * servido, e bastava escrever no localStorage para "entrar".
  *
  * Aqui a verificação acontece antes de a página existir.
  */
 
-const ROTAS_ADMIN = ["/admin"];
-const ROTAS_PROPRIETARIO = ["/proprietario", "/relatorio"];
+const ROTAS_ADMIN = ["/admin-yield"];
+const ROTAS_PROPRIETARIO = ["/area-do-proprietario"];
 const ROTAS_PUBLICAS = [
-  "/login",
-  "/admin/login",
+  "/area-do-proprietario/login",
+  "/admin-yield/login",
   "/esqueci-senha",
   "/redefinir-senha",
   "/convite",
@@ -57,11 +57,12 @@ export async function proxy(request: NextRequest) {
     (r) => pathname === r || pathname.startsWith(r + "/")
   );
   const querAdmin = ROTAS_ADMIN.some((r) => pathname.startsWith(r)) && !ehPublica;
-  const querProprietario = ROTAS_PROPRIETARIO.some((r) => pathname.startsWith(r));
+  const querProprietario =
+    ROTAS_PROPRIETARIO.some((r) => pathname.startsWith(r)) && !ehPublica;
 
   if (!user && (querAdmin || querProprietario)) {
     const url = request.nextUrl.clone();
-    url.pathname = querAdmin ? "/admin/login" : "/login";
+    url.pathname = querAdmin ? "/admin-yield/login" : "/area-do-proprietario/login";
     // preserva o destino para voltar depois do login
     url.searchParams.set("proximo", pathname);
     return NextResponse.redirect(url);
@@ -76,12 +77,12 @@ export async function proxy(request: NextRequest) {
     // vice-versa — sem isto, qualquer sessão válida abriria as duas áreas.
     if (querAdmin && papel !== "admin") {
       const url = request.nextUrl.clone();
-      url.pathname = papel === "proprietario" ? "/proprietario" : "/admin/login";
+      url.pathname = papel === "proprietario" ? "/area-do-proprietario" : "/admin-yield/login";
       return NextResponse.redirect(url);
     }
     if (querProprietario && papel !== "proprietario") {
       const url = request.nextUrl.clone();
-      url.pathname = papel === "admin" ? "/admin" : "/login";
+      url.pathname = papel === "admin" ? "/admin-yield" : "/area-do-proprietario/login";
       return NextResponse.redirect(url);
     }
   }

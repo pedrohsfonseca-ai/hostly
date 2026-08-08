@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       // o produto é área logada: não faz sentido indexar nem gastar
       // orçamento de rastreio nessas rotas
-      disallow: ["/admin", "/proprietario", "/login", "/relatorio", "/api"],
+      disallow: ["/admin-yield", "/area-do-proprietario", "/api"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

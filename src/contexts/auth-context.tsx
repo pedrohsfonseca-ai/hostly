@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
     setCurrentOwner(null);
-    router.push("/login");
+    router.push("/area-do-proprietario/login");
   }, [router]);
 
   return (

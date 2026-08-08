@@ -11,7 +11,7 @@ export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURICo
 )}`;
 
 // TODO: confirmar se o domínio de e-mail acompanha o rebranding para Yield
-export const CONTACT_EMAIL = "contato@valoragestao.com.br";
+export const CONTACT_EMAIL = "contato@yieldgestao.com.br";
 export const PHONE_DISPLAY = "+55 83 99999-9999";
 export const PHONE_TEL = "+5583999999999";
 export const CITY = "João Pessoa, PB";

@@ -318,6 +318,59 @@ export function computeOwnerUpcomingReservations(
     })
 }
 
+/* ─── computeRelatorioPlataformas ────────────────────────────── */
+/**
+ * Quebra da receita do mês por plataforma, para a secção "Análise por
+ * Plataforma" do relatório.
+ *
+ * Estava duplicada em três sítios (print view, PDF e agora o .docx). Uma só
+ * cópia, porque tem um problema conhecido a corrigir de uma vez:
+ *
+ * ATENÇÃO — regime divergente. Filtra por `checkin` dentro do mês e soma o
+ * `valor` INTEIRO da reserva, enquanto o resto do relatório (DRE, KPIs,
+ * histórico) usa competência rateada por noite via `noitesNoMes`. Numa
+ * estadia a cavalo entre dois meses os dois métodos não fecham: a soma
+ * desta tabela pode não bater com a Receita Bruta do DRE na mesma folha.
+ * Mantido como estava para não mudar números sem decisão — quando se
+ * corrigir, corrige nos três exportadores ao mesmo tempo.
+ */
+export function computeRelatorioPlataformas(
+  reservas: ReservaRow[],
+  imovelIds: string[],
+  mes: string
+) {
+  const mesReservas = reservas.filter(
+    (r) =>
+      imovelIds.includes(r.imovelId) &&
+      r.checkin.startsWith(mes) &&
+      r.status !== 'cancelada' &&
+      r.tipo !== 'bloqueio'
+  )
+  const totalReceita = mesReservas.reduce((s, r) => s + r.valor, 0)
+
+  return ['Airbnb', 'Booking', 'Direto']
+    .map((plat) => {
+      const res = mesReservas.filter((r) => r.plataforma === plat)
+      const receita = res.reduce((s, r) => s + r.valor, 0)
+      const noites = res.reduce((s, r) => {
+        const dias = Math.round(
+          (new Date(r.checkout + 'T12:00:00').getTime() -
+            new Date(r.checkin + 'T12:00:00').getTime()) /
+            86400000
+        )
+        return s + Math.max(0, dias)
+      }, 0)
+      return {
+        plat,
+        count: res.length,
+        receita,
+        noites,
+        pct: totalReceita > 0 ? Math.round((receita / totalReceita) * 100) : 0,
+      }
+    })
+    .filter((pl) => pl.count > 0)
+}
+
 /* ─── computeMonthDelta ──────────────────────────────────────── */
 export function computeMonthDelta(
   repasses: RepasseRow[],

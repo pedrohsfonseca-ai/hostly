@@ -34,24 +34,21 @@ const socials = [
 export default function Footer() {
   return (
     <footer className="v-footer">
-      <span aria-hidden className="v-footer-watermark">
-        Y
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        aria-hidden
+        alt=""
+        src="/brand/yield-mark.svg"
+        className="v-footer-watermark"
+        width={432}
+        height={300}
+      />
 
       <div className="v-container">
         <div className="v-footer-grid">
           <div>
-            <div
-              style={{
-                fontSize: "1.3rem",
-                fontWeight: 700,
-                letterSpacing: "0.3em",
-                textTransform: "uppercase",
-                color: "#2B1D15",
-              }}
-            >
-              YIELD
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/yield-logo.svg" alt="Yield" width={134} height={26} />
             <p
               className="v-body"
               style={{ fontSize: 14, marginTop: 16, marginBottom: 24, maxWidth: 300 }}

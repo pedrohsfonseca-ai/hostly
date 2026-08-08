@@ -5,7 +5,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Tabela Valora.
+ * Tabela Yield.
  *
  * O produto é uma prestação de contas: a tabela é o componente mais
  * importante e estava 100% no default do shadcn (p-2, sem uppercase,

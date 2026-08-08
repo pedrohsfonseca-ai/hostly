@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
-import { ValoraLogo } from "@/components/brand/valora-logo";
+import { YieldLogo } from "@/components/brand/yield-logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -45,7 +45,7 @@ export default function EsqueciSenhaPage() {
     <div className="force-light flex min-h-screen items-center justify-center px-6 py-12">
       <div className="w-full max-w-[400px]">
         <div className="mb-9 flex flex-col gap-3">
-          <ValoraLogo size={24} on="light" />
+          <YieldLogo size={24} on="light" />
           <Eyebrow>Recuperar acesso</Eyebrow>
         </div>
 
@@ -63,7 +63,7 @@ export default function EsqueciSenhaPage() {
               Não chegou? Confira o spam, ou tente de novo em alguns minutos.
             </p>
             <Link
-              href="/login"
+              href="/area-do-proprietario/login"
               className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand-accent hover:text-brand-accent-hover"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -116,7 +116,7 @@ export default function EsqueciSenhaPage() {
             </form>
 
             <Link
-              href="/login"
+              href="/area-do-proprietario/login"
               className="mt-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />

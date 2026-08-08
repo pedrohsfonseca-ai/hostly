@@ -80,7 +80,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const adminLogout = useCallback(async () => {
     await supabase.auth.signOut();
     setCurrentAdmin(null);
-    router.push("/admin/login");
+    router.push("/admin-yield/login");
   }, [router]);
 
   return (

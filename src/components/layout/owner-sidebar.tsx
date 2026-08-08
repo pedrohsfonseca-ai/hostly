@@ -32,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { ValoraLogo } from "@/components/brand/valora-logo";
+import { YieldLogo } from "@/components/brand/yield-logo";
 import { useAuth } from "@/contexts/auth-context";
 
 /** Mês corrente no formato YYYY-MM, para o link do relatório. */
@@ -41,13 +41,13 @@ function mesCorrente() {
 }
 
 const navOwner = [
-  { label: "Visão Geral",     href: "/proprietario",            icon: LayoutDashboard },
-  { label: "Meus Imóveis",    href: "/proprietario/imoveis",    icon: Building2 },
-  { label: "Financeiro",      href: "/proprietario/financeiro", icon: ChartBar },
+  { label: "Visão Geral",     href: "/area-do-proprietario",            icon: LayoutDashboard },
+  { label: "Meus Imóveis",    href: "/area-do-proprietario/imoveis",    icon: Building2 },
+  { label: "Financeiro",      href: "/area-do-proprietario/financeiro", icon: ChartBar },
   // O relatório mensal já existia, já era auth-gated pelo proprietário
   // certo — e não havia link nenhum para ele em todo o painel.
-  { label: "Relatório Mensal", href: `/relatorio/${mesCorrente()}`, icon: FileBarChart },
-  { label: "Documentos",      href: "/proprietario/documentos", icon: FileText },
+  { label: "Relatório Mensal", href: `/area-do-proprietario/relatorio/${mesCorrente()}`, icon: FileBarChart },
+  { label: "Documentos",      href: "/area-do-proprietario/documentos", icon: FileText },
 ];
 
 export function OwnerSidebar() {
@@ -61,7 +61,7 @@ export function OwnerSidebar() {
     <Sidebar>
       <SidebarHeader className="px-4 py-4">
         <div className="flex flex-col gap-1">
-          <ValoraLogo size={19} className="text-sidebar-foreground" />
+          <YieldLogo size={19} />
           <span className="text-[10px] text-muted-foreground tracking-wide pl-[2px]">
             Área do Proprietário
           </span>
@@ -80,10 +80,10 @@ export function OwnerSidebar() {
               // "Visão Geral" aponta para a raiz (/proprietario) — só fica ativo
               // com match exato, senão casaria com todas as sub-rotas.
               const isActive =
-                item.href === "/proprietario"
+                item.href === "/area-do-proprietario"
                   ? pathname === item.href
-                  : item.href.startsWith("/relatorio")
-                    ? pathname.startsWith("/relatorio")
+                  : item.href.startsWith("/area-do-proprietario/relatorio")
+                    ? pathname.startsWith("/area-do-proprietario/relatorio")
                     : pathname === item.href || pathname.startsWith(item.href + "/");
               return (
                 <SidebarMenuItem key={item.label}>
@@ -137,7 +137,7 @@ export function OwnerSidebar() {
           <DropdownMenuContent align="end" side="top" className="w-52">
             <DropdownMenuItem
               className="gap-2"
-              render={<Link href="/proprietario/conta" />}
+              render={<Link href="/area-do-proprietario/conta" />}
             >
               <UserCog className="h-3.5 w-3.5" />
               Minha conta

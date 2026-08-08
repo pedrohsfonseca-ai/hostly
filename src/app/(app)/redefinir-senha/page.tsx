@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
-import { ValoraLogo } from "@/components/brand/valora-logo";
+import { YieldLogo } from "@/components/brand/yield-logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -67,7 +67,7 @@ export default function RedefinirSenhaPage() {
     // A sessão criada pelo link é de recuperação; sair força a entrada com
     // a senha nova, que é o que confirma que ela funciona.
     await supabase.auth.signOut();
-    router.push("/login?redefinida=1");
+    router.push("/area-do-proprietario/login?redefinida=1");
   }
 
   if (estado === "verificando") return <PageLoader label="Validando o link…" />;
@@ -93,7 +93,7 @@ export default function RedefinirSenhaPage() {
     <div className="force-light flex min-h-screen items-center justify-center px-6 py-12">
       <div className="w-full max-w-[400px]">
         <div className="mb-9 flex flex-col gap-3">
-          <ValoraLogo size={24} on="light" />
+          <YieldLogo size={24} on="light" />
           <Eyebrow>Nova senha</Eyebrow>
         </div>
 

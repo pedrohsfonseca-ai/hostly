@@ -38,24 +38,24 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggleItems } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
-import { ValoraLogo } from "@/components/brand/valora-logo";
+import { YieldLogo } from "@/components/brand/yield-logo";
 import { useAdminAuth } from "@/contexts/admin-auth-context";
 
 const navOperacao = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "Reservas", href: "/admin/reservas", icon: CalendarDays },
-  { label: "Mensagens", href: "/admin/mensagens", icon: MessageSquare, comingSoon: true },
-  { label: "Operacional", href: "/admin/operacional", icon: Wrench },
+  { label: "Dashboard", href: "/admin-yield", icon: LayoutDashboard },
+  { label: "Reservas", href: "/admin-yield/reservas", icon: CalendarDays },
+  { label: "Mensagens", href: "/admin-yield/mensagens", icon: MessageSquare, comingSoon: true },
+  { label: "Operacional", href: "/admin-yield/operacional", icon: Wrench },
 ];
 
 const navGestao = [
-  { label: "Imóveis", href: "/admin/imoveis", icon: Building2 },
-  { label: "Proprietários", href: "/admin/proprietarios", icon: Users },
-  { label: "Financeiro", href: "/admin/financeiro", icon: ChartBar },
+  { label: "Imóveis", href: "/admin-yield/imoveis", icon: Building2 },
+  { label: "Proprietários", href: "/admin-yield/proprietarios", icon: Users },
+  { label: "Financeiro", href: "/admin-yield/financeiro", icon: ChartBar },
 ];
 
 const navSystem = [
-  { label: "Configurações", href: "/admin/configuracoes", icon: Settings },
+  { label: "Configurações", href: "/admin-yield/configuracoes", icon: Settings },
 ];
 
 function NavItem({
@@ -118,7 +118,7 @@ export function AppSidebar() {
   const adminEmail = currentAdmin?.email ?? "";
 
   function isActive(href: string) {
-    if (href === "/admin") return pathname === "/admin";
+    if (href === "/admin-yield") return pathname === "/admin-yield";
     return pathname.startsWith(href);
   }
 
@@ -126,7 +126,7 @@ export function AppSidebar() {
     <Sidebar className="border-r border-sidebar-border bg-sidebar">
       {/* Logo */}
       <SidebarHeader className="px-4 py-[20px] border-b border-sidebar-border">
-        <ValoraLogo size={20} className="text-sidebar-foreground" />
+        <YieldLogo size={20} />
       </SidebarHeader>
 
       <SidebarContent className="px-2 py-3 flex flex-col gap-0">

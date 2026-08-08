@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="YIELD favicon">
+<rect width="512" height="512" rx="104" fill="#1F1712"/>
+<g id="yield-symbol" transform="translate(88.600,139.750) scale(1.86)">
+  <polygon id="yield-lower-left" points="75.0000,45.0000 0.0000,125.0000 30.0000,125.0000 75.0000,77.0000" fill="#FFFFFF"/>
+  <polygon id="yield-main" points="180.0000,12.0000 71.0000,125.0000 102.0000,125.0000 180.0000,44.0000" fill="#FFFFFF"/>
+  <polygon id="yield-gold-cap" points="157.0000,0.0000 124.0000,0.0000 112.0000,6.0000 112.0000,46.6911" fill="#C58A5C"/>
+</g>
+</svg>

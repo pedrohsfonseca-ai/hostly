@@ -1,5 +1,5 @@
 /**
- * Estilos de plataforma neutralizados para a paleta Valora.
+ * Estilos de plataforma neutralizados para a paleta Yield.
  * Sem cores de marca externa (#FF5A5F / #003580) — diferenciação por
  * tom da marca (bege/slate/neutro) + rótulo.
  */

@@ -16,8 +16,10 @@ import type {
   computeOwnerUpcomingReservations,
   computeOwnerHistory,
 } from "@/lib/owner-data"
+import { computeRelatorioPlataformas } from "@/lib/owner-data"
 import type { DespesaOwnerRow, ReservaRow } from "@/lib/queries"
 import { fmt } from "@/lib/format-utils"
+import { C } from "./relatorio-tokens"
 
 type KPIs = ReturnType<typeof computeOwnerKPIs>
 type DRELine = ReturnType<typeof computeOwnerDRE>[number]
@@ -33,26 +35,10 @@ type HistoryEntry = ReturnType<typeof computeOwnerHistory>[number]
 /* ─── Palette ────────────────────────────────────────────────── */
 
 /**
- * O @react-pdf/renderer não lê CSS: esta paleta é a cópia em JS dos tokens
- * de globals.css. Não é afetada por mudanças lá — mas DIVERGE se alguém
- * mexer nos tokens e esquecer daqui. Manter em sincronia manualmente.
- *
- * A fonte continua Helvetica (nativa do renderer); usar a Playfair exigiria
- * Font.register com um .ttf remoto.
+ * A paleta vive em ./relatorio-tokens — partilhada com o exportador .docx,
+ * que também precisa das cores em hex literal. A fonte continua Helvetica
+ * (nativa do renderer); usar a Playfair exigiria Font.register com um .ttf.
  */
-const C = {
-  marrom: "#453021",
-  bege: "#DBAB87",
-  begeClaro: "#F4E1D2",
-  creme: "#FAF6F1",
-  cinza: "#7A6A5D",
-  cinzaClaro: "#E8D8CB",  // sincronizado com --border
-  branco: "#FFFFFF",
-  sucesso: "#4A5F3C",     // sincronizado com --success (oliva contábil)
-  perigo: "#A65B4B",
-  terracota: "#B8794E",   // --brand-accent
-  texto: "#2B1D15",
-}
 
 /* ─── Styles ─────────────────────────────────────────────────── */
 
@@ -200,37 +186,12 @@ export function RelatorioDocument({
   reservas,
   observacoes,
 }: RelatorioDocumentProps) {
-  /* Platform analysis */
-  const mesReservas = reservas.filter(
-    (r) =>
-      properties.some((p) => p.id === r.imovelId) &&
-      r.checkin.startsWith(mes) &&
-      r.status !== "cancelada" &&
-      r.tipo !== "bloqueio"
+  /* Platform analysis — helper partilhado com o print view e o .docx */
+  const platformData = computeRelatorioPlataformas(
+    reservas,
+    properties.map((p) => p.id),
+    mes
   )
-  const platforms = ["Airbnb", "Booking", "Direto"]
-  const totalReceita = mesReservas.reduce((s, r) => s + r.valor, 0)
-  const platformData = platforms
-    .map((plat) => {
-      const platRes = mesReservas.filter((r) => r.plataforma === plat)
-      const receita = platRes.reduce((s, r) => s + r.valor, 0)
-      const noites = platRes.reduce((s, r) => {
-        const diff = Math.round(
-          (new Date(r.checkout + "T12:00:00").getTime() -
-            new Date(r.checkin + "T12:00:00").getTime()) /
-            86400000
-        )
-        return s + Math.max(0, diff)
-      }, 0)
-      return {
-        plat,
-        count: platRes.length,
-        receita,
-        noites,
-        pct: totalReceita > 0 ? Math.round((receita / totalReceita) * 100) : 0,
-      }
-    })
-    .filter((p) => p.count > 0)
 
   /* Fixed footer */
   const footer = (
@@ -250,7 +211,7 @@ export function RelatorioDocument({
       }}
     >
       <Text style={{ fontSize: 7, color: C.cinza }}>
-        Valora · Relatório Confidencial · {mesLabel}
+        Yield · Relatório Confidencial · {mesLabel}
       </Text>
       <Text
         style={{ fontSize: 7, color: C.cinza }}
@@ -265,8 +226,8 @@ export function RelatorioDocument({
 
   return (
     <Document
-      title={`Relatório Valora — ${mesLabel}`}
-      author="Valora Gestão"
+      title={`Relatório Yield — ${mesLabel}`}
+      author="Yield Gestão"
       subject="Relatório de Gestão Imobiliária"
     >
       {/* ═══════════════════════════════════════════════════════
@@ -281,11 +242,16 @@ export function RelatorioDocument({
             paddingBottom: 60,
           }}
         >
-          {/* Wordmark tipográfico — evita dependência de imagem externa */}
-          <View style={{ marginBottom: 30, flexDirection: "row", alignItems: "baseline" }}>
-            <Text style={{ fontSize: 22, fontWeight: 700, color: C.bege, letterSpacing: 3 }}>V</Text>
-            <Text style={{ fontSize: 22, fontWeight: 700, color: C.branco, letterSpacing: 3 }}>ALORA</Text>
-          </View>
+          {/* Lockup do brand pack, versão reverse (fundo marrom da capa).
+              O PDF é gerado no cliente, então o caminho relativo resolve
+              contra a origem da página. */}
+          {/* jsx-a11y não distingue este Image (do @react-pdf/renderer, que
+              não tem `alt` na API) do <img> do DOM. */}
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <Image
+            src="/brand/yield-logo-reverse-1600.png"
+            style={{ width: 134, height: 26, marginBottom: 30 }}
+          />
           <Text
             style={{
               fontSize: 28,
@@ -346,7 +312,7 @@ export function RelatorioDocument({
             />
             <Text style={{ fontSize: 9, color: C.cinza }}>
               Este relatório é confidencial e destinado exclusivamente ao
-              destinatário. Valora Gestão de Patrimônio Imobiliário.
+              destinatário. Yield Gestão de Patrimônio Imobiliário.
             </Text>
           </View>
         </View>
@@ -402,7 +368,7 @@ export function RelatorioDocument({
           <Text
             style={{ fontSize: 10, color: C.cinza, marginTop: 12 }}
           >
-            {`Com os melhores cumprimentos,\nEquipa Valora`}
+            {`Com os melhores cumprimentos,\nEquipa Yield`}
           </Text>
         </View>
 
@@ -783,7 +749,7 @@ export function RelatorioDocument({
           <Text
             style={{ fontSize: 8.5, color: C.marrom, lineHeight: 1.6 }}
           >
-            {`O repasse ao proprietário é calculado a partir da receita bruta, após a dedução das despesas operacionais do imóvel (limpeza, manutenção e despesas fixas como condomínio e internet) e da taxa de gestão da Valora (${taxaPct}).`}
+            {`O repasse ao proprietário é calculado a partir da receita bruta, após a dedução das despesas operacionais do imóvel (limpeza, manutenção e despesas fixas como condomínio e internet) e da taxa de gestão da Yield (${taxaPct}).`}
           </Text>
         </View>
       </Page>
@@ -1083,10 +1049,11 @@ export function RelatorioDocument({
               <Text style={{ fontSize: 9, color: C.cinza, marginBottom: 4 }}>
                 Elaborado por
               </Text>
-              <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-                <Text style={{ fontSize: 13, fontWeight: 700, color: C.bege }}>V</Text>
-                <Text style={{ fontSize: 13, fontWeight: 700, color: C.marrom }}>ALORA</Text>
-              </View>
+              {/* eslint-disable-next-line jsx-a11y/alt-text */}
+              <Image
+                src="/brand/yield-logo-1600.png"
+                style={{ width: 82, height: 16, marginVertical: 2 }}
+              />
               <Text style={{ fontSize: 8, color: C.cinza, marginTop: 2 }}>
                 Gestão de Patrimônio Imobiliário
               </Text>

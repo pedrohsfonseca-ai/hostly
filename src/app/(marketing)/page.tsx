@@ -6,7 +6,7 @@ import Problem from "@/components/marketing/sections/Problem";
 import Transformation from "@/components/marketing/sections/Transformation";
 import HowItWorks from "@/components/marketing/sections/HowItWorks";
 import Results from "@/components/marketing/sections/Results";
-import WhyValora from "@/components/marketing/sections/WhyValora";
+import WhyYield from "@/components/marketing/sections/WhyYield";
 import FAQ from "@/components/marketing/sections/FAQ";
 import FinalCTA from "@/components/marketing/sections/FinalCTA";
 import Footer from "@/components/marketing/sections/Footer";
@@ -25,7 +25,7 @@ export default function LandingPage() {
         <Transformation />
         <HowItWorks />
         <Results />
-        <WhyValora />
+        <WhyYield />
         <FAQ />
         <FinalCTA />
       </main>

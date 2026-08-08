@@ -45,13 +45,13 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     return NextResponse.redirect(
-      new URL(`/admin/mensagens?error=${encodeURIComponent(error)}`, req.url)
+      new URL(`/admin-yield/mensagens?error=${encodeURIComponent(error)}`, req.url)
     );
   }
 
   if (!code) {
     return NextResponse.redirect(
-      new URL("/admin/mensagens?error=missing_code", req.url)
+      new URL("/admin-yield/mensagens?error=missing_code", req.url)
     );
   }
 
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
     if (!valid) {
       console.warn("[Airbnb OAuth] Invalid or expired state — possible CSRF attempt");
       return NextResponse.redirect(
-        new URL("/admin/mensagens?error=invalid_state", req.url)
+        new URL("/admin-yield/mensagens?error=invalid_state", req.url)
       );
     }
   }
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
     console.error("[Airbnb OAuth] Token exchange failed:", result.error);
     return NextResponse.redirect(
       new URL(
-        `/admin/mensagens?error=${encodeURIComponent(result.error)}`,
+        `/admin-yield/mensagens?error=${encodeURIComponent(result.error)}`,
         req.url
       )
     );
@@ -104,13 +104,13 @@ export async function GET(req: NextRequest) {
   if (dbError) {
     console.error("[Airbnb OAuth] Failed to persist tokens:", dbError.message);
     return NextResponse.redirect(
-      new URL("/admin/mensagens?error=db_error", req.url)
+      new URL("/admin-yield/mensagens?error=db_error", req.url)
     );
   }
 
   console.log("[Airbnb OAuth] Tokens persisted to database");
 
   return NextResponse.redirect(
-    new URL("/admin/mensagens?connected=airbnb", req.url)
+    new URL("/admin-yield/mensagens?connected=airbnb", req.url)
   );
 }

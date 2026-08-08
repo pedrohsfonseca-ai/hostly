@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { computeRelatorioPlataformas } from "@/lib/owner-data";
 import type {
   computeOwnerKPIs,
   computeOwnerDRE,
@@ -14,7 +15,7 @@ import type {
   computeMonthDelta,
 } from "@/lib/owner-data";
 import type { DespesaOwnerRow, ReservaRow } from "@/lib/queries";
-import { fmt, fmtDate } from "@/lib/format-utils";
+import { fmt } from "@/lib/format-utils";
 
 type KPIs         = ReturnType<typeof computeOwnerKPIs>
 type DRELine      = ReturnType<typeof computeOwnerDRE>[number]
@@ -94,23 +95,8 @@ export function RelatorioPrintView({
   // Montar só no cliente (portal precisa de document.body)
   useEffect(() => { setMounted(true); }, []);
 
-  /* Platform breakdown */
-  const mesReservas = reservas.filter(r =>
-    properties.some(p => p.id === r.imovelId) &&
-    r.checkin.startsWith(mes) &&
-    r.status !== "cancelada" &&
-    r.tipo !== "bloqueio"
-  );
-  const totalPlatReceita = mesReservas.reduce((s, r) => s + r.valor, 0);
-  const platforms = ["Airbnb", "Booking", "Direto"].map(plat => {
-    const res = mesReservas.filter(r => r.plataforma === plat);
-    return {
-      plat,
-      count: res.length,
-      receita: res.reduce((s, r) => s + r.valor, 0),
-      pct: totalPlatReceita > 0 ? Math.round((res.reduce((s, r) => s + r.valor, 0) / totalPlatReceita) * 100) : 0,
-    };
-  }).filter(p => p.count > 0);
+  /* Platform breakdown — helper partilhado com o PDF e o .docx */
+  const platforms = computeRelatorioPlataformas(reservas, properties.map(p => p.id), mes);
 
   if (!mounted) return null;
 
@@ -127,7 +113,7 @@ export function RelatorioPrintView({
           Fechar
         </button>
         <div className="flex items-center gap-3">
-          <img src="/valora-logo-dark.png" alt="Valora" className="h-5 w-auto object-contain" />
+          <img src="/brand/yield-logo-reverse.svg" alt="Yield" className="h-5 w-auto object-contain" />
           <span className="text-primary-foreground/40">|</span>
           <span className="text-primary-foreground/70 text-sm first-letter:uppercase">{mesLabel} — {ownerNome}</span>
         </div>
@@ -164,8 +150,8 @@ export function RelatorioPrintView({
           <div className="bg-primary px-8 py-8">
             {/* Logo PNG bege (para fundo escuro) */}
             <img
-              src="/valora-logo-dark.png"
-              alt="Valora"
+              src="/brand/yield-logo-reverse.svg"
+              alt="Yield"
               className="h-7 w-auto mb-5 object-contain"
               style={{ maxWidth: 160 }}
             />
@@ -200,7 +186,7 @@ export function RelatorioPrintView({
                 : "O desempenho manteve-se estável em relação ao mês anterior."}
             </p>
           )}
-          <p className="text-[12px] text-muted-foreground mt-3">Com os melhores cumprimentos,<br /><span className="font-semibold text-primary">Equipa Valora</span></p>
+          <p className="text-[12px] text-muted-foreground mt-3">Com os melhores cumprimentos,<br /><span className="font-semibold text-primary">Equipa Yield</span></p>
         </div>
 
         {/* KPIs */}
@@ -379,7 +365,7 @@ export function RelatorioPrintView({
         {/* RODAPÉ */}
         <div className="mt-10 pt-6 border-t border-border flex justify-between items-end">
           <div>
-            <img src="/valora-logo-light.png" alt="Valora" className="h-5 w-auto object-contain mb-1" />
+            <img src="/brand/yield-logo.svg" alt="Yield" className="h-5 w-auto object-contain mb-1" />
             <p className="text-[10px] text-muted-foreground">Gestão de Patrimônio Imobiliário</p>
           </div>
           <p className="text-[11px] text-muted-foreground first-letter:uppercase">{mesLabel} · Confidencial</p>

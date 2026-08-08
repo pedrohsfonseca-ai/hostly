@@ -50,38 +50,38 @@ Comece pela landing para calibrar o olho, e compare.
 ### Painel do proprietário — peça editorial, light-only
 | Rota | O que olhar |
 |---|---|
-| `/login` | coluna de marca em marrom, serif, botão de 48px |
-| `/proprietario` | topo dominante em marrom com **um** número, filete no lugar de 4 caixas, seções com régua e fundo alternado |
-| `/proprietario/financeiro` | virou extrato: DRE com a linha de repasse invertida, livro-razão, histórico com status |
-| `/relatorio/2026-07` | capa editorial, Imprimir e Download PDF (não existiam), DRE do documento |
-| `/proprietario/imoveis` | totalizador de carteira + cards 4:3 |
-| `/proprietario/imoveis/[id]` | ficha de ativo, gráfico grande, calendário de bloqueio |
-| `/proprietario/documentos` | arquivo de relatórios dos últimos meses |
+| `/area-do-proprietario/login` | coluna de marca em marrom, serif, botão de 48px |
+| `/area-do-proprietario` | topo dominante em marrom com **um** número, filete no lugar de 4 caixas, seções com régua e fundo alternado |
+| `/area-do-proprietario/financeiro` | virou extrato: DRE com a linha de repasse invertida, livro-razão, histórico com status |
+| `/area-do-proprietario/relatorio/2026-07` | capa editorial, Imprimir e Download PDF (não existiam), DRE do documento |
+| `/area-do-proprietario/imoveis` | totalizador de carteira + cards 4:3 |
+| `/area-do-proprietario/imoveis/[id]` | ficha de ativo, gráfico grande, calendário de bloqueio |
+| `/area-do-proprietario/documentos` | arquivo de relatórios dos últimos meses |
 
 ### Painel do gestor — ferramenta densa, dark disponível
 | Rota | O que olhar |
 |---|---|
-| `/admin/login` | sóbrio, sem coluna editorial |
-| `/admin` | KPIs em filete, sem sparkline fabricada |
-| `/admin/financeiro` | 3 abas, KPIs unificados, "Receita por Imóvel" só uma vez |
-| `/admin/proprietarios` | KPIs sem ícone em caixinha, calendário, extrato |
-| `/admin/imoveis` | barra de resumo em filete, badges quentes |
-| `/admin/reservas` | lista / kanban / calendário |
-| `/admin/operacional` | estados vazios unificados |
-| `/admin/configuracoes` | ícones soltos, botões do design system |
-| `/admin/mensagens` | mantida como estava |
+| `/admin-yield/login` | sóbrio, sem coluna editorial |
+| `/admin-yield` | KPIs em filete, sem sparkline fabricada |
+| `/admin-yield/financeiro` | 3 abas, KPIs unificados, "Receita por Imóvel" só uma vez |
+| `/admin-yield/proprietarios` | KPIs sem ícone em caixinha, calendário, extrato |
+| `/admin-yield/imoveis` | barra de resumo em filete, badges quentes |
+| `/admin-yield/reservas` | lista / kanban / calendário |
+| `/admin-yield/operacional` | estados vazios unificados |
+| `/admin-yield/configuracoes` | ícones soltos, botões do design system |
+| `/admin-yield/mensagens` | mantida como estava |
 
 Teste o **dark mode** no menu do avatar do admin (canto inferior esquerdo).
 Ele não existe no painel do proprietário — é decisão de produto.
 
-`/admin/integracoes` foi removida: retorna 404.
+`/admin-yield/integracoes` foi removida: retorna 404.
 
 ## 5. Impressão e PDF
 
-- Em `/relatorio/2026-07`: **Imprimir** → ⌘P para conferir o A4.
+- Em `/area-do-proprietario/relatorio/2026-07`: **Imprimir** → ⌘P para conferir o A4.
 - **Download PDF** gera o arquivo via `@react-pdf/renderer` (caminho
   independente do HTML, ainda em Helvetica).
-- Em `/admin/proprietarios`: **Ver Relatório** abre o print view da gestora,
+- Em `/admin-yield/proprietarios`: **Ver Relatório** abre o print view da gestora,
   com o campo de observações do mês.
 
 ## 6. Voltar atrás

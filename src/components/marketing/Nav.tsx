@@ -16,8 +16,9 @@ export default function Nav() {
   return (
     <header className={`v-nav${scrolled ? " is-scrolled" : ""}`}>
       <div className="v-nav-inner">
-        <Link href="/" className="v-nav-logo">
-          YIELD
+        <Link href="/" className="v-nav-logo" aria-label="Yield — início">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/yield-logo.svg" alt="Yield" width={144} height={28} />
         </Link>
 
         <nav className="v-nav-links" aria-label="Navegação principal">

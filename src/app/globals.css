@@ -132,7 +132,7 @@
 
 :root {
   /* ═══════════════════════════════════════════════════════════
-     Valora — Light (creme / private banking)
+     Yield — Light (creme / private banking)
      Alinhado com marketing.css. Divergências de hex entre app e
      landing são bug, não escolha.
      ═══════════════════════════════════════════════════════════ */
@@ -235,7 +235,7 @@
    que os diferencia. Ver .force-light abaixo.
    ═══════════════════════════════════════════════════════════════ */
 .dark {
-  /* Valora — Dark (marrom escuro / executivo) — base #251E18 */
+  /* Yield — Dark (marrom escuro / executivo) — base #251E18 */
   --background: #251E18;
   --foreground: #F5F5F5;
 

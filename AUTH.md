@@ -91,7 +91,7 @@ Enquanto existir, é lixo sensível — em `proprietarios` está legível.
 | Proteção de rota | `useEffect` + `router.push` | `src/proxy.ts`, antes de renderizar |
 | Esqueci a senha | não existia | `/esqueci-senha` → email → `/redefinir-senha` |
 | Nova conta | gestora inventava a senha | convite; a pessoa cria a dela |
-| Trocar senha | só admin | admin e proprietário (`/proprietario/conta`) |
+| Trocar senha | só admin | admin e proprietário (`/area-do-proprietario/conta`) |
 
 A senha atual é sempre reconfirmada antes de uma troca: `updateUser` do
 Supabase não a pede, então quem apanhasse uma sessão aberta trocaria a

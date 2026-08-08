@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 643 125" width="643" height="125" role="img" aria-label="YIELD logo">
+<g id="yield-symbol">
+  <polygon id="yield-lower-left" points="75.0000,45.0000 0.0000,125.0000 30.0000,125.0000 75.0000,77.0000" fill="#1F1712"/>
+  <polygon id="yield-main" points="180.0000,12.0000 71.0000,125.0000 102.0000,125.0000 180.0000,44.0000" fill="#1F1712"/>
+  <polygon id="yield-gold-cap" points="157.0000,0.0000 124.0000,0.0000 112.0000,6.0000 112.0000,46.6911" fill="#C58A5C"/>
+</g>
+<g id="yield-wordmark" transform="translate(240,30.5)">
+  <path d="M 0 0 L 25 35 L 25 64 L 33 64 L 33 35 L 59 0 L 50 0 L 30 27 L 26 24 L 9 0 Z M 103 0 H 112 V 64 H 103 Z M 164 0 H 209 V 8 H 172 V 27 H 199 V 35 H 172 V 56 H 209 V 64 H 164 Z M 261 0 H 269 V 56 H 305 V 64 H 261 Z M 349 0 H 375 C 391 0 402 12 402 32 C 402 51 391 64 376 64 H 349 Z M 357 8 V 56 H 375 C 386 56 394 46 394 32 C 394 18 386 8 375 8 Z" fill="#1F1712" fill-rule="evenodd" clip-rule="evenodd"/>
+</g>
+</svg>

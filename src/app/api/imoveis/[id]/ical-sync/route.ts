@@ -102,7 +102,7 @@ export async function POST(
   let icalText: string;
   try {
     const res = await fetch(imovel.ical_url, {
-      headers: { "User-Agent": "Valora/1.0 (calendar sync)" },
+      headers: { "User-Agent": "Yield/1.0 (calendar sync)" },
       next: { revalidate: 0 },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

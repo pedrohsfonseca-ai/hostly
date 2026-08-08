@@ -19,8 +19,9 @@ export default function LegalPage({
     <>
       <header className="v-legal-head">
         <div className="v-container">
-          <Link href="/" className="v-nav-logo">
-            YIELD
+          <Link href="/" className="v-nav-logo" aria-label="Yield — início">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/yield-logo.svg" alt="Yield" width={144} height={28} />
           </Link>
         </div>
       </header>
