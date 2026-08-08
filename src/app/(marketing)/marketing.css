@@ -180,7 +180,9 @@
 /* No mobile o header carrega só a logo, centralizada; menu e CTA
    aparecem a partir de 1024px. */
 .v-nav {
-  position: fixed;
+  /* absolute no mobile: a logo rola junto com a página e devolve os
+     64px de tela. Fixa só no desktop, onde o header tem menu e CTA. */
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -190,12 +192,19 @@
   transition: background 0.3s, box-shadow 0.3s;
 }
 @media (min-width: 1024px) {
-  .v-nav { height: 88px; }
+  .v-nav {
+    position: fixed;
+    height: 88px;
+  }
 }
-.v-nav.is-scrolled {
-  background: rgba(250, 246, 241, 0.97);
-  box-shadow: 0 1px 0 var(--v-border);
-  backdrop-filter: blur(12px);
+/* só faz sentido no desktop, onde o header é fixo; no mobile ele rola
+   junto e o fundo apareceria por um instante ao iniciar o scroll */
+@media (min-width: 1024px) {
+  .v-nav.is-scrolled {
+    background: rgba(250, 246, 241, 0.97);
+    box-shadow: 0 1px 0 var(--v-border);
+    backdrop-filter: blur(12px);
+  }
 }
 .v-nav-inner {
   /* alinha logo e CTA com o conteúdo da página (.v-container) */
