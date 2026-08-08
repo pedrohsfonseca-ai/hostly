@@ -76,9 +76,9 @@
 .v-section {
   padding: 88px 0;
 }
-/* só há header fixo em desktop; em mobile a folga seria gratuita */
+/* compensa o header fixo ao saltar por âncora */
 .v-sans section[id] {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 76px;
 }
 @media (min-width: 1024px) {
   .v-sans section[id] { scroll-margin-top: 96px; }
@@ -177,21 +177,20 @@
 }
 
 /* ─── Nav ─── */
+/* No mobile o header carrega só a logo, centralizada; menu e CTA
+   aparecem a partir de 1024px. */
 .v-nav {
-  /* só desktop — controlado aqui, não via utilitários, para não depender
-     de classes que podem não ser geradas no build */
-  display: none;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 50;
-  height: 88px;
+  height: 64px;
   background: transparent;
   transition: background 0.3s, box-shadow 0.3s;
 }
 @media (min-width: 1024px) {
-  .v-nav { display: block; }
+  .v-nav { height: 88px; }
 }
 .v-nav.is-scrolled {
   background: rgba(250, 246, 241, 0.97);
@@ -206,8 +205,20 @@
   height: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   position: relative;
+}
+@media (min-width: 1024px) {
+  .v-nav-inner { justify-content: space-between; }
+}
+/* menu e CTA só existem no desktop */
+.v-nav-links,
+.v-nav .v-btn {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .v-nav-links { display: flex; }
+  .v-nav .v-btn { display: inline-flex; }
 }
 .v-nav-logo {
   font-family: var(--font-sans), sans-serif;
@@ -246,9 +257,12 @@
 /* ─── Hero ─── */
 .v-hero {
   background: var(--v-cream);
-  padding-top: 88px; /* compensa o header fixo — só existe em desktop (lg+) */
+  padding-top: 64px; /* compensa o header fixo */
   overflow: hidden;
   position: relative;
+}
+@media (min-width: 1024px) {
+  .v-hero { padding-top: 88px; }
 }
 /* Textura de fundo — grid arquitetônico + blooms quentes.
    Tudo em CSS (zero requests), em pseudo-elementos que não recebem eventos. */
@@ -1540,11 +1554,10 @@ button[aria-expanded="true"] .v-faq-icon {
    Responsividade
    ════════════════════════════════════════ */
 @media (max-width: 1024px) {
-  /* header some abaixo do breakpoint lg — hero não precisa compensar a altura fixa */
-  .v-hero { padding-top: 0; }
+  /* header de 64px nesta faixa (só a logo) */
   .v-hero-grid {
-    min-height: calc(100vh - 76px);
-    min-height: calc(100svh - 76px);
+    min-height: calc(100vh - 64px - 76px);
+    min-height: calc(100svh - 64px - 76px);
   }
   .v-dark-section { grid-template-columns: 1fr; }
   .v-dark-content { padding: 64px 48px; }
