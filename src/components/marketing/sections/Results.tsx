@@ -97,11 +97,6 @@ export default function Results() {
         </div>
 
         <SectionCTA>Simular o potencial do meu imóvel</SectionCTA>
-
-        <p className="v-res-nota">
-          Simulações baseadas em dados de mercado AirDNA/Airbtics 2026 para
-          João Pessoa. Resultados individuais variam.
-        </p>
       </div>
     </section>
   );
