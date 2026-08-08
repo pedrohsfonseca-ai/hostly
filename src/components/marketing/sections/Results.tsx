@@ -6,6 +6,12 @@ type Metric = {
   after: string;
   beforeN: number;
   afterN: number;
+  /**
+   * Base da escala da barra. Nota usa 3,0 porque abaixo disso um anúncio
+   * está praticamente fora do ar — 3–5 é a faixa que de fato importa, e
+   * medir a partir do zero achataria o ganho a uma fatia invisível.
+   */
+  floor?: number;
 };
 
 const cases: {
@@ -15,39 +21,42 @@ const cases: {
   metrics: Metric[];
 }[] = [
   {
-    tipo: "Apartamento 2 quartos",
+    tipo: "Flat Pé na Areia",
     bairro: "Jardim Oceania",
-    uplift: "+96%",
+    uplift: "+42%",
     metrics: [
-      { label: "Receita anual", before: "R$ 82.320", after: "R$ 161.286", beforeN: 82320, afterN: 161286 },
-      { label: "RevPAR", before: "R$ 226", after: "R$ 442", beforeN: 226, afterN: 442 },
-      { label: "Ocupação", before: "54%", after: "70%", beforeN: 54, afterN: 70 },
+      { label: "Receita anual", before: "R$ 92.300", after: "R$ 131.450", beforeN: 92300, afterN: 131450 },
+      { label: "Ocupação", before: "70%", after: "91%", beforeN: 70, afterN: 91 },
+      { label: "Nota média", before: "4.6", after: "4.9", beforeN: 4.6, afterN: 4.9, floor: 3 },
     ],
   },
   {
-    tipo: "Studio 1 quarto",
-    bairro: "Manaíra",
-    uplift: "+68%",
+    tipo: "Studio 1 Quarto",
+    bairro: "Jardim Oceania",
+    uplift: "+33%",
     metrics: [
-      { label: "Receita anual", before: "R$ 48.000", after: "R$ 80.615", beforeN: 48000, afterN: 80615 },
-      { label: "RevPAR", before: "R$ 128", after: "R$ 215", beforeN: 128, afterN: 215 },
-      { label: "Ocupação", before: "55%", after: "70%", beforeN: 55, afterN: 70 },
+      { label: "Receita anual", before: "R$ 40.100", after: "R$ 53.300", beforeN: 40100, afterN: 53300 },
+      { label: "Ocupação", before: "72%", after: "93%", beforeN: 72, afterN: 93 },
+      { label: "Nota média", before: "3.3", after: "4.6", beforeN: 3.3, afterN: 4.6, floor: 3 },
     ],
   },
   {
-    tipo: "Casa 4 quartos com piscina",
-    bairro: "Bessa",
-    uplift: "+150%",
+    tipo: "Apartamento Romântico",
+    bairro: "Cabo Branco",
+    uplift: "+31%",
     metrics: [
-      { label: "Receita anual", before: "R$ 111.200", after: "R$ 278.755", beforeN: 111200, afterN: 278755 },
-      { label: "RevPAR", before: "R$ 305", after: "R$ 763", beforeN: 305, afterN: 763 },
-      { label: "Ocupação", before: "38%", after: "57%", beforeN: 38, afterN: 57 },
+      { label: "Receita anual", before: "R$ 50.700", after: "R$ 66.300", beforeN: 50700, afterN: 66300 },
+      { label: "Ocupação", before: "74%", after: "90%", beforeN: 74, afterN: 90 },
+      { label: "Nota média", before: "4.0", after: "4.8", beforeN: 4.0, afterN: 4.8, floor: 3 },
     ],
   },
 ];
 
 /** Quanto da barra final o cenário "antes" já ocupava. */
-const pct = (m: Metric) => Math.round((m.beforeN / m.afterN) * 100);
+const pct = (m: Metric) => {
+  const floor = m.floor ?? 0;
+  return Math.round(((m.beforeN - floor) / (m.afterN - floor)) * 100);
+};
 
 export default function Results() {
   return (
@@ -62,13 +71,13 @@ export default function Results() {
 
         <div className="v-res-grid" data-reveal data-reveal-stagger>
           {cases.map((c) => (
-            <article key={c.bairro} className="v-res-card">
+            <article key={c.tipo} className="v-res-card">
               <header className="v-res-head">
                 <div>
                   <h3 className="v-res-tipo">{c.tipo}</h3>
                   <p className="v-res-bairro">{c.bairro}</p>
                 </div>
-                <span className="v-res-chip">RevPAR {c.uplift}</span>
+                <span className="v-res-chip">Receita {c.uplift}</span>
               </header>
 
               {c.metrics.map((m) => (
