@@ -1,43 +1,26 @@
 import Image from "next/image";
-import { TrendingUp, Package, BarChart2, Shield, Users, Cpu } from "lucide-react";
 import { SectionCTA } from "../ui";
 
-const differentials = [
+const perfis = [
   {
-    Icon: TrendingUp,
-    title: "Pricing Dinâmico Profissional",
-    desc: "Nunca o Smart Pricing nativo do Airbnb. Algoritmo PriceLabs calibrado ao calendário paraibano — Réveillon, Carnaval, São João, MEDTROP, Maratona JPA.",
-    note: "Revisão humana semanal obrigatória",
+    num: "01",
+    title: "Está insatisfeito com a gestora atual",
+    desc: "Você recebe um valor todo mês e não sabe de onde ele veio. Não sabe quantas noites ficaram vazias, por que a diária estava naquele preço, nem o que foi feito para melhorar. Aqui você vê o número e o raciocínio por trás dele, e conversa com quem toma a decisão.",
   },
   {
-    Icon: Package,
-    title: "Kits de Experiência Yield",
-    desc: "Instalados em 100% do portfolio antes do primeiro check-in. O diferencial físico que move a avaliação de 4.5 para 4.9 — e 4.9 muda o negócio.",
-    note: "Enxoval + amenidades + welcome kit",
+    num: "02",
+    title: "Faz a gestão por conta própria",
+    desc: "Você aprendeu no susto: responder mensagem de madrugada, correr atrás de faxineira, decidir preço no achismo. Funciona, mas consome seu tempo e ainda deixa dinheiro na mesa. A gente assume a operação inteira e o resultado costuma subir, não cair.",
   },
   {
-    Icon: BarChart2,
-    title: "Relatório Mensal Transparente",
-    desc: "RevPAR, ADR, ocupação, receita bruta, NOI líquido, posição vs mercado e próximos 90 dias. Você sabe exatamente o que acontece com seu ativo.",
-    note: "Comparativo de mercado incluído",
+    num: "03",
+    title: "Quer migrar do aluguel tradicional para temporada",
+    desc: "Contrato de doze meses dá previsibilidade, mas trava o valor e o uso do imóvel. Temporada rende mais em João Pessoa e devolve as datas para você, desde que alguém opere com método. Fazemos a transição inteira, do primeiro anúncio ao primeiro hóspede.",
   },
   {
-    Icon: Shield,
-    title: "Gestão de Reputação",
-    desc: "Superhost e Guest Favorite como meta operacional — não consequência. Cada avaliação gerenciada estrategicamente. Rating 4.9+ é meta de portfolio.",
-    note: "+40% visibilidade no ranking Airbnb",
-  },
-  {
-    Icon: Users,
-    title: "Atendimento Dedicado",
-    desc: "Um time especialista cuidando do seu imóvel como se fosse nosso. Comunicação proativa, sem sumiços e sem surpresas.",
-    note: "Gestor dedicado por imóvel",
-  },
-  {
-    Icon: Cpu,
-    title: "Tecnologia e Inteligência",
-    desc: "Ferramentas avançadas para decisões rápidas e precisas. Dados de mercado em tempo real para maximizar cada noite disponível.",
-    note: "Painel proprietário em breve",
+    num: "04",
+    title: "Tem um imóvel parado",
+    desc: "Todo mês ele custa condomínio, IPTU e manutenção, e não devolve nada. Um apartamento vazio não é patrimônio guardado, é despesa recorrente. Mostramos no diagnóstico o que ele pode gerar antes de você decidir qualquer coisa.",
   },
 ];
 
@@ -55,23 +38,21 @@ export default function WhyValora() {
       </div>
 
       <div className="v-dark-content">
-        <span className="v-dark-eyebrow">Por que escolher a Yield</span>
+        <span className="v-dark-eyebrow">Para quem é a Yield</span>
         <div className="v-dark-line" />
 
         <h2 className="v-serif v-dark-title">
-          Mais que gestão.
-          <br />É <em>valorização</em> do seu patrimônio.
+          A Yield é para <em>você que</em>:
         </h2>
 
         <div className="v-dark-grid" data-reveal data-reveal-stagger>
-          {differentials.map(({ Icon, title, desc, note }) => (
-            <div key={title} className="v-dark-item">
-              <div className="v-dark-item-icon">
-                <Icon size={22} strokeWidth={1.5} />
-              </div>
+          {perfis.map(({ num, title, desc }) => (
+            <div key={num} className="v-dark-item">
+              <span className="v-dark-item-num" aria-hidden>
+                {num}
+              </span>
               <h4>{title}</h4>
               <p>{desc}</p>
-              <span className="v-dark-item-note">→ {note}</span>
             </div>
           ))}
         </div>

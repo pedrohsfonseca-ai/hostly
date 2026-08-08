@@ -4,34 +4,34 @@ const steps = [
   {
     num: "01",
     title: "Diagnóstico",
-    desc: "Visitamos o imóvel, avaliamos o potencial e apresentamos uma projeção de receita baseada em dados reais do mercado de JPA — sem custo, sem compromisso.",
+    desc: "Visitamos o imóvel, analisamos o desempenho de imóveis comparáveis no seu bairro e mostramos onde está o potencial não capturado. Sem custo e sem compromisso: você recebe a análise mesmo que decida não seguir.",
     items: [
-      "Vistoria presencial do imóvel",
-      "Análise de comp set por bairro e tipologia",
-      "Projeção de RevPAR e receita anual",
-      "Diagnóstico de melhorias (capex mínimo)",
+      "Vistoria presencial",
+      "Análise de imóveis comparáveis no bairro",
+      "Leitura de potencial de ocupação e diária",
+      "Lista de melhorias com custo estimado",
     ],
   },
   {
     num: "02",
-    title: "Transformação",
-    desc: "Instalamos os kits Yield, realizamos ensaio fotográfico profissional e otimizamos o listing com copywriting focado em conversão.",
+    title: "Preparação",
+    desc: "Instalamos os kits Yield, fazemos o ensaio fotográfico e reescrevemos o anúncio. O imóvel entra no ar já no padrão, não corrigindo depois.",
     items: [
-      "Instalação dos 3 kits Yield",
-      "Ensaio fotográfico profissional (30+ fotos)",
-      "Criação/otimização do listing Airbnb + Booking",
-      "Setup PriceLabs + configuração sazonal",
+      "Instalação dos kits Yield (Experiência premium)",
+      "Ensaio fotográfico profissional",
+      "Anúncio criado e otimizado no Airbnb, Booking e outras plataformas",
+      "Estratégia de precificação própria implementada",
     ],
   },
   {
     num: "03",
-    title: "Gestão Ativa",
-    desc: "Pricing dinâmico, gestão de hóspedes 24/7, manutenção proativa, relatório mensal completo. Você só recebe.",
+    title: "Operação",
+    desc: "Preço revisado toda semana, hóspedes atendidos em poucos dias, imóvel vistoriado a cada saída. E você acompanha tudo: painel atualizado, extrato mensal e muito mais.",
     items: [
-      "Pricing dinâmico com revisão semanal",
-      "Atendimento e check-in/out de hóspedes",
-      "Manutenção preventiva e reativa",
-      "Relatório mensal (RevPAR, ADR, NOI)",
+      "Revisão semanal de preço por temporada e evento",
+      "Atendimento e check-in/out dos hóspedes",
+      "Vistoria a cada saída e manutenção preventiva",
+      "Extrato detalhado mensal",
     ],
   },
 ];
@@ -46,8 +46,8 @@ export default function HowItWorks() {
       <div className="v-container">
         <Eyebrow>Como funciona</Eyebrow>
         <GoldLine />
-        <SectionHeading style={{ maxWidth: 560 }}>
-          Do diagnóstico à receita otimizada, em 3 etapas.
+        <SectionHeading style={{ maxWidth: 620 }}>
+          Do diagnóstico ao primeiro hóspede em menos de 30 dias.
         </SectionHeading>
 
         <ol className="v-tl" data-reveal data-reveal-stagger>
@@ -68,7 +68,7 @@ export default function HowItWorks() {
         </ol>
 
         <SectionCTA align="center">
-          Começar pelo diagnóstico gratuito
+          Agendar o diagnóstico do meu imóvel
         </SectionCTA>
       </div>
     </section>

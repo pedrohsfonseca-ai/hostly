@@ -115,9 +115,7 @@ export default function Problem() {
           </div>
         </div>
 
-        <SectionCTA variant="link">
-          Descubra quanto o seu imóvel pode render
-        </SectionCTA>
+        <SectionCTA>Descubra quanto o seu imóvel pode render</SectionCTA>
       </div>
     </section>
   );
