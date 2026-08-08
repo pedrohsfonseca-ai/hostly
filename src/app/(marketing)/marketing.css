@@ -211,13 +211,12 @@
 @media (min-width: 1024px) {
   .v-nav-inner { justify-content: space-between; }
 }
-/* menu e CTA só existem no desktop */
-.v-nav-links,
+/* CTA do header só no desktop; o menu é tratado na própria regra de
+   .v-nav-links mais abaixo, senão a definição posterior sobrescreve */
 .v-nav .v-btn {
   display: none;
 }
 @media (min-width: 1024px) {
-  .v-nav-links { display: flex; }
   .v-nav .v-btn { display: inline-flex; }
 }
 .v-nav-logo {
@@ -236,11 +235,15 @@
   line-height: 1.35;
 }
 .v-nav-links {
-  display: flex;
+  /* oculto no mobile — lá o header carrega só a logo */
+  display: none;
   gap: 40px;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
+}
+@media (min-width: 1024px) {
+  .v-nav-links { display: flex; }
 }
 .v-nav-link {
   font-size: 11px;
