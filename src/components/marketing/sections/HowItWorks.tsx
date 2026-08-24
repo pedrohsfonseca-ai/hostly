@@ -67,7 +67,7 @@ export default function HowItWorks() {
           ))}
         </ol>
 
-        <SectionCTA align="center">
+        <SectionCTA origem="como_funciona" align="center">
           Agendar o diagnóstico do meu imóvel
         </SectionCTA>
       </div>

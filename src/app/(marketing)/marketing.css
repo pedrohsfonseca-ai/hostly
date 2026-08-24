@@ -999,6 +999,221 @@ h1, h2, h3, h4, p, figure, blockquote, ol, ul {
   .v-gap-rule { display: none; }
 }
 
+.v-footer-cta {
+  margin-top: 4px;
+}
+
+/* ─── Popup de captura ─── */
+@keyframes v-modal-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+.v-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(43, 29, 21, 0.55);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+.v-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background: var(--v-surface);
+  border-radius: 20px;
+  padding: 40px 38px 32px;
+  box-shadow: 0 32px 80px rgba(43, 29, 21, 0.28);
+  animation: v-modal-in 0.28s var(--ease-out-quint) both;
+  margin: auto;
+}
+.v-modal-fechar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--v-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v-modal-fechar:hover {
+  background: var(--v-cream-2);
+  color: var(--v-text);
+}
+.v-modal-titulo {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--v-text);
+  padding-right: 32px;
+}
+.v-modal-sub {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--v-body);
+  margin-top: 10px;
+  margin-bottom: 26px;
+}
+
+.v-campo {
+  display: block;
+  margin-bottom: 16px;
+}
+.v-campo > span,
+.v-campo legend {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  margin-bottom: 7px;
+}
+.v-campo input[type="text"],
+.v-campo input[type="email"],
+.v-campo input[type="tel"] {
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 15px;
+  color: var(--v-text);
+  background: var(--v-cream);
+  border: 1px solid var(--v-border);
+  border-radius: 10px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.v-campo input::placeholder {
+  color: #A2938A;
+}
+.v-campo input:focus {
+  outline: none;
+  border-color: var(--v-beige-text);
+  background: var(--v-surface);
+}
+.v-campo--perfil {
+  border: none;
+  padding: 0;
+  margin: 22px 0 20px;
+}
+.v-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 14px;
+  border: 1px solid var(--v-border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--v-body);
+  transition: border-color 0.2s, background 0.2s;
+}
+.v-radio + .v-radio {
+  margin-top: 8px;
+}
+.v-radio:has(input:checked) {
+  border-color: var(--v-beige-text);
+  background: var(--v-cream);
+  color: var(--v-text);
+}
+.v-radio input {
+  accent-color: var(--v-beige-text);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+/* honeypot: fora da tela, invisível para leitor de tela e para o usuário */
+.v-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.v-modal-erro {
+  font-size: 13px;
+  color: #A8352B;
+  background: #FBEFED;
+  border: 1px solid #EBD2CE;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+.v-modal-enviar {
+  width: 100%;
+  height: 52px;
+}
+.v-modal-enviar:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.v-modal-legal {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--v-muted);
+  text-align: center;
+  margin-top: 14px;
+}
+.v-modal-legal a {
+  color: var(--v-beige-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.v-modal-sucesso {
+  text-align: center;
+  padding: 12px 0 4px;
+}
+.v-modal-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--v-cream);
+  color: var(--v-beige-text);
+  margin-bottom: 20px;
+}
+.v-modal-sucesso .v-modal-titulo {
+  padding-right: 0;
+}
+.v-modal-sucesso .v-modal-sub {
+  margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+  .v-modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .v-modal {
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+    padding: 32px 24px 26px;
+    margin: 0;
+  }
+  .v-modal-titulo { font-size: 23px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-modal { animation: none; }
+}
+
 /* ─── Páginas legais ─── */
 .v-legal-head {
   background: var(--v-cream);

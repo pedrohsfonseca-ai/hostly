@@ -96,7 +96,7 @@ export default function Results() {
           ))}
         </div>
 
-        <SectionCTA>Simular o potencial do meu imóvel</SectionCTA>
+        <SectionCTA origem="resultados">Simular o potencial do meu imóvel</SectionCTA>
       </div>
     </section>
   );

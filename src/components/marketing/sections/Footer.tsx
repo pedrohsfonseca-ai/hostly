@@ -1,12 +1,7 @@
 import Link from "next/link";
-import { MessageCircle, Mail, Phone, MapPin } from "lucide-react";
-import {
-  WHATSAPP_URL,
-  CONTACT_EMAIL,
-  PHONE_DISPLAY,
-  PHONE_TEL,
-  CITY,
-} from "../data";
+import { Mail, Phone, MapPin } from "lucide-react";
+import { FooterCta } from "../cta";
+import { CONTACT_EMAIL, PHONE_DISPLAY, PHONE_TEL, CITY } from "../data";
 
 const navLinks = [
   { label: "Como funciona", href: "#how" },
@@ -23,13 +18,10 @@ const services = [
 ];
 
 /**
- * Instagram e LinkedIn removidos até existirem perfis reais: link morto
- * em rodapé custa confiança, justamente onde o visitante checa se a
+ * Instagram e LinkedIn foram removidos até existirem perfis reais: link
+ * morto em rodapé custa confiança, justamente onde o visitante checa se a
  * empresa é séria. Basta acrescentá-los aqui quando houver URL.
  */
-const socials = [
-  { Icon: MessageCircle, label: "WhatsApp", href: WHATSAPP_URL },
-];
 
 export default function Footer() {
   return (
@@ -56,21 +48,7 @@ export default function Footer() {
               Gestão de temporada completa para proprietários que valorizam
               resultado, tranquilidade e excelência.
             </p>
-            <div style={{ display: "flex", gap: 12 }}>
-              {socials.map(({ Icon, label, href }) => (
-                <a
-                  key={label}
-                  href={href}
-                  aria-label={label}
-                  className="v-social-btn"
-                  {...(href.startsWith("http")
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
-                >
-                  <Icon size={16} strokeWidth={1.5} />
-                </a>
-              ))}
-            </div>
+            <FooterCta />
           </div>
 
           <div>

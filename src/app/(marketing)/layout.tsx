@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Montserrat } from "next/font/google";
+import MetaPixel from "@/components/marketing/MetaPixel";
 import "./marketing.css";
 
 const playfair = Playfair_Display({
@@ -60,6 +61,7 @@ export default function MarketingLayout({
   return (
     <div className={`${playfair.variable} ${montserrat.variable} v-sans`}>
       {children}
+      <MetaPixel />
     </div>
   );
 }

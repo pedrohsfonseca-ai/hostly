@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { Eyebrow, SectionHeading } from "../ui";
-import { WHATSAPP_URL } from "../data";
+import { CtaButton, Eyebrow, SectionHeading } from "../ui";
 
 const faqs = [
   {
@@ -57,14 +56,9 @@ export default function FAQ() {
                 Conta para a gente.
               </span>
             </p>
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="v-btn v-btn--primary"
-            >
+            <CtaButton origem="faq" comSeta={false}>
               Fale com um especialista
-            </a>
+            </CtaButton>
           </div>
 
           <div>

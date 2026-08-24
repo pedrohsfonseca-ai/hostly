@@ -1,5 +1,5 @@
-import { ArrowRight } from "lucide-react";
-import { WHATSAPP_URL, CITY } from "../data";
+import { CtaButton } from "../ui";
+import { CITY } from "../data";
 
 export default function FinalCTA() {
   return (
@@ -32,15 +32,9 @@ export default function FinalCTA() {
               Diagnóstico gratuito · Sem compromisso · {CITY}
             </p>
           </div>
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="v-btn v-btn--primary v-btn--lg"
-          >
+          <CtaButton origem="cta_final" variant="lg">
             Fale com um especialista
-            <ArrowRight size={14} strokeWidth={1.5} />
-          </a>
+          </CtaButton>
         </div>
       </div>
     </section>

@@ -11,11 +11,13 @@ import FAQ from "@/components/marketing/sections/FAQ";
 import FinalCTA from "@/components/marketing/sections/FinalCTA";
 import Footer from "@/components/marketing/sections/Footer";
 import ScrollAnimations from "@/components/marketing/ScrollAnimations";
-import { WhatsAppFab } from "@/components/marketing/ui";
+import { LeadModalProvider } from "@/components/marketing/LeadModal";
+import { FloatingCta } from "@/components/marketing/ui";
 
 export default function LandingPage() {
   return (
-    <>
+    // envolve a página inteira: qualquer CTA abre o mesmo popup
+    <LeadModalProvider>
       <Nav />
       <main>
         <Hero />
@@ -30,8 +32,8 @@ export default function LandingPage() {
         <FinalCTA />
       </main>
       <Footer />
-      <WhatsAppFab />
+      <FloatingCta />
       <ScrollAnimations />
-    </>
+    </LeadModalProvider>
   );
 }

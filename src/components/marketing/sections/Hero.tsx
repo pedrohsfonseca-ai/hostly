@@ -1,12 +1,7 @@
 import Image from "next/image";
 import { ArrowRight, MapPin } from "lucide-react";
-import { Eyebrow } from "../ui";
-import {
-  WHATSAPP_URL,
-  HERO_IMAGE,
-  HERO_IMAGE_ALT,
-  HERO_SHOWCASE as sc,
-} from "../data";
+import { CtaButton, Eyebrow } from "../ui";
+import { HERO_IMAGE, HERO_IMAGE_ALT, HERO_SHOWCASE as sc } from "../data";
 
 /** Cards em camadas sobre a foto — identificação, performance e antes/depois. */
 function Showcase() {
@@ -77,15 +72,7 @@ export default function Hero() {
             </p>
 
             <div className="v-hero-ctas">
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="v-btn v-btn--primary"
-              >
-                Fale com um especialista
-                <ArrowRight size={14} strokeWidth={1.5} />
-              </a>
+              <CtaButton origem="hero">Fale com um especialista</CtaButton>
             </div>
 
             <p className="v-hero-note">

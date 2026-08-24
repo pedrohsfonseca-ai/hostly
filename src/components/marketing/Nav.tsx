@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { NAV_LINKS, WHATSAPP_URL } from "./data";
+import { NAV_LINKS } from "./data";
+import { CtaButton } from "./cta";
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -29,14 +30,9 @@ export default function Nav() {
           ))}
         </nav>
 
-        <a
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="v-btn v-btn--primary"
-        >
+        <CtaButton origem="header" comSeta={false}>
           Fale com um especialista
-        </a>
+        </CtaButton>
       </div>
     </header>
   );

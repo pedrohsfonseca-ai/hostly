@@ -59,7 +59,7 @@ export default function WhyYield() {
           ))}
         </div>
 
-        <SectionCTA variant="light">Falar com um especialista</SectionCTA>
+        <SectionCTA origem="para_quem_e" variant="light">Falar com um especialista</SectionCTA>
       </div>
     </section>
   );
