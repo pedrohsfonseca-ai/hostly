@@ -4,3 +4,4 @@ import "server-only";
  * de decisão para garantir que cada tipo de item saiba o que fazer.
  */
 import "./cockpit";
+import "./limpeza";
