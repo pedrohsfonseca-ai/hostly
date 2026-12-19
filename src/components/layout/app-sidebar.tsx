@@ -13,7 +13,10 @@ import {
   LogOut,
   ChevronRight,
   Settings2,
-  MessageSquare,
+  Inbox,
+  ClipboardCheck,
+  BookOpen,
+  TrendingUp,
 } from "lucide-react";
 import {
   Sidebar,
@@ -44,12 +47,15 @@ import { useAdminAuth } from "@/contexts/admin-auth-context";
 const navOperacao = [
   { label: "Dashboard", href: "/admin-yield", icon: LayoutDashboard },
   { label: "Reservas", href: "/admin-yield/reservas", icon: CalendarDays },
-  { label: "Mensagens", href: "/admin-yield/mensagens", icon: MessageSquare, comingSoon: true },
+  { label: "Cockpit", href: "/admin-yield/cockpit", icon: Inbox },
+  { label: "Limpezas", href: "/admin-yield/limpezas", icon: ClipboardCheck },
   { label: "Operacional", href: "/admin-yield/operacional", icon: Wrench },
 ];
 
 const navGestao = [
   { label: "Imóveis", href: "/admin-yield/imoveis", icon: Building2 },
+  { label: "Manuais", href: "/admin-yield/manuais", icon: BookOpen },
+  { label: "Preços", href: "/admin-yield/precos", icon: TrendingUp },
   { label: "Proprietários", href: "/admin-yield/proprietarios", icon: Users },
   { label: "Financeiro", href: "/admin-yield/financeiro", icon: ChartBar },
 ];

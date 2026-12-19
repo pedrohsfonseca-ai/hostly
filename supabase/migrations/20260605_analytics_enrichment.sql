@@ -267,11 +267,11 @@ GROUP BY r.mes, i.cidade, i.estado;
 -- Vista: taxa de cancelamento por imóvel + mês
 CREATE OR REPLACE VIEW v_cancelamentos WITH (security_invoker = on) AS
 SELECT
-  DATE_TRUNC('month', checkin)::DATE          AS mes_checkin,
-  imovel_id,
+  DATE_TRUNC('month', rv.checkin)::DATE       AS mes_checkin,
+  rv.imovel_id,
   i.nome                                      AS imovel_nome,
   i.cidade,
-  plataforma,
+  rv.plataforma,
   COUNT(*)                                    AS total_reservas,
   COUNT(*) FILTER (WHERE rv.status = 'cancelada') AS canceladas,
   ROUND(
@@ -282,4 +282,4 @@ SELECT
 FROM reservas rv
 JOIN imoveis i ON i.id = rv.imovel_id
 WHERE rv.tipo IS DISTINCT FROM 'bloqueio'
-GROUP BY DATE_TRUNC('month', checkin), rv.imovel_id, i.nome, i.cidade, rv.plataforma;
+GROUP BY DATE_TRUNC('month', rv.checkin), rv.imovel_id, i.nome, i.cidade, rv.plataforma;
