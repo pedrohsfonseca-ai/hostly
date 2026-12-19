@@ -6,6 +6,8 @@ const APIFY_TOKEN = process.env.APIFY_TOKEN ?? ''
 const WAIT_SECS     = 180
 const BATCH_SIZE    = 5
 const BATCH_STAGGER = 3000
+// Horizonte do calendário: o motor de preço propõe tarifas para 90 dias.
+const HORIZONTE_DIAS = Number(process.env.WATCH_HORIZONTE_DIAS ?? 90)
 
 /*
  * Actor strategy (confirmed from debug run April 2026):
@@ -71,7 +73,7 @@ async function scrapeListingWithCalendar(rawUrl: string): Promise<any> {
   const urlWithDates = `${normUrl}?check_in=${checkIn}&check_out=${checkOut}`
 
   const calendarStart = isoDate(0)
-  const calendarEnd   = isoDate(60)
+  const calendarEnd   = isoDate(HORIZONTE_DIAS)
 
   // Run both in parallel
   const [metaResult, calResult] = await Promise.allSettled([
@@ -110,7 +112,17 @@ async function scrapeListingWithCalendar(rawUrl: string): Promise<any> {
    Body (optional): { imovelId?: string }
    maxDuration: 300s (vercel.json)
 ─────────────────────────────────────────────────────────────── */
+export async function GET(req: NextRequest) {
+  // Vercel Cron chama com GET. Mesmo segredo, sem corpo.
+  return executar(req, undefined)
+}
+
 export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}))
+  return executar(req, body?.imovelId)
+}
+
+async function executar(req: NextRequest, imovelId: string | undefined) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
     console.error('[Scrape] CRON_SECRET not configured — endpoint disabled')
@@ -127,9 +139,6 @@ export async function POST(req: NextRequest) {
 
   // Chamado por cron, sem sessão: usa service_role (já protegido pelo CRON_SECRET acima).
   const supabase = createSupabaseAdminClient()
-
-  const body = await req.json().catch(() => ({}))
-  const { imovelId } = body ?? {}
 
   let query = supabase
     .from('watch_concorrentes')
@@ -161,14 +170,29 @@ export async function POST(req: NextRequest) {
   const errors: string[] = []
   let scraped = 0
 
-  for (let i = 0; i < toScrape.length; i += BATCH_SIZE) {
-    const batch = toScrape.slice(i, i + BATCH_SIZE)
+  // O mesmo anúncio pode estar no comp set de vários imóveis: raspa uma vez só.
+  const grupos = new Map<string, typeof toScrape>()
+  for (const c of toScrape) {
+    const chave = `${c.plataforma}|${c.listing_id}`
+    grupos.set(chave, [...(grupos.get(chave) ?? []), c])
+  }
+  const unicos = [...grupos.values()]
 
-    await Promise.all(batch.map(async (c) => {
+  for (let i = 0; i < unicos.length; i += BATCH_SIZE) {
+    const batch = unicos.slice(i, i + BATCH_SIZE)
+
+    await Promise.all(batch.map(async (grupo) => {
+      let raw: unknown
       try {
-        const raw     = await scrapeListingWithCalendar(c.url)
-        const listing = normaliseApifyResult(raw)
-        const metrics = parseApifyCalendar(listing.calendar, 60)
+        raw = await scrapeListingWithCalendar(grupo[0].url)
+      } catch (err) {
+        raw = err instanceof Error ? err : new Error(String(err))
+      }
+      for (const c of grupo) {
+      try {
+        if (raw instanceof Error) throw raw
+        const listing = normaliseApifyResult(raw as Parameters<typeof normaliseApifyResult>[0])
+        const metrics = parseApifyCalendar(listing.calendar, HORIZONTE_DIAS)
 
         const { error: upsertErr } = await supabase
           .from('watch_snapshots')
@@ -209,6 +233,23 @@ export async function POST(req: NextRequest) {
               .from('watch_calendar_days')
               .upsert(calendarRows.slice(j, j + CHUNK), { onConflict: 'concorrente_id,date' })
           }
+
+          // Série histórica para o motor de preço: uma linha por noite por dia de coleta.
+          const historico = calendarRows.map((d) => ({
+            concorrente_id: d.concorrente_id,
+            imovel_id:      d.imovel_id,
+            coletado_em:    todayStr,
+            data:           d.date,
+            disponivel:     d.available,
+            preco:          d.price,
+          }))
+          const LOTE = 500
+          for (let j = 0; j < historico.length; j += LOTE) {
+            const { error: histErr } = await supabase
+              .from('mercado_coletas')
+              .upsert(historico.slice(j, j + LOTE), { onConflict: 'concorrente_id,coletado_em,data' })
+            if (histErr) throw histErr
+          }
         }
 
         // Enrich concorrente name/thumbnail on first scrape
@@ -234,10 +275,11 @@ export async function POST(req: NextRequest) {
           error_message:  msg,
         }, { onConflict: 'concorrente_id,scraped_at' })
       }
+      }
     }))
 
-    if (i + BATCH_SIZE < toScrape.length) await sleep(BATCH_STAGGER)
+    if (i + BATCH_SIZE < unicos.length) await sleep(BATCH_STAGGER)
   }
 
-  return NextResponse.json({ scraped, errors, total: toScrape.length })
+  return NextResponse.json({ scraped, errors, total: toScrape.length, anunciosUnicos: unicos.length })
 }

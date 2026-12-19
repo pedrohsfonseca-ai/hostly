@@ -37,6 +37,8 @@ interface Item {
   decidido_em: string | null;
   dados: { linhas?: { data: string; atual: number | null; proposto: number; minimo: number; motivo: string }[]; fotos?: { url: string; comodo: string; ok: boolean; motivo?: string }[] } & Record<string, unknown>;
   imoveis: { nome: string } | null;
+  entidade: string | null;
+  entidade_id: string | null;
 }
 
 const ROTULO_PRIORIDADE = ["Urgente", "Alta", "Normal", "Baixa"];
@@ -137,6 +139,11 @@ function CartaoItem({ item, aoDecidir }: { item: Item; aoDecidir: (id: string) =
               ))}
             </tbody>
           </table>
+          {item.entidade === "lote_tarifa" && item.entidade_id && (
+            <a href={`/api/precos/lotes/${item.entidade_id}`} className="block border-t border-border px-2 py-1.5 text-xs text-brand-accent underline">
+              Baixar CSV para lançar manualmente
+            </a>
+          )}
         </div>
       )}
 

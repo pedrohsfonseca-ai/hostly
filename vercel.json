@@ -1,11 +1,18 @@
 {
   "crons": [
     { "path": "/api/watch/scrape", "schedule": "0 6 * * *" },
-    { "path": "/api/watch/scrape", "schedule": "0 18 * * *" }
+    { "path": "/api/cron/precos", "schedule": "30 7 * * *" },
+    { "path": "/api/cron/sincronizar", "schedule": "*/30 * * * *" },
+    { "path": "/api/cron/mensagens", "schedule": "5 * * * *" },
+    { "path": "/api/cron/limpeza", "schedule": "*/15 * * * *" }
   ],
   "functions": {
-    "src/app/api/watch/scrape/route.ts": {
-      "maxDuration": 300
-    }
+    "src/app/api/watch/scrape/route.ts": { "maxDuration": 300 },
+    "src/app/api/cron/precos/route.ts": { "maxDuration": 120 },
+    "src/app/api/cron/sincronizar/route.ts": { "maxDuration": 120 },
+    "src/app/api/cron/mensagens/route.ts": { "maxDuration": 120 },
+    "src/app/api/cron/limpeza/route.ts": { "maxDuration": 120 },
+    "src/app/api/webhooks/whatsapp/route.ts": { "maxDuration": 60 },
+    "src/app/api/campo/limpeza/[token]/route.ts": { "maxDuration": 120 }
   }
 }

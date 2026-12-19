@@ -163,3 +163,30 @@ export async function DELETE(req: NextRequest) {
 
   return NextResponse.json({ ok: true })
 }
+
+/* ── PATCH /api/watch/concorrentes?id={concorrenteId} ───────
+   Marca prédio, bairro e quartos do anúncio (receita por prédio e
+   filtro de tipologia do comp set). Body: { predio?, bairro?, quartos? }
+─────────────────────────────────────────────────────────────── */
+export async function PATCH(req: NextRequest) {
+  const auth = await exigirUtilizador(['admin'])
+  if (auth.erro) return auth.erro
+
+  const id = req.nextUrl.searchParams.get('id')
+  if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 })
+
+  const body = await req.json().catch(() => ({}))
+  const campos: Record<string, string | number | null> = {}
+  for (const k of ['predio', 'bairro'] as const) {
+    if (k in body) campos[k] = typeof body[k] === 'string' && body[k].trim() ? body[k].trim().slice(0, 120) : null
+  }
+  if ('quartos' in body) {
+    const q = Number(body.quartos)
+    campos.quartos = Number.isInteger(q) && q >= 0 && q <= 20 ? q : null
+  }
+  if (Object.keys(campos).length === 0) return NextResponse.json({ error: 'nada para atualizar' }, { status: 400 })
+
+  const { data, error } = await auth.supabase.from('watch_concorrentes').update(campos).eq('id', id).select('id, predio, bairro, quartos').single()
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ concorrente: data })
+}

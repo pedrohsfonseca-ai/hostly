@@ -5,3 +5,4 @@ import "server-only";
  */
 import "./cockpit";
 import "./limpeza";
+import "./precos";

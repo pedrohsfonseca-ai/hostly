@@ -16,6 +16,7 @@ import {
   Inbox,
   ClipboardCheck,
   BookOpen,
+  TrendingUp,
 } from "lucide-react";
 import {
   Sidebar,
@@ -54,6 +55,7 @@ const navOperacao = [
 const navGestao = [
   { label: "Imóveis", href: "/admin-yield/imoveis", icon: Building2 },
   { label: "Manuais", href: "/admin-yield/manuais", icon: BookOpen },
+  { label: "Preços", href: "/admin-yield/precos", icon: TrendingUp },
   { label: "Proprietários", href: "/admin-yield/proprietarios", icon: Users },
   { label: "Financeiro", href: "/admin-yield/financeiro", icon: ChartBar },
 ];
