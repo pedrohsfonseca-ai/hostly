@@ -8,7 +8,11 @@
 import { NextResponse } from "next/server";
 import { isAirbnbConnected } from "@/lib/integration-config";
 import { getListings, getReservations, getThreads } from "@/lib/airbnb-api";
-import { supabase } from "@/lib/supabase";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { exigirUtilizador } from "@/lib/supabase-server";
+
+// Integração sem sessão de browser: grava com service_role (ignora RLS).
+const db = () => createSupabaseAdminClient();
 import { reservas, conversas } from "@/lib/mock-data";
 import { normaliseAirbnbStatus } from "@/lib/airbnb-utils";
 
@@ -28,7 +32,7 @@ async function persistListings(listings: Awaited<ReturnType<typeof getListings>>
     foto:       l.listing.picture_url ?? null,
   }));
 
-  await supabase
+  await db()
     .from("imoveis")
     .upsert(rows, { onConflict: "airbnb_listing_id", ignoreDuplicates: false });
 }
@@ -58,7 +62,7 @@ async function persistReservations(
     .filter(Boolean) as object[];
 
   if (rows.length > 0) {
-    await supabase
+    await db()
       .from("reservas")
       .upsert(rows, { onConflict: "airbnb_confirmation_code", ignoreDuplicates: false });
   }
@@ -67,6 +71,9 @@ async function persistReservations(
 // ─── Route handler ────────────────────────────────────────────────────────────
 
 export async function POST() {
+  const auth = await exigirUtilizador(["admin"]);
+  if (auth.erro) return auth.erro;
+
   const startedAt = Date.now();
 
   // ─── Mock mode ───────────────────────────────────────────────────────────
@@ -109,7 +116,7 @@ export async function POST() {
   if (!listingsResult.ok) errors.push(`Listings: ${listingsResult.error}`);
 
   // ── 2. Build airbnb_listing_id → internal UUID map ───────────────────────
-  const { data: imoveisRows } = await supabase
+  const { data: imoveisRows } = await db()
     .from("imoveis")
     .select("id, airbnb_listing_id")
     .not("airbnb_listing_id", "is", null);

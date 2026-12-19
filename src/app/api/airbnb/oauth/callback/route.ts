@@ -14,7 +14,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeCodeForToken } from "@/lib/airbnb-api";
-import { supabase } from "@/lib/supabase";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { exigirUtilizador } from "@/lib/supabase-server";
+
+// Integração sem sessão de browser: grava com service_role (ignora RLS).
+const db = () => createSupabaseAdminClient();
 
 async function verifyOAuthState(state: string, clientSecret: string): Promise<boolean> {
   const parts = state.split(":");
@@ -39,6 +43,9 @@ async function verifyOAuthState(state: string, clientSecret: string): Promise<bo
 }
 
 export async function GET(req: NextRequest) {
+  const auth = await exigirUtilizador(["admin"]);
+  if (auth.erro) return auth.erro;
+
   const { searchParams } = req.nextUrl;
   const code = searchParams.get("code");
   const error = searchParams.get("error");
@@ -88,7 +95,7 @@ export async function GET(req: NextRequest) {
     ? new Date(Date.now() + ((result.data as { expires_in: number }).expires_in) * 1000).toISOString()
     : null;
 
-  const { error: dbError } = await supabase
+  const { error: dbError } = await db()
     .from("integrations")
     .upsert(
       {

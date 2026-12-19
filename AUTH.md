@@ -11,7 +11,7 @@ Substitui o login caseiro que comparava hashes bcrypt em código nosso.
 | 3. service_role no `.env.local` | ⬜ falta você |
 | 4. SMTP + Redirect URLs | ⬜ falta você (só no painel) |
 | 5. Criar os 4 utilizadores | ⬜ depende do 3 ou 4 |
-| 6. Políticas de RLS | ⬜ depois do 5 — ver no fim |
+| 6. Políticas de RLS | ⬜ migração pronta em `20261219_rls_fechar_banco.sql`, aplicar depois do 5 |
 
 ## Passos para ativar (nesta ordem)
 
@@ -97,23 +97,18 @@ A senha atual é sempre reconfirmada antes de uma troca: `updateUser` do
 Supabase não a pede, então quem apanhasse uma sessão aberta trocaria a
 senha do dono.
 
-## Pendência conhecida: RLS
+## RLS: `supabase/migrations/20261219_rls_fechar_banco.sql`
 
-**A RLS continua aberta.** Qualquer pessoa com a chave anon pública lê
-todas as tabelas. Esta migração não fecha isso — mas torna possível fechar,
-porque agora existe um `auth.uid()` real e a função `e_admin()`.
+Fecha o banco. Visitante sem login não lê nada; admin lê e escreve tudo;
+proprietário só lê o que é dele e só cria ou apaga bloqueios de uso próprio
+nos seus imóveis. Rotas sem sessão (cron do Watch, webhook, feed iCal) usam
+a `service_role`.
 
-Forma das políticas a escrever:
+**Aplicar só depois de todos os utilizadores reais existirem no Supabase
+Auth** (passo 5); sem isso ninguém entra. Depois de aplicar, conferir
+tela a tela: painel admin (imóveis, reservas, financeiro, mensagens,
+configurações) e área do proprietário (painel, imóvel, extratos, documentos,
+bloqueio de datas).
 
-```sql
-ALTER TABLE proprietarios ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "proprietario vê o próprio registo"
-  ON proprietarios FOR SELECT
-  USING (user_id = auth.uid() OR public.e_admin());
-```
-
-E equivalentes para `imoveis`, `reservas`, `despesas`, `repasses_mensais`
-e `tarefas` — filtrando pelos imóveis do proprietário. **Ligar a RLS sem
-escrever as políticas quebra a aplicação inteira**, por isso é um trabalho
-próprio, a fazer com o app rodando para validar tela a tela.
+A coluna `senha` antiga continua a existir e, em `proprietarios`, está em
+texto puro. Remover assim que o login pelo Supabase Auth estiver validado.

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { noitesNoMes, mesesDaEstadia } from './format-utils'
 import { isDemoMode, makeDemoReservas, makeDemoDespesas } from './demo-data'
@@ -227,8 +228,10 @@ export type ReservaTarefaTemplate = {
   ordem: number
 }
 
-export async function fetchReservaTarefaTemplates(): Promise<ReservaTarefaTemplate[]> {
-  const { data, error } = await supabase
+export async function fetchReservaTarefaTemplates(
+  db: SupabaseClient = supabase
+): Promise<ReservaTarefaTemplate[]> {
+  const { data, error } = await db
     .from('reserva_tarefa_templates')
     .select('*')
     .order('ordem')
@@ -284,9 +287,12 @@ export async function criarTarefasParaReserva(
   reservaId: string,
   checkin: string,
   checkout: string,
-  imovelId: string
+  imovelId: string,
+  // Rotas de servidor passam o cliente com a sessão (ou service_role);
+  // no browser o padrão é o cliente público.
+  db: SupabaseClient = supabase
 ): Promise<void> {
-  const templates = await fetchReservaTarefaTemplates()
+  const templates = await fetchReservaTarefaTemplates(db)
   const ativos = templates.filter((t) => t.ativo)
   if (ativos.length === 0) return
 
@@ -300,7 +306,7 @@ export async function criarTarefasParaReserva(
     imovel_id:    imovelId,
   }))
 
-  const { error } = await supabase.from('tarefas').insert(rows)
+  const { error } = await db.from('tarefas').insert(rows)
   if (error) throw error
   invalidateCache('tarefas')
 }
