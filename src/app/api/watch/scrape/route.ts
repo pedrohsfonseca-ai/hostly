@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { createSupabaseAdminClient } from '@/lib/supabase-admin'
 import { normaliseApifyResult, parseApifyCalendar } from '@/lib/watch-utils'
 
 const APIFY_TOKEN = process.env.APIFY_TOKEN ?? ''
@@ -124,6 +124,9 @@ export async function POST(req: NextRequest) {
   if (!APIFY_TOKEN) {
     return NextResponse.json({ error: 'APIFY_TOKEN not configured' }, { status: 503 })
   }
+
+  // Chamado por cron, sem sessão: usa service_role (já protegido pelo CRON_SECRET acima).
+  const supabase = createSupabaseAdminClient()
 
   const body = await req.json().catch(() => ({}))
   const { imovelId } = body ?? {}

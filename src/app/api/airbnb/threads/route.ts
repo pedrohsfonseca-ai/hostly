@@ -5,11 +5,15 @@
  */
 
 import { NextResponse } from "next/server";
+import { exigirUtilizador } from "@/lib/supabase-server";
 import { isAirbnbConnected } from "@/lib/integration-config";
 import { getThreads } from "@/lib/airbnb-api";
 import { conversas } from "@/lib/mock-data";
 
 export async function GET() {
+  const auth = await exigirUtilizador(["admin"]);
+  if (auth.erro) return auth.erro;
+
   if (!isAirbnbConnected()) {
     return NextResponse.json({ source: "mock", threads: conversas });
   }

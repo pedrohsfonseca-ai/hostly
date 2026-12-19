@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 function toIcalDate(dateStr: string): string {
   // YYYY-MM-DD → YYYYMMDD
@@ -22,6 +22,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: imovelId } = await params;
+
+  // Feed público (o Airbnb busca sem sessão): lê com service_role, mas só
+  // devolve datas, nunca dados de hóspede.
+  const supabase = createSupabaseAdminClient();
 
   // Fetch property info
   const { data: imovel } = await supabase
@@ -52,11 +56,8 @@ export async function GET(
     const dtend    = toIcalDate(r.checkout);
     const isBlock  = r.tipo === 'bloqueio';
     const summary  = escapeIcal(
-      isBlock
-        ? "Indisponível (uso próprio)"
-        : r.hospede && r.hospede !== "Hóspede Airbnb" && r.hospede !== "Indisponível (bloqueado)"
-          ? `Reservado — ${r.hospede}`
-          : "Reservado"
+      // O feed é público: o nome do hóspede nunca entra aqui.
+      isBlock ? "Indisponível (uso próprio)" : "Reservado"
     );
 
     return [

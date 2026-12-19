@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { exigirUtilizador } from '@/lib/supabase-server'
 
 /**
  * POST /api/watch/sync
  * Trigger manual do "Sincronizar" a partir do painel admin.
- * Não requer CRON_SECRET — apenas delega para /api/watch/scrape
+ * Exige sessão de admin; não requer CRON_SECRET — apenas delega para /api/watch/scrape
  * usando o URL correcto em qualquer ambiente (local/Vercel/preview).
  *
  * Body: { imovelId: string }
  */
 export async function POST(req: NextRequest) {
+  // Dispara scraping pago (Apify): só admin autenticado.
+  const auth = await exigirUtilizador(['admin'])
+  if (auth.erro) return auth.erro
+
   const body = await req.json().catch(() => ({}))
   const { imovelId } = body ?? {}
 

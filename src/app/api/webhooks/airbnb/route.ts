@@ -12,7 +12,10 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifyWebhookSignature, getReservation } from "@/lib/airbnb-api";
-import { supabase } from "@/lib/supabase";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+
+// Integração sem sessão de browser: grava com service_role (ignora RLS).
+const db = () => createSupabaseAdminClient();
 import { normaliseAirbnbStatus } from "@/lib/airbnb-utils";
 
 interface AirbnbWebhookEvent {
@@ -31,7 +34,7 @@ async function upsertReservation(confirmationCode: string) {
   const r = result.data;
 
   // Find the internal imovel UUID from airbnb_listing_id
-  const { data: imovelRows } = await supabase
+  const { data: imovelRows } = await db()
     .from("imoveis")
     .select("id")
     .eq("airbnb_listing_id", r.listing_id_str)
@@ -43,7 +46,7 @@ async function upsertReservation(confirmationCode: string) {
     return;
   }
 
-  await supabase.from("reservas").upsert(
+  await db().from("reservas").upsert(
     {
       airbnb_confirmation_code: r.confirmation_code,
       imovel_id:  imovelId,
@@ -101,7 +104,7 @@ export async function POST(req: NextRequest) {
     case "reservations.cancelled": {
       const code = event.data.confirmation_code as string | undefined;
       if (code) {
-        await supabase
+        await db()
           .from("reservas")
           .update({ status: "cancelada" })
           .eq("airbnb_confirmation_code", code);

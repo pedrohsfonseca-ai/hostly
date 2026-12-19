@@ -7,10 +7,14 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { exigirUtilizador } from "@/lib/supabase-server";
 import { isAirbnbConnected } from "@/lib/integration-config";
 import { sendMessage } from "@/lib/airbnb-api";
 
 export async function POST(req: NextRequest) {
+  const auth = await exigirUtilizador(["admin"]);
+  if (auth.erro) return auth.erro;
+
   let body: { threadId?: string; message?: string; platform?: string };
 
   try {

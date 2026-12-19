@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { exigirUtilizador } from '@/lib/supabase-server'
 import { extractListingId } from '@/lib/watch-utils'
 
 /* ── GET /api/watch/concorrentes?imovelId={id} ──────────────
    Returns active competitors + their latest snapshot for an imovel.
 ─────────────────────────────────────────────────────────────── */
 export async function GET(req: NextRequest) {
+  const auth = await exigirUtilizador(['admin'])
+  if (auth.erro) return auth.erro
+  const supabase = auth.supabase
+
   const imovelId = req.nextUrl.searchParams.get('imovelId')
   if (!imovelId) {
     return NextResponse.json({ error: 'imovelId is required' }, { status: 400 })
@@ -87,6 +91,10 @@ export async function GET(req: NextRequest) {
    Adds a new competitor to the watch list (max 10).
 ─────────────────────────────────────────────────────────────── */
 export async function POST(req: NextRequest) {
+  const auth = await exigirUtilizador(['admin'])
+  if (auth.erro) return auth.erro
+  const supabase = auth.supabase
+
   const body = await req.json().catch(() => null)
   const { imovelId, url } = body ?? {}
 
@@ -137,6 +145,10 @@ export async function POST(req: NextRequest) {
    Soft-deletes a competitor (sets ativo = false).
 ─────────────────────────────────────────────────────────────── */
 export async function DELETE(req: NextRequest) {
+  const auth = await exigirUtilizador(['admin'])
+  if (auth.erro) return auth.erro
+  const supabase = auth.supabase
+
   const id = req.nextUrl.searchParams.get('id')
   if (!id) {
     return NextResponse.json({ error: 'id is required' }, { status: 400 })

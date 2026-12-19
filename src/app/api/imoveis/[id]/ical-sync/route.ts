@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { exigirUtilizador } from "@/lib/supabase-server";
 import { criarTarefasParaReserva } from "@/lib/queries";
 
 // ─── iCal parser ─────────────────────────────────────────────────────────────
@@ -71,6 +71,10 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await exigirUtilizador(["admin"]);
+  if (auth.erro) return auth.erro;
+  const supabase = auth.supabase;
+
   const { id: imovelId } = await params;
 
   // Optionally save a new iCal URL before syncing
@@ -189,7 +193,8 @@ export async function POST(
             r.id as string,
             r.checkin as string,
             r.checkout as string,
-            r.imovel_id as string
+            r.imovel_id as string,
+            supabase
           )
         )
       );
